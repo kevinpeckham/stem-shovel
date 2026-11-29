@@ -33,6 +33,8 @@
 		"smoke:nightly": "varlock run -- bun scripts/smoke-nightly.mjs",
 		"sentry:scan": "varlock run -- bun scripts/sentry-scan.ts",
 		"sentry:diagnose": "varlock run -- bun scripts/sentry-diagnose.ts",
+		"reports:scan": "varlock run -- bun scripts/report-scan.ts",
+		"reports:triage": "varlock run -- bun scripts/report-triage.ts",
 		"smoke:segments": "varlock run -- node scripts/smoke-segments.mjs",
 		"audit:effects": "bun run scripts/effect-audit.ts",
 		"check:swing": "varlock run -- node scripts/drum-swing-check.mjs",
