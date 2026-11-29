@@ -30,6 +30,8 @@ export interface ReportTriageRecord {
 	warnings: string[];
 	costUsd: number;
 	durationMs: number;
+	/** A --dry record: written so the run shows, never counted as a record. */
+	dryRun?: boolean;
 }
 
 export interface ReportTriageDigestInput {

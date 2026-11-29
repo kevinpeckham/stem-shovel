@@ -22,10 +22,10 @@ const TRIAGE_DENIED: readonly RegExp[] = [
 export function reportPatchRefusal(paths: string[], patch: string): string | null {
 	if (paths.length === 0) return "the patch touches no file";
 	if (paths.length > MAX_FILES) return `${paths.length} files changed (at most ${MAX_FILES})`;
-	// oxlint-disable-next-line no-control-regex -- control characters are what this looks for
 	const unsafe = paths.filter(
 		(p) =>
 			p.split("/").some((s) => s === ".." || s === ".") ||
+			// oxlint-disable-next-line no-control-regex -- control characters are what this looks for
 			/[\0-\x1f\x7f\\]/.test(p) ||
 			p.startsWith("/"),
 	);

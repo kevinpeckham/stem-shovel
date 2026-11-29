@@ -107,8 +107,11 @@ export default defineConfig({
 	ssr: { noExternal: [/^better-auth(\/|$)/, /^effect(\/|$)/] },
 	// Playwright writes its traces and screenshots under .screenshots/ (playwright.config.ts
 	// outputDir); the dev server watching them reloaded the page under test (FINDINGS, 2026-10-28).
-	// The Sentry triage keeps its records and worktrees (with node_modules) under .sentry-triage/.
-	server: { watch: { ignored: ["**/.screenshots/**", "**/.sentry-triage/**"] } },
+	// The Sentry triage keeps its records and worktrees (with node_modules) under .sentry-triage/,
+	// the report triage its own under .report-triage/.
+	server: {
+		watch: { ignored: ["**/.screenshots/**", "**/.sentry-triage/**", "**/.report-triage/**"] },
+	},
 	plugins: [
 		// Sentry (docs/environment.md): instruments load functions and, on Vercel
 		// builds only, uploads source maps with SENTRY_AUTH_TOKEN. Before SvelteKit.

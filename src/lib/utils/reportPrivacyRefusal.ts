@@ -48,7 +48,8 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * words or more; a segment of the report's page path that is not a static
  * route segment (the account, project and song slugs, an id), as a whole
  * word; and an email address that `knownEmails` (those already in the
- * files being patched) does not hold.
+ * files being patched) does not hold; and, in `texts` only, a GitHub
+ * @-mention (GitHub would notify that account).
  */
 export function reportPrivacyRefusal(input: {
 	report: { title: string; body: string; pageUrl: string };
@@ -77,5 +78,11 @@ export function reportPrivacyRefusal(input: {
 		.map((m) => m[0])
 		.find((e) => !known.has(e.toLowerCase()));
 	if (stray) return `the text has an email address the patched files do not (${stray})`;
+	// GitHub notifies whoever a pull request's text @-mentions; the patch's code (`@sveltejs/kit`) is not text.
+	const mention = input.texts
+		.join("\n")
+		.replace(EMAIL, "")
+		.match(/(?:^|[^\w.@/-])(@[a-z0-9][a-z0-9-]*)/im);
+	if (mention) return `the text @-mentions ${mention[1]}`;
 	return null;
 }

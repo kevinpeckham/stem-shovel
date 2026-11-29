@@ -31,6 +31,8 @@ static/stems/*.wav
 .screenshots/
 # Sentry triage records and worktrees (bun run sentry:diagnose)
 .sentry-triage/
+# Report triage records, patches, digests and worktrees (bun run reports:triage)
+.report-triage/
 .snapshots/
 
 # Sentry Config File

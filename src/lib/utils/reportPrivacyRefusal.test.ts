@@ -60,6 +60,11 @@ describe("reportPrivacyRefusal", () => {
 			check([], ['const to = "Support@StemShovel.com";'], ["support@stemshovel.com"]),
 		).toBeNull();
 	});
+	test("a GitHub @-mention in the pull request's text is refused; one in the patch's code is not", () => {
+		expect(check(["Thanks @someone for the report"])).toMatch(/mention/);
+		expect(check(["(@someone)"])).toMatch(/@someone/);
+		expect(check([], ['import { error } from "@sveltejs/kit";'])).toBeNull();
+	});
 	test("a page URL that is not a URL is read as a path", () => {
 		expect(
 			reportPrivacyRefusal({
