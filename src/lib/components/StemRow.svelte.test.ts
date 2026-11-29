@@ -1,6 +1,7 @@
 import { fakeEngine } from "../../../tests/helpers/fakeEngine";
 import type { StemState } from "#lib/audio/types.js";
 import { fireEvent, render, screen } from "@testing-library/svelte";
+import { createRawSnippet } from "svelte";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, test, vi } from "vite-plus/test";
 import StemRow from "./StemRow.svelte";
@@ -177,7 +178,7 @@ describe("StemRow", () => {
 	});
 });
 
-describe("StemRow's note", () => {
+describe("StemRow's note and badge", () => {
 	test("a note shows after the name with its explanation for the pointer and the reader", () => {
 		const { engine } = engineWithSpies();
 		render(StemRow, {
@@ -191,5 +192,31 @@ describe("StemRow's note", () => {
 		expect(mark).toHaveAttribute("title", "This stem is 44.1 kHz; the others are 48 kHz.");
 		expect(mark).toHaveAttribute("aria-label", "This stem is 44.1 kHz; the others are 48 kHz.");
 		expect(labelOf(screen.getByRole("group", { name: "Drums" }))).toHaveTextContent("Drums");
+	});
+
+	// jsdom lays nothing out, so this holds the structure that keeps them apart: the badge is an item
+	// of the name's own line, after the name, where a long name clips before it. Pinned to a spot in
+	// the row instead (as it was, 96px from the left), any longer name ran under it.
+	test("a badge is part of the name's line, after the name and any note, never pinned over it", () => {
+		const { engine } = engineWithSpies();
+		const badge = createRawSnippet(() => ({ render: () => "<button>MIDI</button>" }));
+		render(StemRow, {
+			props: {
+				stem: stem({ label: "Bass Synth" }),
+				engine,
+				badge,
+				note: { text: "44.1 kHz", title: "t" },
+			},
+		});
+		const name = labelOf(screen.getByRole("group", { name: "Bass Synth" }));
+		const line = name.parentElement as HTMLElement;
+		const chip = screen.getByRole("button", { name: "MIDI" });
+		expect(line).toContainElement(chip);
+		const after = Node.DOCUMENT_POSITION_FOLLOWING;
+		expect(name.compareDocumentPosition(chip) & after).toBe(after);
+		expect(screen.getByText("44.1 kHz").compareDocumentPosition(chip) & after).toBe(after);
+		for (let el = chip.parentElement; el && el !== line; el = el.parentElement) {
+			expect(el).not.toHaveClass("absolute");
+		}
 	});
 });

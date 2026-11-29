@@ -8,6 +8,25 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Fixed
+
+- **An info tip follows its button**: `InfoTip` placed its popover once,
+  by script, when it opened, so the tip stayed where it was on screen
+  while the page scrolled under it (reported on the Arrangements heading
+  in the stem player; every tip did it). It is now anchored to its button
+  by CSS anchor positioning (`position-area: bottom span-right`, opening
+  above where there is no room below, and centered on the button within
+  the viewport's width where it is wider than the room to the right). A
+  browser without anchor positioning gets the same from
+  `anchorFallback.ts`, which follows scrolling and, with the new
+  `keepInView` option, keeps the tip on screen
+  (`src/lib/utils/popoverPlacement.ts` holds the math).
+- **The MIDI badge no longer sits over a stem's name**: `StemRow` pinned
+  the badge 96px from the row's left edge, a leftover from an older row
+  layout, so any longer name ran under it. The badge is now an item of
+  the name's line, after the name and any note; a long name clips before
+  it.
+
 ## [0.272.0] - 2026-11-26
 
 ### Added

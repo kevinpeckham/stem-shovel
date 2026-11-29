@@ -5,33 +5,34 @@
  * a CSP without 'unsafe-inline' still allows. Returns a function that stops
  * following the trigger (call it when the popover closes).
  */
+import { type PlacementOptions, popoverPlacement } from "#lib/utils/popoverPlacement.js";
+
 export const supportsAnchor = typeof CSS !== "undefined" && CSS.supports("anchor-name: --a");
 
-export interface PlaceOptions {
-	side?: "bottom" | "top";
-	/** "stretch" also gives the popover the trigger's width (a listbox under its combobox). */
-	align?: "start" | "end" | "stretch";
-	gap?: number;
-}
+/** "stretch" also gives the popover the trigger's width (a listbox under its combobox). */
+export type PlaceOptions = PlacementOptions;
 
 export function placePopover(
 	popover: HTMLElement,
 	trigger: HTMLElement,
-	{ side = "bottom", align = "start", gap = 4 }: PlaceOptions = {},
+	options: PlaceOptions = {},
 ): () => void {
 	if (supportsAnchor) return () => {};
 	const place = () => {
 		const t = trigger.getBoundingClientRect();
-		if (align === "stretch") popover.style.setProperty("width", `${t.width}px`);
-		const p = popover.getBoundingClientRect();
+		if (options.align === "stretch") popover.style.setProperty("width", `${t.width}px`);
 		// The top layer uses position: fixed, so viewport coordinates work directly.
-		const top = side === "bottom" ? t.bottom + gap : t.top - p.height - gap;
-		const left = align === "end" ? t.right - p.width : t.left;
+		const { top, left } = popoverPlacement(
+			t,
+			popover.getBoundingClientRect(),
+			{ width: window.innerWidth, height: window.innerHeight },
+			options,
+		);
 		popover.style.setProperty("position", "fixed");
 		popover.style.setProperty("inset", "auto");
 		popover.style.setProperty("margin", "0");
-		popover.style.setProperty("top", `${Math.max(gap, top)}px`);
-		popover.style.setProperty("left", `${Math.max(gap, left)}px`);
+		popover.style.setProperty("top", `${top}px`);
+		popover.style.setProperty("left", `${left}px`);
 	};
 	place();
 	window.addEventListener("scroll", place, true);

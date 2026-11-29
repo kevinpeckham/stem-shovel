@@ -123,7 +123,8 @@
 					aria-label={note.title}>{note.text}</span
 				>
 			{/if}
-			{#if badge}<div class="absolute left-96px top-3">{@render badge(stem)}</div>{/if}
+			<!-- in the line's flow, so a long name clips before the badge instead of running under it -->
+			{#if badge}<div class="flex shrink-0 items-center">{@render badge(stem)}</div>{/if}
 		</div>
 
 		<!-- controls -->

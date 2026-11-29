@@ -7,6 +7,34 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A `position-try-fallbacks` option is tested without the shift that would make it fit (2026-11-29)
+
+A popover placed with `position-area: bottom span-right` that is wider
+than the room to its anchor's right is shifted back inside the viewport
+(Chromium 156), which is the clamp a tip on a phone needs. The same box
+is still counted as overflowing when the browser decides whether an
+option fits, so `position-try-fallbacks: flip-block` never opened such a
+tip above its button: both options overflow sideways before the shift,
+and the first is kept. Naming the full-width areas as further options
+(`flip-block, bottom, top`) gives it ones that fit: centered on the
+anchor and shifted inside the viewport. A `position-area` given as a
+fallback does not flip the margins as `flip-block` does, so the gap is a
+margin on both block sides. From the info tip that stayed where it
+opened while the page scrolled (`src/lib/components/InfoTip.svelte`),
+measured in a headless browser at 390px.
+
+## jsdom answers yes to `CSS.supports("anchor-name: --a")` (2026-11-29)
+
+Under Vitest's jsdom, `CSS.supports("anchor-name: --a")` is `true` (and
+`false` for a property that does not exist), though jsdom lays nothing
+out. `supportsAnchor` in `src/lib/utils/anchorFallback.ts` is read when
+the module loads, so `placePopover` is a no-op in every component test
+unless the test says otherwise first:
+`vi.spyOn(CSS, "supports").mockReturnValue(false)` at the top of the
+file, then the component by `await import(...)`
+(`src/lib/components/InfoTip.svelte.test.ts`). The placement math is a
+pure function with its own tests (`src/lib/utils/popoverPlacement.ts`).
+
 ## `@barmark/sync`'s `rehashTiming` refuses a chart read in another meter (`meters-differ`) (2026-11-26)
 
 `rehashTiming` (`@barmark/sync` 0.4.3) carries a timing map to a

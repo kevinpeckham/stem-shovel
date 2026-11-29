@@ -4,6 +4,13 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Info tips stay with their button**: an open tip (the one beside
+  Arrangements in the stem player, say) no longer stays put on screen
+  while the page scrolls under it.
+- **The MIDI badge no longer overlaps a stem's name** in the stem player.
+
 ## [0.272.0] - 2026-11-26
 
 ### Added

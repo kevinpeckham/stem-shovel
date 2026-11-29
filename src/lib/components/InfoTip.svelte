@@ -1,12 +1,19 @@
 <script lang="ts">
-	import type { Snippet } from "svelte";
+	import { onDestroy, type Snippet } from "svelte";
+	import { placePopover } from "#lib/utils/anchorFallback.js";
 
 	/**
 	 * A small info button that opens an anchored popover with a short
 	 * explanation. Tap or click (not hover, so it works on a phone); the
 	 * popover is a native `popover="auto"`, so Escape and a click outside
-	 * close it and it sits in the top layer above everything. Placed under
-	 * the button, aligned to its left edge and kept inside the viewport.
+	 * close it and it sits in the top layer above everything. Anchored to the
+	 * button by CSS anchor positioning (the button is its invoker, so its
+	 * anchor): under it, lined up with its left edge, following it as the page
+	 * scrolls. It opens above where there is no room below, and where it is
+	 * wider than the room to the button's right (a phone) it takes the
+	 * viewport's width and is centered on the button instead. A browser
+	 * without anchor positioning gets the same from script
+	 * (src/lib/utils/anchorFallback.ts).
 	 *
 	 * Pass `text` for a sentence or two, or `children` for richer content.
 	 */
@@ -26,19 +33,15 @@
 	let buttonEl = $state<HTMLButtonElement | null>(null);
 	let tipEl = $state<HTMLDivElement | null>(null);
 
-	/** Place the popover under the button (top-layer coordinates are the viewport's). */
-	function place() {
-		if (!buttonEl || !tipEl) return;
-		const b = buttonEl.getBoundingClientRect();
-		const gap = 6;
-		const w = tipEl.offsetWidth;
-		const h = tipEl.offsetHeight;
-		const left = Math.max(8, Math.min(b.left, window.innerWidth - w - 8));
-		const below = b.bottom + gap;
-		const top = below + h > window.innerHeight - 8 ? Math.max(8, b.top - gap - h) : below;
-		tipEl.style.left = `${left}px`;
-		tipEl.style.top = `${top}px`;
+	let stopFallback: (() => void) | null = null;
+	function onToggle(e: ToggleEvent) {
+		stopFallback?.();
+		stopFallback = null;
+		if (e.newState === "open" && buttonEl && tipEl) {
+			stopFallback = placePopover(tipEl, buttonEl, { gap: 6, keepInView: true });
+		}
 	}
+	onDestroy(() => stopFallback?.());
 </script>
 
 <button
@@ -55,10 +58,8 @@
 	{id}
 	popover="auto"
 	bind:this={tipEl}
-	ontoggle={(e) => {
-		if (e.newState === "open") place();
-	}}
-	class="m-0 max-w-[calc(100vw-1rem)] rounded-md border border-white/15 bg-oxford px-4 py-3 text-sm font-400 leading-snug text-neutral-100 text-left shadow-2xl shadow-black/60 {width}"
+	ontoggle={onToggle}
+	class="[position-area:bottom_span-right] [position-try-fallbacks:flip-block,bottom,top] [margin:6px_8px_6px_0] max-w-[calc(100vw-1rem)] rounded-md border border-white/15 bg-oxford px-4 py-3 text-sm font-400 leading-snug text-neutral-100 text-left shadow-2xl shadow-black/60 {width}"
 	role="note"
 >
 	{#if children}
