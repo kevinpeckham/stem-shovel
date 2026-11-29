@@ -261,11 +261,11 @@ export type CoercedEnvSchema = {
   
 };
 
-type _CoercedEnvSchema_5792953f = CoercedEnvSchema;
+type _CoercedEnvSchema_89c65f90 = CoercedEnvSchema;
 
 declare module 'varlock/env' {
-  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_5792953f> {}
-  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_5792953f, 'VERCEL_ENV' | 'VERCEL_PROJECT_PRODUCTION_URL' | 'VERCEL_GIT_COMMIT_SHA' | 'APP_ENV' | 'BLOB_STORE_ID' | 'BLOB_PRIVATE_WEBHOOK_PUBLIC_KEY' | 'BLOB_PRIVATE_STORE_ID' | 'BLOB_WEBHOOK_PUBLIC_KEY' | 'TURSO_DATABASE_URL' | 'TEXT_TO_BEAT_MODEL' | 'RESEND_MAIL_DOMAIN' | 'KV_REST_API_URL' | 'SHORT_LINK_ORIGIN'>> {}
+  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_89c65f90> {}
+  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_89c65f90, 'VERCEL_ENV' | 'VERCEL_PROJECT_PRODUCTION_URL' | 'VERCEL_GIT_COMMIT_SHA' | 'APP_ENV' | 'BLOB_STORE_ID' | 'BLOB_PRIVATE_WEBHOOK_PUBLIC_KEY' | 'BLOB_PRIVATE_STORE_ID' | 'BLOB_WEBHOOK_PUBLIC_KEY' | 'TURSO_DATABASE_URL' | 'TEXT_TO_BEAT_MODEL' | 'RESEND_MAIL_DOMAIN' | 'KV_REST_API_URL' | 'SHORT_LINK_ORIGIN'>> {}
 }
 
 
@@ -275,17 +275,17 @@ export type EnvSchemaAsStrings = {
       : (NonNullable<CoercedEnvSchema[Property]> extends boolean ? ('true' | 'false') : string)
 };
 
-type _EnvSchemaAsStrings_5792953f = EnvSchemaAsStrings;
+type _EnvSchemaAsStrings_89c65f90 = EnvSchemaAsStrings;
 declare global {
 
   // add types for global import.meta.env
-  interface ImportMetaEnv extends _EnvSchemaAsStrings_5792953f {}
+  interface ImportMetaEnv extends _EnvSchemaAsStrings_89c65f90 {}
   interface ImportMeta {
     readonly env: ImportMetaEnv;
   }
 
   // add types for global process.env
   namespace NodeJS {
-    interface ProcessEnv extends _EnvSchemaAsStrings_5792953f {}
+    interface ProcessEnv extends _EnvSchemaAsStrings_89c65f90 {}
   }
 }
