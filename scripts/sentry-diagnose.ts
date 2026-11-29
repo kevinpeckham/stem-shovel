@@ -4,7 +4,7 @@
  * fresh git worktree of origin/dev diagnoses the root cause.
  *
  * Two modes. `--mode diagnose` (the default) gives the agent read-only tools
- * (Read, Glob, Grep, git log/diff/status): it proposes a small fix as a
+ * (Read, Glob, Grep, confined to the worktree, no shell): it proposes a small fix as a
  * unified diff, which is written to <out>/<shortId>.patch and never applied,
  * gated or turned into a pull request. `--mode fix` lets the agent edit and
  * run the tests: when it is confident and the fix is small it applies it, and
@@ -88,15 +88,13 @@ const ALLOWED_TOOLS_FIX = [
 	"Bash(git status:*)",
 	"Bash(git log:*)",
 ].join(",");
-/** Diagnose mode (the default, unattended): read-only, no writes and no test runs. */
-const ALLOWED_TOOLS_DIAGNOSE = [
-	"Read",
-	"Glob",
-	"Grep",
-	"Bash(git log:*)",
-	"Bash(git diff:*)",
-	"Bash(git status:*)",
-].join(",");
+/**
+ * Diagnose mode (the default, unattended): the agent's only tools, in the CLI's restricted
+ * mode (callClaude's `onlyTools`). No shell at all: `git diff --output=<file>` writes any
+ * file, and a user setting such as `Bash(gh pr merge *)` was allowed too (FINDINGS.md,
+ * 2026-11-29). The script puts the commits the agent used to read with `git log` in the brief.
+ */
+const ALLOWED_TOOLS_DIAGNOSE = "Read,Glob,Grep";
 const SCHEMA = {
 	type: "object",
 	additionalProperties: false,
@@ -258,6 +256,21 @@ function frameLines(issue: ScannedIssue) {
 		return [head, "  ```", ...ctx, "  ```"];
 	});
 }
+/**
+ * dev's commits since the event's release, newest first, or dev's latest when the release is
+ * not a commit of this repository. The release comes from a Sentry event anyone can send, so
+ * it reaches git only as a plain hex sha.
+ */
+function commitsSince(release: string | null | undefined) {
+	const head = `origin/${BASE_BRANCH}`;
+	const format = "--format=%h %as %s";
+	if (release && /^[0-9a-f]{7,40}$/.test(release)) {
+		const since = run("git", ["log", format, "-60", `${release}..${head}`, "--"]);
+		if (since.ok)
+			return `Commits on ${BASE_BRANCH} since that release (newest first, at most 60):\n\n${since.stdout.trim() || "(none: the release is dev's head)"}`;
+	}
+	return `The release is not a commit of this repository's history; ${BASE_BRANCH}'s latest commits (newest first):\n\n${run("git", ["log", format, "-40", head, "--"]).stdout.trim() || "(not available)"}`;
+}
 function brief(issue: ScannedIssue, branch: string) {
 	const ev = issue.latestEvent;
 	const tags = ev ? Object.entries(ev.tags).map(([k, v]) => `${k}=${v}`) : [];
@@ -305,7 +318,9 @@ function brief(issue: ScannedIssue, branch: string) {
 		"",
 		...(mode === "diagnose"
 			? [
-					`You are in a git worktree of stem-shovel, detached at origin/${BASE_BRANCH}, with read-only tools: you cannot and must not edit files or run the tests. Read CLAUDE.md first and follow its conventions. The latest event's release is a git sha: \`git log\` tells you whether the code has changed since.`,
+					`You are in a git worktree of stem-shovel, detached at origin/${BASE_BRANCH}, with read-only tools (Read, Glob, Grep; no shell): you cannot and must not edit files or run anything. Read CLAUDE.md first and follow its conventions. The latest event's release is a git sha; what changed on dev since is listed here, and CHANGELOG.md has the detail.`,
+					"",
+					commitsSince(ev?.release),
 					"",
 					"1. Diagnose the root cause from the data above and the code. Say so when the error is outside the app's control (a network failure, a stale deployment chunk, a browser extension) or already fixed on this branch.",
 					`2. If the cause is clear and the fix is small and safe (one or a few files, at most ${MAX_FILES}, under src/, scripts/ or tests/; no schema or migration, no package.json, no dependency, no change to what plays or to user data), propose it as a unified diff in the patch field: \`git diff\` format with a/ and b/ prefixes, paths relative to the worktree root, a test beside the code where one fits. Set fix to "proposed", list the files the diff touches in files and describe the change in recommendation. A person reviews, applies and gates it; nothing you write is applied automatically.`,
@@ -350,6 +365,7 @@ function callAgent(prompt: string, cwd: string) {
 		schema: SCHEMA,
 		model,
 		allowedTools: mode === "diagnose" ? ALLOWED_TOOLS_DIAGNOSE : ALLOWED_TOOLS_FIX,
+		onlyTools: mode === "diagnose" ? ALLOWED_TOOLS_DIAGNOSE : undefined,
 		isAnswer,
 	});
 	result.answer.summary = result.answer.summary.replace(/\s+/g, " ").trim().slice(0, 70);

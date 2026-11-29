@@ -102,8 +102,9 @@ const TRAILER = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>";
 /** No hook of this repo or of git's config runs on the triage's commits and pushes. */
 const NO_HOOKS = ["-c", "core.hooksPath=/dev/null"];
 /**
- * The agent's only tools, passed as both --tools and --allowedTools, with no MCP server.
- * No shell at all: `git diff --output=<file>` writes a file, and a user setting such as
+ * The agent's only tools, in the CLI's restricted mode (callClaude's `onlyTools`: confined to
+ * the worktree, no settings files), passed as both --tools and --allowedTools, with no MCP
+ * server. No shell at all: `git diff --output=<file>` writes a file, and a user setting such as
  * `Bash(gh pr merge *)` would otherwise be allowed too. The script supplies git's history.
  */
 const READ_ONLY_TOOLS = "Read,Glob,Grep";
@@ -424,7 +425,7 @@ function reportOf(report: TriageReport): ReportTriageRecord["report"] {
 function dryRun(report: TriageReport, first: boolean) {
 	if (first)
 		console.log(
-			`${reportTriageBrief(report, { nonce: randomBytes(12).toString("hex"), recentCommits: recentCommits(repoRoot, `origin/${BASE_BRANCH}`) })}\n\n---\nTools (--tools and --allowedTools, --strict-mcp-config): ${READ_ONLY_TOOLS}\n`,
+			`${reportTriageBrief(report, { nonce: randomBytes(12).toString("hex"), recentCommits: recentCommits(repoRoot, `origin/${BASE_BRANCH}`) })}\n\n---\nTools (--restricted, --tools and --allowedTools, --strict-mcp-config): ${READ_ONLY_TOOLS}\n`,
 		);
 	writeRecord({
 		id: report.id,

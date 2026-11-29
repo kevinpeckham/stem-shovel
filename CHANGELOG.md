@@ -10,6 +10,14 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ### Technical
 
+- **The nightly Sentry triage's agent is confined**: its unattended
+  diagnose mode ran with `Bash(git log|diff|status)` beside Read, Glob and
+  Grep, and `git diff --output=<file>` writes a file; the VM's user-level
+  allow rules applied to it too, and its reads reached the whole
+  filesystem (FINDINGS.md, 2026-11-29). It now runs in the CLI's
+  restricted mode with Read, Glob and Grep only, confined to its worktree,
+  and the script lists the commits since the event's release in the brief.
+  The attended fix mode is unchanged.
 - **Report triage**: a daily pipeline for what users file
   (docs/security.md "Report triage"). `GET /api/triage/reports` answers
   production's open bug reports and approved feature requests, without
@@ -17,7 +25,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
   (constant-time, 32 characters at least; every refusal is a 404).
   `bun run reports:scan` reads it (or `--db` the stage's own database),
   and `bun run reports:triage` gives each new bug report a read-only
-  headless Claude Code in a detached worktree of `origin/dev`; the script
+  headless Claude Code in a detached worktree of `origin/dev` (the CLI's
+  restricted mode: Read, Glob and Grep confined to that worktree); the script
   alone opens a draft pull request against `dev` (`bugfix/<id>`, label
   `report-autofix`) when the fix is confident, small, within `src/` or
   `tests/`, applies cleanly and quotes nothing private, and nothing the

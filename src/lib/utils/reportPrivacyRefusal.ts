@@ -91,7 +91,7 @@ export function reportPrivacyRefusal(input: {
 		.map((m) => m[0])
 		.find((e) => !known.has(e.toLowerCase()));
 	if (stray) return `the text has an email address the patched files do not (${stray})`;
-	// The agent can read files outside its worktree; a key it copied must not reach a public PR.
+	// A second line of defense behind the agent's confinement to its worktree: a key must never reach a public PR.
 	if (looksLikeSecret(outText))
 		return "the text has something shaped like a credential (a key block, a JWT or a long token)";
 	// GitHub notifies whoever a pull request's text @-mentions; the patch's code (`@sveltejs/kit`) is not text.

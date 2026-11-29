@@ -7,6 +7,34 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A "read-only" headless Claude with `Bash(git diff:*)` can write any file, and inherits the user's allow rules (2026-11-29)
+
+The Sentry triage's unattended agent was given `--allowedTools
+Read,Glob,Grep,Bash(git log:*),Bash(git diff:*),Bash(git status:*)` and
+called read-only. Three things made that untrue, found while building the
+report triage on the same call:
+
+- `git diff --output=<file>` writes its output to any path the VM's user
+  can write (`git log --output` too).
+- `--allowedTools` adds to the settings files, it does not replace them:
+  the VM's user-level allow rules (a `Bash(gh pr merge *)` among them)
+  applied to the headless session as well.
+- Read, Glob and Grep reach the whole filesystem: the main checkout's
+  `.env.local`, `~/.config/gh`, the Claude sign-in.
+
+The CLI's `--restricted` flag (2.1.332) closes all three: no shell or
+other code-running tool unless `--tools` names one, no user, project or
+local settings file, and the file tools confined to the working directory
+(`--add-dir` included). With `--tools Read,Glob,Grep --strict-mcp-config`
+a real run answered "REFUSED … --restricted confines the file tools to
+the working directory" for a Read and a Grep outside it, and listed Glob,
+Grep, Read and StructuredOutput as its only tools. `--json-schema` and
+`--permission-mode default` still work with it. Both unattended agents
+now run that way (`callClaude`'s `onlyTools` in
+`scripts/lib/agentProcess.ts`), and each script puts the git history the
+agent used to ask for in its brief. The Sentry triage's attended fix mode
+is unchanged: its agent edits and runs the tests by design.
+
 ## Formatting untrusted files without loading `vite.config.ts` (2026-11-29)
 
 `vp fmt` reads its settings from `vite.config.ts`, which means running

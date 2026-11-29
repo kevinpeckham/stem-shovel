@@ -109,9 +109,12 @@ export function callClaude<A>(opts: {
 	model: string;
 	allowedTools: string;
 	/**
-	 * When set, the only built-in tools the session has at all (`--tools`), and no MCP
-	 * server loads (`--strict-mcp-config`): a tool a settings file allows (the user's
-	 * `Bash(gh pr merge *)`, say) or a project server cannot then be reached.
+	 * When set, the session runs in the CLI's restricted mode (`--restricted`) with these as
+	 * its only built-in tools (`--tools`) and no MCP server (`--strict-mcp-config`): the
+	 * file tools are confined to `cwd` (a read of the main checkout's .env.local or of
+	 * ~/.config/gh is refused), there is no shell, and the user, project and local settings
+	 * files are not loaded, so a tool one of them allows (the user's `Bash(gh pr merge *)`,
+	 * say), a hook or a project server cannot be reached. What an unattended run uses.
 	 */
 	onlyTools?: string;
 	isAnswer: (x: unknown) => x is A;
@@ -134,7 +137,9 @@ export function callClaude<A>(opts: {
 			"--no-session-persistence",
 			"--allowedTools",
 			opts.allowedTools,
-			...(opts.onlyTools === undefined ? [] : ["--tools", opts.onlyTools, "--strict-mcp-config"]),
+			...(opts.onlyTools === undefined
+				? []
+				: ["--restricted", "--tools", opts.onlyTools, "--strict-mcp-config"]),
 			"--permission-mode",
 			"default",
 		],

@@ -399,7 +399,11 @@ a worktree of `origin/dev` with the issue as its brief. The brief carries
 text an outsider can influence (the issue's title, its breadcrumbs: anyone
 who can make the public site throw), so what the agent may do is the
 script's `--mode`. Unattended runs use `diagnose`, the default: the agent
-has read-only tools (Read, Glob, Grep, `git log|diff|status`), answers a
+has Read, Glob and Grep only, in the CLI's restricted mode (confined to
+the worktree, no shell, no settings files; until 2026-11-29 it also had
+`git log|diff|status`, and `git diff --output=<file>` writes a file, so
+the script now lists the commits since the event's release in the brief;
+"Report triage" below has the detail), answers a
 structured diagnosis (confidence, the risk, a recommendation) and proposes
 its change as a diff in the answer, which the script writes beside the
 record; nothing is installed, run or pushed. `fix` is an attended command
@@ -468,10 +472,15 @@ the pipeline is tried before the endpoint is live.
 
 **Why the agent is read-only.** `bun run reports:triage` gives each new
 bug report (`--max 5` a run, newest first) a fresh detached worktree of
-`origin/dev` and a headless Claude Code with Read, Glob and Grep and
-nothing else (`--tools` as well as `--allowedTools`, and
-`--strict-mcp-config`, so no shell, no MCP server, and no tool a settings
-file allows, such as the VM's user-level `Bash(gh pr merge *)`), and the
+`origin/dev` and a headless Claude Code in the CLI's restricted mode
+(`--restricted`) with Read, Glob and Grep and nothing else (`--tools` as
+well as `--allowedTools`, and `--strict-mcp-config`). Restricted mode
+confines the file tools to the worktree, so a read of the main checkout's
+`.env.local` or of `~/.config/gh` is refused; it has no shell; and it loads
+no user, project or local settings file, so no hook, no MCP server and no
+tool a settings file allows (the VM's user-level `Bash(gh pr merge *)`)
+can be reached. Checked with a real run on 2026-11-29: a Read and a Grep
+outside the working directory were both refused. The agent also gets the
 Sentry triage's minimal environment (no varlock secrets). It gets no git
 either (`git diff --output=<file>` writes a file): the script puts dev's
 last 40 commit subjects in the brief. The report sits in the brief between
@@ -521,9 +530,8 @@ the report's page path that is not a static route segment (the account,
 project and song slugs, an id), an email address the patched files do not
 already hold, anything shaped like a credential (a private key block, a
 JWT, or a run of 32 or more token characters that mixes letters and
-digits: the agent's Read reaches files outside its worktree, such as a
-`.env.local`, and a prompt in a report could ask it to copy one into the
-patch), and an @-mention in the text (GitHub would notify that account). A refusal keeps the fix as a proposal. The report's own words go
+digits: a second line of defense behind restricted mode, should a secret
+ever sit inside the worktree or the confinement fail), and an @-mention in the text (GitHub would notify that account). A refusal keeps the fix as a proposal. The report's own words go
 only to the agent, the ledger and Kevin's email.
 
 **Feature requests.** An approved request's title and body are public on
