@@ -43,7 +43,7 @@
  *
  * Env: SENTRY data comes from the scan file only (no Sentry call here);
  * CLAUDE_BIN (default `claude`). The agent and the gates get only the
- * variables in CHILD_ENV_ALLOWLIST (CLAUDE_CONFIG_DIR, CLAUDE_CODE_OAUTH_TOKEN
+ * variables in CHILD_ENV_ALLOWLIST (scripts/lib/agentProcess.ts: CLAUDE_CONFIG_DIR, CLAUDE_CODE_OAUTH_TOKEN
  * and ANTHROPIC_API_KEY passed through when set for the sign-in, SKIP_VARLOCK=1;
  * CLAUDECODE and CLAUDE_CODE_ENTRYPOINT, which make a nested session refuse,
  * are simply absent), never the varlock-resolved secrets; this script's own
@@ -52,15 +52,25 @@
  * record, 1 when any failed, 2 on a bad argument, 3 when claude is not
  * signed in on this machine.
  */
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
+import { AUTOFIX_DENIED_PATHS as DENIED } from "../src/lib/constants/autofixDeniedPaths";
+import {
+	callClaude,
+	changedPaths,
+	childEnv,
+	discard,
+	mainCheckoutStatus,
+	must,
+	NotSignedIn,
+	run,
+	statusEntries,
+	tail,
+} from "./lib/agentProcess";
 import type { ScanFile, ScannedIssue } from "./sentry-scan";
 
 const BASE_BRANCH = "dev";
 const MAX_FILES = 6;
-const AGENT_TIMEOUT_MS = 60 * 60 * 1000;
 const GATE_TIMEOUT_MS = 20 * 60 * 1000;
 const LABEL = "sentry-autofix";
 /** Fix mode (attended): the agent edits, formats and runs the gates itself. */
@@ -87,45 +97,6 @@ const ALLOWED_TOOLS_DIAGNOSE = [
 	"Bash(git diff:*)",
 	"Bash(git status:*)",
 ].join(",");
-/**
- * The only variables the agent and the gates inherit (plus SKIP_VARLOCK=1). Both can run code
- * the agent wrote, steered by Sentry text anyone can shape, so a run under `bunx varlock run`
- * must not hand them the resolved secrets (FINDINGS.md, "sentry:diagnose hands untrusted error
- * text to an agent that can write and run code with the caller's env"). This cuts the
- * environment payload only: the children still run as this Unix user with the filesystem in
- * reach (the main checkout's .env.local, ~/.claude, ~/.config/gh); a sandbox is the stronger
- * fix and out of scope here. NODE_OPTIONS is left out on purpose (it can preload code).
- */
-const CHILD_ENV_ALLOWLIST = [
-	"PATH",
-	"HOME",
-	"USER",
-	"LOGNAME",
-	"SHELL",
-	"TERM",
-	"LANG",
-	"LC_ALL",
-	"TZ",
-	"TMPDIR",
-	"XDG_CONFIG_HOME",
-	"XDG_CACHE_HOME",
-	"XDG_DATA_HOME",
-	"XDG_RUNTIME_DIR",
-	"CI",
-	// Which Claude Code configuration folder, so which sign-in and plan: a path, not a secret.
-	// Unset means ~/.claude; lj-bench keeps this project's sign-in in ~/.claude-personal.
-	"CLAUDE_CONFIG_DIR",
-	// The Claude sign-in, when given by env rather than ~/.claude.
-	"CLAUDE_CODE_OAUTH_TOKEN",
-	"ANTHROPIC_API_KEY",
-] as const;
-/** The minimal env for a child that may run agent-written code; never a spread of process.env. */
-function childEnv(): NodeJS.ProcessEnv {
-	// No 1Password in the worktree (.env.local is not copied): the gates run as CI does.
-	const env: NodeJS.ProcessEnv = { SKIP_VARLOCK: "1" };
-	for (const k of CHILD_ENV_ALLOWLIST) if (process.env[k] !== undefined) env[k] = process.env[k];
-	return env;
-}
 const SCHEMA = {
 	type: "object",
 	additionalProperties: false,
@@ -194,9 +165,6 @@ interface TriageRecord {
 	costUsd: number;
 	durationMs: number;
 }
-
-/** Thrown for the one condition that stops the whole run with exit 3. */
-class NotSignedIn extends Error {}
 
 // ---- arguments ------------------------------------------------------------------------
 
@@ -274,42 +242,6 @@ if (!chosen.length) {
 	console.log("Nothing to diagnose: every chosen issue already has a record.");
 	process.exit(0);
 }
-
-// ---- processes ----------------------------------------------------------------------
-
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-interface Run {
-	ok: boolean;
-	status: number | null;
-	stdout: string;
-	stderr: string;
-}
-function run(
-	cmd: string,
-	args: string[],
-	opts: { cwd?: string; env?: NodeJS.ProcessEnv; timeout?: number } = {},
-): Run {
-	const r = spawnSync(cmd, args, {
-		cwd: opts.cwd ?? repoRoot,
-		env: opts.env ?? process.env,
-		encoding: "utf8",
-		maxBuffer: 64 * 1024 * 1024,
-		timeout: opts.timeout,
-		stdio: ["ignore", "pipe", "pipe"],
-	});
-	const stderr = (r.stderr ?? "") + (r.error ? `\n${r.error.message}` : "");
-	return { ok: r.status === 0 && !r.error, status: r.status, stdout: r.stdout ?? "", stderr };
-}
-/** run(), throwing with the output when it fails. */
-function must(cmd: string, args: string[], opts: Parameters<typeof run>[2] = {}) {
-	const r = run(cmd, args, opts);
-	if (!r.ok)
-		throw new Error(
-			`${cmd} ${args.join(" ")} exited ${r.status}:\n${(r.stderr || r.stdout).trim().slice(-2000)}`,
-		);
-	return r.stdout;
-}
-const tail = (s: string, n = 4000) => (s.length > n ? `…${s.slice(-n)}` : s);
 
 // ---- the brief ------------------------------------------------------------------------
 
@@ -397,11 +329,6 @@ function brief(issue: ScannedIssue, branch: string) {
 
 // ---- the agent ------------------------------------------------------------------------
 
-interface AgentResult {
-	answer: Answer;
-	costUsd: number;
-	durationMs: number;
-}
 function isAnswer(x: unknown): x is Answer {
 	const a = x as Answer;
 	return (
@@ -416,96 +343,22 @@ function isAnswer(x: unknown): x is Answer {
 		(a.patch === undefined || typeof a.patch === "string")
 	);
 }
-function callAgent(prompt: string, cwd: string): AgentResult {
-	// The allowlist leaves out CLAUDECODE and CLAUDE_CODE_ENTRYPOINT (a nested session refuses).
-	const env = childEnv();
-	const r = run(
-		process.env.CLAUDE_BIN ?? "claude",
-		[
-			"-p",
-			prompt,
-			"--output-format",
-			"json",
-			"--json-schema",
-			JSON.stringify(SCHEMA),
-			"--max-turns",
-			"60",
-			"--model",
-			model,
-			"--no-session-persistence",
-			"--allowedTools",
-			mode === "diagnose" ? ALLOWED_TOOLS_DIAGNOSE : ALLOWED_TOOLS_FIX,
-			"--permission-mode",
-			"default",
-		],
-		{ cwd, env, timeout: AGENT_TIMEOUT_MS },
-	);
-	let json: {
-		is_error?: boolean;
-		subtype?: string;
-		result?: string;
-		structured_output?: unknown;
-		total_cost_usd?: number;
-		duration_ms?: number;
-	};
-	try {
-		json = JSON.parse(r.stdout);
-	} catch {
-		if (/not logged in/i.test(r.stdout + r.stderr)) throw new NotSignedIn();
-		throw new Error(
-			`claude exited ${r.status} without JSON:\n${tail((r.stderr || r.stdout).trim(), 2000)}`,
-		);
-	}
-	if (json.is_error && /not logged in/i.test(String(json.result ?? ""))) throw new NotSignedIn();
-	if (json.is_error)
-		throw new Error(
-			`claude answered with an error (${json.subtype ?? "?"}): ${tail(String(json.result ?? ""), 2000)}`,
-		);
-	let answer = json.structured_output;
-	if (!isAnswer(answer) && typeof json.result === "string") {
-		try {
-			answer = JSON.parse(json.result.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ""));
-		} catch {
-			// falls through to the shape check
-		}
-	}
-	if (!isAnswer(answer))
-		throw new Error(
-			`claude's answer is not the schema's shape: ${tail(JSON.stringify(json.structured_output ?? json.result), 2000)}`,
-		);
-	answer.summary = answer.summary.replace(/\s+/g, " ").trim().slice(0, 70);
-	return { answer, costUsd: json.total_cost_usd ?? 0, durationMs: json.duration_ms ?? 0 };
+function callAgent(prompt: string, cwd: string) {
+	const result = callClaude({
+		prompt,
+		cwd,
+		schema: SCHEMA,
+		model,
+		allowedTools: mode === "diagnose" ? ALLOWED_TOOLS_DIAGNOSE : ALLOWED_TOOLS_FIX,
+		isAnswer,
+	});
+	result.answer.summary = result.answer.summary.replace(/\s+/g, " ").trim().slice(0, 70);
+	return result;
 }
 
 // ---- checking the change ---------------------------------------------------------------
 
-/** The worktree's status entries, untracked files one by one. */
-function statusEntries(cwd: string) {
-	const raw = must("git", ["status", "--porcelain=v1", "-z", "--untracked-files=all"], { cwd });
-	const parts = raw.split("\0").filter(Boolean);
-	const entries: { status: string; path: string }[] = [];
-	for (let i = 0; i < parts.length; i++) {
-		const status = parts[i].slice(0, 2);
-		entries.push({ status, path: parts[i].slice(3) });
-		// A rename or copy is followed by its source path, which changed too.
-		if (status.includes("R") || status.includes("C")) entries.push({ status, path: parts[++i] });
-	}
-	return entries;
-}
-/** Every path the worktree changed, untracked files included (rename: both sides). */
-const changedPaths = (cwd: string) => [...new Set(statusEntries(cwd).map((e) => e.path))].sort();
 const ALLOWED_PREFIXES = ["src/", "scripts/", "tests/"];
-const DENIED = [
-	/(^|\/)package\.json$/,
-	/(^|\/)bun\.lockb?$/,
-	/^drizzle\//,
-	/^vercel\.json$/,
-	/^\.github\//,
-	/^\.env\.schema$/,
-	/^CHANGELOG\.md$/,
-	/^RELEASES\.md$/,
-	/^src\/lib\/server\/db\/schema\//,
-];
 /** Why this change may not become a pull request, or null when it may. */
 function refusal(paths: string[]) {
 	if (paths.length > MAX_FILES) return `${paths.length} files changed (at most ${MAX_FILES})`;
@@ -524,10 +377,6 @@ function diffOf(cwd: string) {
 	const diff = run("git", ["diff", "HEAD"], { cwd }).stdout;
 	if (untracked.length) run("git", ["reset", "--quiet", "--", ...untracked], { cwd });
 	return diff;
-}
-function discard(cwd: string) {
-	must("git", ["checkout", "--", "."], { cwd });
-	must("git", ["clean", "-fd"], { cwd });
 }
 function gates(cwd: string): { gates: Gates; output: string } {
 	const env = childEnv();
@@ -627,10 +476,6 @@ function dryRun(issue: ScannedIssue, first: boolean) {
 		durationMs: 0,
 	});
 	return "no PR";
-}
-
-function mainCheckoutStatus() {
-	return run("git", ["status", "--porcelain=v1", "--untracked-files=all"]).stdout;
 }
 
 /** Diagnose mode: a read-only agent in a detached worktree; no install, no gates, no branch, no PR. */
