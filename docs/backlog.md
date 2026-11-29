@@ -52,3 +52,5 @@ Noticed while working and put to Kevin; he has not said yes to any.
 - **Versions for an idea's notes and chart.** They keep none.
 
 ## From feature requests
+
+- **Trim Silence** (request `mCqEb2wevsdgYOVM4ts9A`, filed 2026-09-19, approved 2026-09-19): Auto trim excess silence at the beginning an end of Idea recordings. Leaving a normal amount for a typical recording.
