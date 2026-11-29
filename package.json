@@ -50,6 +50,8 @@
 		"db:status": "varlock run -- bun scripts/migration-status.ts",
 		"db:kind": "varlock run -- bun scripts/db-kind.ts",
 		"db:chart-check": "varlock run -- bun scripts/chart-check.ts",
+		"db:bug-reports": "varlock run -- bun scripts/bug-reports.ts",
+		"db:feature-requests": "varlock run -- bun scripts/bug-reports.ts --features",
 		"db:fk-probe": "varlock run -- bun scripts/fk-probe.ts",
 		"db:studio": "varlock run -- drizzle-kit studio",
 		"db:seed": "varlock run -- bun scripts/seed.ts",

@@ -8,6 +8,16 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Technical
+
+- **`bun run db:bug-reports` and `bun run db:feature-requests`**: a
+  read-only script (`scripts/bug-reports.ts`) that prints a stage's open
+  bug reports or feature requests as text (what the `/admin` pages show),
+  so they can be read where the admin pages cannot be reached; production
+  from Kevin's machine. `--all` lists every status, `--approved` only the
+  requests approved for the public page, `--json <file>` writes the rows,
+  and names and email addresses are left out unless `--who` asks.
+
 ## [0.272.1] - 2026-11-29
 
 ### Fixed
