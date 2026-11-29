@@ -16,6 +16,8 @@ import { songChangesToStudio } from "#lib/utils/studioChanges.js";
 import type { CreditRole } from "#lib/val/CreditRoleSchema.js";
 import type { ChartColumns } from "#lib/val/ChartColumnsSchema.js";
 import { flagProfanity } from "#lib/utils/profanity.js";
+import { TRIAGE_REPORTS_SQL } from "#lib/constants/triageReportsSql.js";
+import { triageScanOf } from "#lib/utils/triageScanOf.js";
 import type { ArtistKind } from "#lib/val/ArtistKindSchema.js";
 import type { ImageKind } from "#lib/val/ImageSchema.js";
 import type { ProjectType } from "#lib/val/ProjectTypeSchema.js";
@@ -3423,6 +3425,17 @@ export async function listBugReports() {
 	return rows
 		.map(({ votes, ...r }) => ({ ...r, score: votes.reduce((n, v) => n + v.value, 0) }))
 		.sort(byStatus);
+}
+
+/**
+ * The report triage's scan (GET /api/triage/reports; docs/security.md "Report
+ * triage"): the open bug reports and the open approved feature requests,
+ * newest first, never who filed them. The query is shared with
+ * `bun run reports:scan --db`.
+ */
+export async function listTriageReports() {
+	const rows = await db.all<Record<string, unknown>>(sql.raw(TRIAGE_REPORTS_SQL));
+	return triageScanOf(rows, Date.now());
 }
 
 /** Records, changes or withdraws (`none`) a user's thumbs on a request; null when the request is unknown. */

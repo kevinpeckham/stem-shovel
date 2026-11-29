@@ -125,6 +125,8 @@ export const ROUTES = [
 	["inbox", "/inbox", [303], [200]],
 	["dashboard", "/dashboard", [303], [200]],
 	["api/notifications/digest (server)", "/api/notifications/digest", [200], [200]],
+	// The report triage's scan (docs/security.md "Report triage"): only its own token opens it, so the plain 404 either way.
+	["api/triage/reports (server)", "/api/triage/reports", [404], [404]],
 	["sign-in", "/sign-in", [200], [303]],
 	["sign-up", "/sign-up", [200], [200, 303]],
 	["verify-2fa", "/verify-2fa", [200], [303]],
