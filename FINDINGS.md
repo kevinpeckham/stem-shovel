@@ -7,6 +7,20 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## Formatting untrusted files without loading `vite.config.ts` (2026-11-29)
+
+`vp fmt` reads its settings from `vite.config.ts`, which means running
+the config: imports, plugins and all. The report triage formats files an
+agent wrote, in a worktree where nothing the agent wrote may execute, so
+it runs the `oxfmt` binary from the main checkout's `node_modules/.bin`
+with `-c <a JSON copy of the fmt settings> --disable-nested-config`
+instead: the same output (tabs, the same widths), and no config code is
+loaded. Separately, `varlock codegen` (which writes `src/env.d.ts`)
+resolves the schema through 1Password, so without an `ops_` token it
+fails; a new item is added to `src/env.d.ts` by hand in the generated
+style and is regenerated on the next run with the token.
+(scripts/report-triage.ts `formatChanged`, 2026-11-29.)
+
 ## A `position-try-fallbacks` option is tested without the shift that would make it fit (2026-11-29)
 
 A popover placed with `position-area: bottom span-right` that is wider

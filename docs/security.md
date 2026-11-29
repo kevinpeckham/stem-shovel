@@ -436,6 +436,122 @@ list|pause|resume sentry-triage` manages the schedule, and
 the gates and a reviewer accept, and a page in the app to approve from, is
 not built.
 
+### Report triage
+
+The daily pipeline for what users file (Kevin, 2026-11-29), the sibling
+of the Sentry triage: it reads production's bug reports and feature
+requests, has a read-only agent diagnose each new bug, opens a draft pull
+request against `dev` for a straightforward or urgent fix, adds approved
+feature requests to `docs/backlog.md` by pull request, and emails Kevin
+one digest. A bug report is written by any signed-up user, so its text is
+both untrusted (it can try to instruct the agent) and private (it must not
+reach the public repository); every rule below follows from that.
+
+**What it reads.** `GET /api/triage/reports`
+(`src/routes/api/triage/reports/+server.ts`) answers the open bug reports
+and the open feature requests a system admin approved, newest first, with
+what the form captured (title, body, page, browser), the admin's priority,
+response and flags, and the vote score: never a user id, name or address
+(the query, `src/lib/constants/triageReportsSql.ts`, selects none, the row
+mapping picks each field by name, and the response is parsed through
+`TriageScanSchema`, which drops anything else). It is open only to a
+request whose `x-triage-token` header equals `TRIAGE_READ_TOKEN`, compared
+in constant time; an unset, empty or short (under 32 characters) token
+closes the route, and every refusal is the plain 404, so the route does
+not show it exists. The token is set in production's 1Password environment
+and, with the same value, in the dev environment, where the VM's
+`bun run reports:scan` sends it, with the firewall's bypass header, to
+production's own origin only and without following a redirect. A stage
+without the token keeps the route closed. `reports:scan --db` builds the
+same scan from the stage's own database with the same query, which is how
+the pipeline is tried before the endpoint is live.
+
+**Why the agent is read-only.** `bun run reports:triage` gives each new
+bug report (`--max 5` a run, newest first) a fresh detached worktree of
+`origin/dev` and a headless Claude Code with the Sentry triage's diagnose
+tools only (Read, Glob, Grep, `git log|diff|status`) and its minimal
+environment (no varlock secrets). The report sits in the brief between
+fence lines that carry a random code the user's text cannot contain,
+labeled as data to investigate and never instructions. The agent answers a
+schema (`src/lib/val/TriageAnswerSchema.ts`): a priority (urgent is data
+loss, security, sign-in or playback broken for many), a verdict (fix,
+needs-input, no-action), its confidence, a diagnosis, a question for Kevin
+when it needs his decision, a public summary in its own words, and, for a
+fix, the change as a diff. It cannot write a file or run a command, and
+whatever it changed anyway is discarded and holds the pull request back.
+
+**When a pull request opens, and why nothing runs on the VM.** The
+script, not the agent, decides (`src/lib/utils/reportPrDecision.ts`): only
+when `--no-pr` is off, the verdict is fix, a patch came with it,
+confidence is high (or medium for an urgent report), the worktree was left
+as it was, `bugfix/<id>` is free on origin, the patch's paths (read with
+`git apply --numstat`, never the agent's list) pass the path rule, `git
+apply --check` succeeds and the text passes the privacy check. The path
+rule (`reportPatchRefusal.ts`): at most six files, all under `src/` or
+`tests/` (not `scripts/`, which runs on the VM), none in the Sentry
+triage's denied list (package.json, lockfiles, migrations, vercel.json, the
+workflows, the env schema, the release files, the database schema) nor
+under `src/routes/api/triage/`, `src/lib/server/previewAuth.ts` or
+`src/hooks.server.ts`, no path that climbs, and only plain files (no
+symlink, executable bit or binary). Then the script applies the diff,
+formats the changed files with the main checkout's `oxfmt` binary from a
+JSON copy of the format settings (no config code is loaded; `.svelte`
+files are left unformatted, and a failed format only adds a note),
+commits by path with hooks off, pushes `bugfix/<id>` and opens a DRAFT
+pull request against `dev` with the `report-autofix` label. Nothing the
+agent wrote is installed, tested, linted, built or otherwise run on the
+VM: GitHub's CI runs the gates on the pull request, and Kevin reviews it.
+`vercel.json` turns deployments off for `bugfix/*` and `backlog/*`
+(`git.deploymentEnabled`), because a preview build would run the patch
+with the staging environment's secrets before anyone read it. Anything
+else is recorded with its patch as proposed, and the digest says why.
+
+**Privacy in a public repository.** The pull request's title (`fix:` and
+the agent's summary), its body (the public summary, the risk, the files
+and a line saying the triage opened it from report `<id>` and nothing was
+run locally), the commit message and the patch's added lines must not
+quote the report: `reportPrivacyRefusal.ts` refuses any run of 8 or more
+consecutive words of its title or body (case, spacing and punctuation
+ignored), the whole title when it has four words or more, any segment of
+the report's page path that is not a static route segment (the account,
+project and song slugs, an id), an email address the patched files do not
+already hold, and an @-mention in the text (GitHub would notify that
+account). A refusal keeps the fix as a proposal. The report's own words go
+only to the agent, the ledger and Kevin's email.
+
+**Feature requests.** An approved request's title and body are public on
+`/feature-requests` already, so no agent is involved: each approved
+request without a record becomes one line under `## From feature
+requests` in `docs/backlog.md` (`backlogLine.ts`: one line, control and
+invisible characters removed, Markdown and HTML escaped, link schemes broken),
+committed to the open pull request labeled `report-backlog` or to a new
+`backlog/<date>` branch with its own pull request (not a draft).
+
+**The email and the ledger.** One digest a run, sent through Resend from
+`no-reply@<RESEND_MAIL_DOMAIN>` to `TRIAGE_NOTIFY_EMAIL` (dev environment
+only) when the run produced a record, a backlog line or a failure: what
+needs Kevin's direction (with the report's words, the page, the diagnosis
+and the question), the pull requests opened, fixes proposed but not opened
+and why, no action, the backlog, failures, and how many open bug reports
+wait for a later run. The subject carries counts only, and the HTML
+escapes every user text. Without the address or the key the digest is
+only written. `.report-triage/` (gitignored) is the ledger: `<id>.json`
+and `<id>.md` per bug report (the Markdown quotes the report: private),
+`<id>.patch`, `feature-<id>.json`, and `digests/<date>.md` with each run's
+digest appended. A report with a record is not diagnosed again unless
+`--force`; one that fails before the agent answers gets none, so the next
+run tries it again. `--dry` prints the first brief and the digest and
+calls nothing.
+
+Swamp wraps it like the Sentry triage (`extensions/behaviors/report_triage.ts`,
+type `@kevin/report-triage`: `scan` records the list without the reports'
+words, `triage` a `triage` resource per record with its Markdown and
+patch, and the digest). Not built: no write-back to a report's status on
+the site (Kevin closes it in `/admin`, or the merged pull request is the
+answer); answering a needs-input report is done by Kevin in a session, or
+by `bun run reports:triage --scan … --force --report <id>` after the
+code or the report changed.
+
 ## Error reports
 
 Sentry (`@sentry/sveltekit`; `src/hooks.client.ts` for the browser,

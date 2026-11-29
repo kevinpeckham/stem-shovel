@@ -10,6 +10,23 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ### Technical
 
+- **Report triage**: a daily pipeline for what users file
+  (docs/security.md "Report triage"). `GET /api/triage/reports` answers
+  production's open bug reports and approved feature requests, without
+  user ids or addresses, only to a request carrying `TRIAGE_READ_TOKEN`
+  (constant-time, 32 characters at least; every refusal is a 404).
+  `bun run reports:scan` reads it (or `--db` the stage's own database),
+  and `bun run reports:triage` gives each new bug report a read-only
+  headless Claude Code in a detached worktree of `origin/dev`; the script
+  alone opens a draft pull request against `dev` (`bugfix/<id>`, label
+  `report-autofix`) when the fix is confident, small, within `src/` or
+  `tests/`, applies cleanly and quotes nothing private, and nothing the
+  agent wrote is run on the VM. Approved feature requests go to
+  `docs/backlog.md` by a `report-backlog` pull request, and one digest is
+  emailed through Resend to `TRIAGE_NOTIFY_EMAIL`. `vercel.json` builds
+  no `bugfix/*` or `backlog/*` branch. The Sentry triage's process and
+  agent helpers moved to `scripts/lib/agentProcess.ts`, and a Swamp
+  behavior type, `@kevin/report-triage`, wraps both scripts.
 - **`bun run db:bug-reports` and `bun run db:feature-requests`**: a
   read-only script (`scripts/bug-reports.ts`) that prints a stage's open
   bug reports or feature requests as text (what the `/admin` pages show),
