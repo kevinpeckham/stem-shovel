@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.272.1] - 2026-11-29
+
 ### Fixed
 
 - **An info tip follows its button**: `InfoTip` placed its popover once,

@@ -4,6 +4,8 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.272.1] - 2026-11-29
+
 ### Fixed
 
 - **Info tips stay with their button**: an open tip (the one beside
