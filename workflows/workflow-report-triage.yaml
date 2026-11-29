@@ -1,0 +1,44 @@
+id: 269742c7-1fe4-4bb9-ae6e-525d4c82ea54
+name: report-triage
+description: >-
+  Daily report triage (docs/security.md "Report triage"): reports-<stage>
+  reads the stage's open bug reports and approved feature requests through
+  the token-gated endpoint, has a read-only headless Claude Code diagnose
+  the newest bug reports without a record, opens a draft pull request
+  against dev where the script's rules allow, adds approved requests to
+  docs/backlog.md by pull request and emails one digest; every record is
+  kept as data with its report. `swamp workflow run report-triage` by hand,
+  or the serve daemon's schedule (production); `--input mode=scan` only
+  lists, `--input stage=dev` reads the dev server and never opens a pull
+  request or sends email.
+tags:
+  area: report-triage
+trigger:
+  schedule: "15 10 * * *"
+  inputs:
+    stage: production
+    mode: triage
+inputs:
+  properties:
+    stage:
+      type: string
+      enum: [production, dev]
+      default: production
+      description: Whose reports to read; picks the reports-<stage> behavior
+    mode:
+      type: string
+      enum: [scan, triage]
+      default: triage
+      description: scan lists the reports only; triage diagnoses the bugs, opens pull requests and emails too
+  required: [stage, mode]
+jobs:
+  - name: triage
+    description: Scan the reports, then triage them
+    steps:
+      - name: run
+        description: The scan (and, in triage mode, the diagnoses, the pull requests, the backlog and the digest)
+        task:
+          type: behavior
+          behavior: reports-${{ inputs.stage }}
+          methodName: ${{ inputs.mode }}
+version: 1

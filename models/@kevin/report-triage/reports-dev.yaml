@@ -1,0 +1,14 @@
+type: "@kevin/report-triage"
+typeVersion: 2026.11.29.1
+id: b79b62aa-4f3a-4220-8530-4efb36ff5a12
+name: reports-dev
+version: 1
+tags: {}
+globalArguments:
+  base: "http://localhost:5173"
+  maxReports: 5
+  model: claude-opus-5-5
+  ledger: .report-triage/dev
+  openPullRequests: false
+  sendEmail: false
+methods: {}

@@ -7,6 +7,23 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## Swamp refuses a run whose resource and file share an instance name (2026-11-29)
+
+A method that returns a resource handle and a file handle with the same
+name (`writeResource("triage", "triage-X", …)` and
+`createFileWriter("triageReport", "triage-X")`) fails after it has done
+all its work: "Data output validation failed: Duplicate data instance
+name 'triage-X'", and none of the run's data is kept. The Sentry triage
+did exactly that, so its nightly workflow failed on every night that
+diagnosed an issue (2026-11-25 and 26 in the history) and succeeded only
+when there was nothing new; the diagnoses themselves were still in
+`.sentry-triage/`. Names are now `triage-<id>` for the record,
+`record-<id>` for its Markdown and `patch-<id>` for its diff, in both
+extensions. Not `report-<id>`: Swamp's own reports are data named
+`report-…`, and the run summary leaves such a name out of "Data
+produced". Found when the report triage's first Swamp run failed the same
+way (`swamp workflow history search --filter 'status == "failed"'`).
+
 ## A "read-only" headless Claude with `Bash(git diff:*)` can write any file, and inherits the user's allow rules (2026-11-29)
 
 The Sentry triage's unattended agent was given `--allowedTools

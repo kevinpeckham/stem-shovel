@@ -1,0 +1,14 @@
+type: "@kevin/report-triage"
+typeVersion: 2026.11.29.1
+id: 0234e555-f339-4a45-bccc-97597a6acf43
+name: reports-production
+version: 1
+tags: {}
+globalArguments:
+  base: "https://www.stemshovel.com"
+  maxReports: 5
+  model: claude-opus-5-5
+  ledger: .report-triage
+  openPullRequests: true
+  sendEmail: true
+methods: {}

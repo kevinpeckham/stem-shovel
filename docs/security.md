@@ -561,7 +561,22 @@ calls nothing.
 Swamp wraps it like the Sentry triage (`extensions/behaviors/report_triage.ts`,
 type `@kevin/report-triage`: `scan` records the list without the reports'
 words, `triage` a `triage` resource per record with its Markdown and
-patch, and the digest). Not built: no write-back to a report's status on
+patch, and the digest). Two definitions
+(`models/@kevin/report-triage/`): `reports-production` reads
+`https://www.stemshovel.com`, opens pull requests and sends the email;
+`reports-dev` reads the dev server (`http://localhost:5173`), keeps its
+own ledger under `.report-triage/dev` and never opens a pull request or
+sends email, for trying a change. `workflows/workflow-report-triage.yaml`
+runs one of them (`bunx varlock run -- swamp workflow run report-triage`,
+`--input stage=dev`, `--input mode=scan` to list only) and carries
+`trigger.schedule: "15 10 * * *"` for production, 45 minutes after the
+Sentry triage, fired by the same `swamp serve` unit;
+`swamp workflow schedule list|pause|resume report-triage` manages it. A
+resource and a file of one run may not share a name (Swamp refuses the
+run's data: "Duplicate data instance name"), so a record is
+`triage-<id>`, its Markdown `record-<id>` and its patch `patch-<id>`; the
+Sentry triage's Markdown was named like its record until 2026-11-29 and
+its workflow failed on every night that diagnosed something. Not built: no write-back to a report's status on
 the site (Kevin closes it in `/admin`, or the merged pull request is the
 answer); answering a needs-input report is done by Kevin in a session, or
 by `bun run reports:triage --scan … --force --report <id>` after the

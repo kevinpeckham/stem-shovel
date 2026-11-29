@@ -219,9 +219,11 @@ async function triage(context: Context): Promise<{ name: string }[]> {
 			handles.push(await context.writeResource("triage", `triage-${record.shortId}`, record));
 			const md = file.replace(/\.json$/, ".md");
 			try {
+				// A name of its own: Swamp refuses a run whose resource and file share one
+				// ("Duplicate data instance name"), which failed every night that diagnosed something.
 				handles.push(
 					await context
-						.createFileWriter("triageReport", `triage-${record.shortId}`)
+						.createFileWriter("triageReport", `record-${record.shortId}`)
 						.writeText(await Deno.readTextFile(md)),
 				);
 			} catch {

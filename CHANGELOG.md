@@ -10,6 +10,10 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ### Technical
 
+- **The Sentry triage's Swamp runs keep their data again**: the
+  extension named a diagnosis's Markdown file like its record, which Swamp
+  refuses ("Duplicate data instance name"), so the nightly workflow failed
+  on every night that diagnosed an issue. The file is now `record-<id>`.
 - **The nightly Sentry triage's agent is confined**: its unattended
   diagnose mode ran with `Bash(git log|diff|status)` beside Read, Glob and
   Grep, and `git diff --output=<file>` writes a file; the VM's user-level
@@ -35,7 +39,9 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
   emailed through Resend to `TRIAGE_NOTIFY_EMAIL`. `vercel.json` builds
   no `bugfix/*` or `backlog/*` branch. The Sentry triage's process and
   agent helpers moved to `scripts/lib/agentProcess.ts`, and a Swamp
-  behavior type, `@kevin/report-triage`, wraps both scripts.
+  behavior type, `@kevin/report-triage`, wraps both scripts, with the
+  definitions `reports-production` and `reports-dev` (diagnose only) and
+  the `report-triage` workflow on a daily schedule (10:15 UTC).
 - **`bun run db:bug-reports` and `bun run db:feature-requests`**: a
   read-only script (`scripts/bug-reports.ts`) that prints a stage's open
   bug reports or feature requests as text (what the `/admin` pages show),

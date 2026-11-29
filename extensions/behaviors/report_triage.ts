@@ -225,14 +225,16 @@ async function triage(context: Context): Promise<{ name: string }[]> {
 						: "",
 			});
 			handles.push(await context.writeResource("triage", `triage-${record.id}`, record));
-			for (const [spec, ext] of [
-				["triageReport", "md"],
-				["triagePatch", "patch"],
+			// Each a name of its own: Swamp refuses a run whose resource and files share one
+			// ("Duplicate data instance name").
+			for (const [spec, ext, prefix] of [
+				["triageReport", "md", "record"],
+				["triagePatch", "patch", "patch"],
 			] as const) {
 				try {
 					handles.push(
 						await context
-							.createFileWriter(spec, `triage-${record.id}`)
+							.createFileWriter(spec, `${prefix}-${record.id}`)
 							.writeText(await Deno.readTextFile(file.replace(/\.json$/, `.${ext}`))),
 					);
 				} catch {
