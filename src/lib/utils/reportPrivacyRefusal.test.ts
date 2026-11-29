@@ -66,7 +66,8 @@ describe("reportPrivacyRefusal", () => {
 		expect(check([], ['import { error } from "@sveltejs/kit";'])).toBeNull();
 	});
 	test("anything shaped like a credential is refused, without repeating it", () => {
-		const token = "ops_eyJhbGciOiJFUzI1NiIsImtpZCI6Ij";
+		// Built here, not written out: the repository's secret scan flags a token-shaped literal (v0.273.0's push to main).
+		const token = `ops_${"aB3".repeat(11)}`;
 		const refusal = check(["See the token"], [`const t = "${token}";`]);
 		expect(refusal).toMatch(/credential/);
 		expect(refusal).not.toContain(token);
