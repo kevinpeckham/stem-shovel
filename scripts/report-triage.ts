@@ -101,15 +101,17 @@ const BACKLOG_FILE = "docs/backlog.md";
 const TRAILER = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>";
 /** No hook of this repo or of git's config runs on the triage's commits and pushes. */
 const NO_HOOKS = ["-c", "core.hooksPath=/dev/null"];
-/** Read-only, as sentry-diagnose's diagnose mode: no writes, no commands beyond reading git. */
-const READ_ONLY_TOOLS = [
-	"Read",
-	"Glob",
-	"Grep",
-	"Bash(git log:*)",
-	"Bash(git diff:*)",
-	"Bash(git status:*)",
-].join(",");
+/**
+ * The agent's only tools, passed as both --tools and --allowedTools, with no MCP server.
+ * No shell at all: `git diff --output=<file>` writes a file, and a user setting such as
+ * `Bash(gh pr merge *)` would otherwise be allowed too. The script supplies git's history.
+ */
+const READ_ONLY_TOOLS = "Read,Glob,Grep";
+
+/** dev's latest commit subjects, for the brief (the agent has no git). */
+function recentCommits(cwd: string, ref = "HEAD"): string {
+	return run("git", ["log", "--format=%h %as %s", "-40", ref, "--"], { cwd }).stdout;
+}
 
 // ---- arguments ------------------------------------------------------------------------
 
@@ -422,7 +424,7 @@ function reportOf(report: TriageReport): ReportTriageRecord["report"] {
 function dryRun(report: TriageReport, first: boolean) {
 	if (first)
 		console.log(
-			`${reportTriageBrief(report, { nonce: randomBytes(12).toString("hex") })}\n\n---\nAllowed tools: ${READ_ONLY_TOOLS}\n`,
+			`${reportTriageBrief(report, { nonce: randomBytes(12).toString("hex"), recentCommits: recentCommits(repoRoot, `origin/${BASE_BRANCH}`) })}\n\n---\nTools (--tools and --allowedTools, --strict-mcp-config): ${READ_ONLY_TOOLS}\n`,
 		);
 	writeRecord({
 		id: report.id,
@@ -457,11 +459,12 @@ function triage(report: TriageReport): { record: ReportTriageRecord; failed?: st
 		const mainBefore = mainCheckoutStatus();
 		const nonce = randomBytes(12).toString("hex");
 		const { answer, costUsd, durationMs } = callClaude({
-			prompt: reportTriageBrief(report, { nonce }),
+			prompt: reportTriageBrief(report, { nonce, recentCommits: recentCommits(wt) }),
 			cwd: wt,
 			schema: TRIAGE_ANSWER_JSON_SCHEMA,
 			model: args.model,
 			allowedTools: READ_ONLY_TOOLS,
+			onlyTools: READ_ONLY_TOOLS,
 			isAnswer: isTriageAnswer,
 		});
 		const summary = oneLine(answer.summary).slice(0, 70) || `the defect in report ${report.id}`;

@@ -65,6 +65,25 @@ describe("reportPrivacyRefusal", () => {
 		expect(check(["(@someone)"])).toMatch(/@someone/);
 		expect(check([], ['import { error } from "@sveltejs/kit";'])).toBeNull();
 	});
+	test("anything shaped like a credential is refused, without repeating it", () => {
+		const token = "ops_eyJhbGciOiJFUzI1NiIsImtpZCI6Ij";
+		const refusal = check(["See the token"], [`const t = "${token}";`]);
+		expect(refusal).toMatch(/credential/);
+		expect(refusal).not.toContain(token);
+		expect(check(["-----BEGIN OPENSSH PRIVATE KEY-----"])).toMatch(/credential/);
+		expect(check([], ["const j = 'eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0.sig';"])).toMatch(/credential/);
+		expect(check([], [`const ghp = "ghp_${"a1".repeat(18)}";`])).toMatch(/credential/);
+	});
+	test("long words, paths and identifiers without digits are not credentials", () => {
+		expect(
+			check(
+				[
+					"src/lib/components/drum-machine/v2/patterns/swing16/reportPrivacyRefusal.ts and the transportAnalyserNodeConnector",
+				],
+				["import { someVeryLongIdentifierWithoutAnyDigitsAtAll } from './x';"],
+			),
+		).toBeNull();
+	});
 	test("a page URL that is not a URL is read as a path", () => {
 		expect(
 			reportPrivacyRefusal({

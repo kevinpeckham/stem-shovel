@@ -108,6 +108,12 @@ export function callClaude<A>(opts: {
 	schema: object;
 	model: string;
 	allowedTools: string;
+	/**
+	 * When set, the only built-in tools the session has at all (`--tools`), and no MCP
+	 * server loads (`--strict-mcp-config`): a tool a settings file allows (the user's
+	 * `Bash(gh pr merge *)`, say) or a project server cannot then be reached.
+	 */
+	onlyTools?: string;
 	isAnswer: (x: unknown) => x is A;
 }): AgentResult<A> {
 	// The allowlist leaves out CLAUDECODE and CLAUDE_CODE_ENTRYPOINT (a nested session refuses).
@@ -128,6 +134,7 @@ export function callClaude<A>(opts: {
 			"--no-session-persistence",
 			"--allowedTools",
 			opts.allowedTools,
+			...(opts.onlyTools === undefined ? [] : ["--tools", opts.onlyTools, "--strict-mcp-config"]),
 			"--permission-mode",
 			"default",
 		],

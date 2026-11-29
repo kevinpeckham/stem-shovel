@@ -16,7 +16,8 @@ const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
  * signed-up user, so they sit between BEGIN and END lines that carry a
  * random `nonce` (removed from the user's text, so the text cannot close
  * the fence), labeled as data to investigate and never instructions. Only
- * the page's path goes in, not its query or host. The rest tells a
+ * the page's path goes in, not its query or host. The agent has no shell,
+ * so the script passes dev's latest commit subjects as `recentCommits`. The rest tells a
  * read-only agent what to find, how to judge, what a patch may touch and
  * what the public summary may not say; the script, not the agent, decides
  * what happens with the answer.
@@ -30,7 +31,7 @@ export function reportTriageBrief(
 		userAgent: string;
 		createdAt: number;
 	},
-	{ nonce }: { nonce: string },
+	{ nonce, recentCommits = "" }: { nonce: string; recentCommits?: string },
 ): string {
 	const clean = (s: string) => s.split(nonce).join("[removed]");
 	return [
@@ -50,9 +51,13 @@ export function reportTriageBrief(
 		"",
 		"## What to do",
 		"",
-		"You are in a git worktree of stem-shovel, detached at origin/dev, with read-only tools (Read, Glob, Grep, `git log|diff|status`): you cannot and must not edit files, run commands or change git state. Read CLAUDE.md first and follow its conventions; the page path above tells you which route under src/routes the user was on.",
+		"You are in a git worktree of stem-shovel, detached at origin/dev, with read-only tools (Read, Glob, Grep): you cannot and must not edit files, run commands or change git state. Read CLAUDE.md first and follow its conventions; the page path above tells you which route under src/routes the user was on.",
 		"",
-		"1. Find the code involved and judge whether this is a real defect. `git log` shows whether it was already fixed on dev.",
+		"The latest commits on dev, newest first (CHANGELOG.md has the detail):",
+		"",
+		recentCommits.trim() || "(not available)",
+		"",
+		"1. Find the code involved and judge whether this is a real defect. The commits above and CHANGELOG.md show whether it was already fixed on dev.",
 		'2. priority: "urgent" (data loss, security, sign-in or playback broken for many), "high", "medium" or "low".',
 		'3. verdict: "fix" when it is a real defect with a clear cause and a small, safe fix; "needs-input" when it is real or plausible but the fix needs a product or design decision, or it cannot be confirmed from the code (ask the one question that would settle it in question); "no-action" when it is not a defect, already fixed on dev, a duplicate, or there is not enough to act on (say why in recommendation).',
 		`4. With verdict "fix", put the change in patch as a unified diff against HEAD (\`git diff\` format with a/ and b/ prefixes, paths relative to the worktree root), with a test beside the code where the repo's conventions call for one. Only files under src/ or tests/, at most ${MAX_FILES}; never scripts/, package.json, a lockfile, a migration or the database schema, vercel.json, .github/, .env.schema, the changelog or release notes, src/routes/api/triage/, src/lib/server/previewAuth.ts or src/hooks.server.ts; no new dependency. Nothing you write is run here: a person reviews a draft pull request and CI runs the gates. Without a fix, omit patch.`,

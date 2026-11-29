@@ -468,9 +468,13 @@ the pipeline is tried before the endpoint is live.
 
 **Why the agent is read-only.** `bun run reports:triage` gives each new
 bug report (`--max 5` a run, newest first) a fresh detached worktree of
-`origin/dev` and a headless Claude Code with the Sentry triage's diagnose
-tools only (Read, Glob, Grep, `git log|diff|status`) and its minimal
-environment (no varlock secrets). The report sits in the brief between
+`origin/dev` and a headless Claude Code with Read, Glob and Grep and
+nothing else (`--tools` as well as `--allowedTools`, and
+`--strict-mcp-config`, so no shell, no MCP server, and no tool a settings
+file allows, such as the VM's user-level `Bash(gh pr merge *)`), and the
+Sentry triage's minimal environment (no varlock secrets). It gets no git
+either (`git diff --output=<file>` writes a file): the script puts dev's
+last 40 commit subjects in the brief. The report sits in the brief between
 fence lines that carry a random code the user's text cannot contain,
 labeled as data to investigate and never instructions. The agent answers a
 schema (`src/lib/val/TriageAnswerSchema.ts`): a priority (urgent is data
@@ -515,8 +519,11 @@ consecutive words of its title or body (case, spacing and punctuation
 ignored), the whole title when it has four words or more, any segment of
 the report's page path that is not a static route segment (the account,
 project and song slugs, an id), an email address the patched files do not
-already hold, and an @-mention in the text (GitHub would notify that
-account). A refusal keeps the fix as a proposal. The report's own words go
+already hold, anything shaped like a credential (a private key block, a
+JWT, or a run of 32 or more token characters that mixes letters and
+digits: the agent's Read reaches files outside its worktree, such as a
+`.env.local`, and a prompt in a report could ask it to copy one into the
+patch), and an @-mention in the text (GitHub would notify that account). A refusal keeps the fix as a proposal. The report's own words go
 only to the agent, the ledger and Kevin's email.
 
 **Feature requests.** An approved request's title and body are public on

@@ -57,6 +57,17 @@ describe("reportTriageBrief", () => {
 		expect(brief).toMatch(/publicSummary/);
 		expect(brief).toMatch(/no quotation from the report/i);
 		expect(brief).toContain("origin/dev");
+		expect(brief).toContain("(Read, Glob, Grep)");
+		expect(brief).not.toContain("git log|diff|status");
+	});
+	test("dev's latest commits go in after the instructions' opening, outside the report's fence", () => {
+		const brief = reportTriageBrief(report, {
+			nonce: NONCE,
+			recentCommits: "abc1234 2026-11-29 fix: the player starts\n",
+		});
+		expect(brief).toContain("abc1234 2026-11-29 fix: the player starts");
+		expect(brief.indexOf("abc1234")).toBeGreaterThan(brief.indexOf(`END USER REPORT ${NONCE}`));
+		expect(reportTriageBrief(report, { nonce: NONCE })).toContain("(not available)");
 	});
 	test("a page URL that is not a URL is passed as a path, and none says so", () => {
 		expect(reportTriageBrief({ ...report, pageUrl: "/a/b?c" }, { nonce: NONCE })).toContain(

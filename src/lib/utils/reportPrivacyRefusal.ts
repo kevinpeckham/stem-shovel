@@ -1,6 +1,18 @@
 const RUN = 8;
 const TITLE_WORDS = 4;
 const EMAIL = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/gi;
+/**
+ * What a credential looks like: a private key block, a JWT, and any run of 32 or more
+ * token characters that mixes letters and digits (1Password's `ops_…`, GitHub's, Resend's,
+ * Vercel's and AWS's keys all are). A long hash in a test is refused too: it stays a proposal.
+ */
+const KEY_BLOCK = /-----BEGIN [A-Z ]*PRIVATE KEY-----/;
+const JWT = /\beyJ[\w-]{8,}\.[\w-]{8,}\./;
+const LONG_TOKEN = /[A-Za-z0-9_+=-]{32,}/g; // no "/": a long path is not a token
+const looksLikeSecret = (text: string) =>
+	KEY_BLOCK.test(text) ||
+	JWT.test(text) ||
+	[...text.matchAll(LONG_TOKEN)].some((m) => /\d/.test(m[0]) && /[A-Za-z]/.test(m[0]));
 
 /** Lowercased words with the punctuation around each dropped; whitespace of any kind splits. */
 function words(text: string): string[] {
@@ -48,7 +60,8 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * words or more; a segment of the report's page path that is not a static
  * route segment (the account, project and song slugs, an id), as a whole
  * word; and an email address that `knownEmails` (those already in the
- * files being patched) does not hold; and, in `texts` only, a GitHub
+ * files being patched) does not hold; anything shaped like a credential
+ * (the reason never repeats it); and, in `texts` only, a GitHub
  * @-mention (GitHub would notify that account).
  */
 export function reportPrivacyRefusal(input: {
@@ -78,6 +91,9 @@ export function reportPrivacyRefusal(input: {
 		.map((m) => m[0])
 		.find((e) => !known.has(e.toLowerCase()));
 	if (stray) return `the text has an email address the patched files do not (${stray})`;
+	// The agent can read files outside its worktree; a key it copied must not reach a public PR.
+	if (looksLikeSecret(outText))
+		return "the text has something shaped like a credential (a key block, a JWT or a long token)";
 	// GitHub notifies whoever a pull request's text @-mentions; the patch's code (`@sveltejs/kit`) is not text.
 	const mention = input.texts
 		.join("\n")
