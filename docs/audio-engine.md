@@ -1212,8 +1212,25 @@ was saved as G at upload and became C twenty seconds later (the rule,
 margin 0.10); a I-IV-V-vi song in F tied the rule (D minor, margin 0.006)
 and the model answered F major in 6.7 s, which Scan stems offered. The
 rule's constants (the tonic's half, the change cost, 0.1) are first
-choices, not fitted: the bench study registered the same day measures
-them.
+choices, not fitted.
+
+**stem-bench Study 53** (2026-11-30, the rule as first committed,
+dab2b7eb; 97 recordings with typed keys and 32 synthesized). Opening
+key right: the rule on 47 of 49 songs against the stems' detector's 41
+(91 of 97 against 69 over all typed items), and on all four synthesized
+voice-on-the-fifth songs, where the detector named the fifth's key
+every time. The 0.1 margin stands: 32 of 33 songs at or above it are
+right. False key changes on a song in one key: 0.064 a song against the
+detector's 0.319. The model did not earn its place in the pilot: where
+the rule was unsure it was right on 44 of 48 against the rule's 43,
+and on the songs the rule-then-model combination scored 46 against the
+rule's 47, at about 19 s and a third of a cent a song. Two faults of
+the rule the study names, neither fixed yet: a dead tie between two
+keys is broken by the key's position in the list (C major first), not
+by anything in the music; and a first ten-second window that reads
+another key becomes the song's opening key (a D minor song with a D
+major intro was saved as D major, with a high margin). The model call
+stays as shipped until Kevin decides on the matrix (not run).
 
 ## The chart as a score
 

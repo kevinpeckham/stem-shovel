@@ -7,6 +7,23 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A missing column reads as its own name, not as an error (2026-11-30)
+
+SQLite takes a double-quoted name that matches no column as a string
+literal, and Drizzle quotes every column. So a deployment whose
+database lacks a new column does not fail with "no such column": the
+select returns the text `key_chords` for it, and on a JSON column
+Drizzle's parse throws `SyntaxError: Unexpected token 'k', "key_chords"
+is not valid JSON`. That Sentry title, with the column's name in it,
+means a migration has not reached that stage's database. Seen when
+v0.275.0 reached production before migration 0126 did (the home,
+project and song pages answered 500 for about ten minutes): the
+migration's file was only on `dev` and `staging`, so a checkout of
+`main` had nothing to apply. Before a push to `main` with a migration,
+the pasted `db:status` from production must name the new migration, and
+`smoke:urls` runs against production as soon as the deployment is
+ready.
+
 ## `eq` on a Drizzle JSON column compares the stored text (2026-11-30)
 
 `eq(song.changes, value)` on a `text(…, { mode: "json" })` column binds

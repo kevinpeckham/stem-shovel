@@ -8,6 +8,14 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Technical
+
+- **v0.275.0 reached production before its migration**: the home,
+  project and song pages answered 500 for about ten minutes on
+  2026-11-30 until migration 0126 was applied (FINDINGS.md, "A missing
+  column reads as its own name"). stem-bench Study 53's results on the
+  key from the chords are in docs/audio-engine.md.
+
 ## [0.275.0] - 2026-11-30
 
 ### Added
