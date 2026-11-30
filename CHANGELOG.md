@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.274.0] - 2026-11-30
+
 ### Added
 
 - **Written or played bar numbers on the chart** (Kevin, 2026-11-28;

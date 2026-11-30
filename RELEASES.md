@@ -4,6 +4,36 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.274.0] - 2026-11-30
+
+### Added
+
+- **Bar numbers as written or as played**: the chart's toolbar on a
+  song's page has a Bar numbers menu. As written counts each written
+  bar once, as a printed chart does; As played counts out repeats,
+  endings and jumps, so the chart's numbers match the player's bar
+  count. Your browser remembers the choice.
+
+### Fixed
+
+- **A new song's key came out as B, or as another song's.** The key
+  read from uploaded stems leaned toward B whenever a stem held hiss,
+  hum, cymbals or long rests; it now listens only to the notes. And if
+  you opened the next song while stems were still uploading, the tempo,
+  key and time signature read from them were saved to the song on
+  screen; they now go to the song you uploaded to. A song that already
+  has a wrong key keeps it: Scan stems in its Tempo & key settings
+  reads it again.
+- **Stems uploaded together stay together**: leaving a song while a
+  batch was still uploading could attach the rest of the batch to the
+  song you opened next.
+- **Scan stems and the AI's check stay with their song**: an answer
+  that arrives after you have moved to another song is no longer shown
+  on it.
+- **Chords and bar numbers around jumps and repeats**: a bar after a
+  jump could show an earlier bar's chord, and the Score view's bar
+  numbers after a repeated section now match the grid's.
+
 ## [0.273.0] - 2026-11-29
 
 Maintenance release with no user-visible changes.
