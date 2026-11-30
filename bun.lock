@@ -6,12 +6,12 @@
       "name": "stem-player",
       "dependencies": {
         "@ai-sdk/gateway": "^4.0.127",
-        "@barmark/listen": "0.2.2",
-        "@barmark/midi": "0.4.0",
-        "@barmark/musicxml": "0.9.3",
-        "@barmark/render": "0.21.1",
-        "@barmark/score": "0.8.0",
-        "@barmark/sync": "0.4.3",
+        "@barmark/listen": "0.2.3",
+        "@barmark/midi": "0.4.1",
+        "@barmark/musicxml": "0.9.4",
+        "@barmark/render": "0.22.1",
+        "@barmark/score": "0.10.1",
+        "@barmark/sync": "0.4.4",
         "@better-auth/passkey": "^1.7.14",
         "@kevinpeckham/barkdown": "0.1.1",
         "@kevinpeckham/woof-editor": "0.3.0",
@@ -25,7 +25,7 @@
         "@vercel/blob": "2.8.2",
         "@vercel/speed-insights": "^2.0.0",
         "ai": "^7.0.154",
-        "barmark": "0.25.0",
+        "barmark": "0.26.0",
         "better-auth": "^1.7.14",
         "client-zip": "^2.5.1",
         "drizzle-orm": "0.45.4",
@@ -50,7 +50,7 @@
         "verovio": "6.4.1",
       },
       "devDependencies": {
-        "@barmark/engraver": "0.1.1",
+        "@barmark/engraver": "0.1.2",
         "@iconify-json/ph": "^1.2.2",
         "@playwright/test": "1.64.1",
         "@sveltejs/adapter-vercel": "^7.0.1",
@@ -119,21 +119,21 @@
 
     "@babel/types": ["@babel/types@7.29.11", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.11", "@babel/helper-validator-identifier": "^7.29.7" } }, "sha512-WCsemW40Cpc6gouC1SrY6PBaZ+oLRlEVY9XBvZBI7il/HyUrb2nJ505wE1MHEFyDZNnrWDEuy4jL50WVHfTTSQ=="],
 
-    "@barmark/engraver": ["@barmark/engraver@0.1.1", "", {}, "sha512-JWUmfOJe6SB5h/1GAI2PKe91F3KSWMmVSXNagrTQuoags5dKvSayu+jtMhWU/RQOoGKOwT5XOV/3LeSRj7+cLw=="],
+    "@barmark/engraver": ["@barmark/engraver@0.1.2", "", {}, "sha512-ZOqcJfkY0SoJ9LZWrNeoioj45MXUTJCuRV9rOyerOgUQZuaqKCsGvzm8dBu2YGMj8IPBdwgRPNihYZeW1uF3MQ=="],
 
-    "@barmark/fretboard": ["@barmark/fretboard@0.1.2", "", { "dependencies": { "barmark": "^0.25.0" } }, "sha512-JVyaEutnsLvhO+X2Gk4UuZNhPtZOA9NY82V4LiavPYqG4NYA2pA1/Y4P9MCxs3NRdRNfFgKb/H2t0KCdwsiXdw=="],
+    "@barmark/fretboard": ["@barmark/fretboard@0.1.3", "", { "dependencies": { "barmark": "^0.26.0" } }, "sha512-5HgodanlFkIJMFCossAV3gSnI1cldRzTit23KK3a9g8i/01zXyTJt2aHhYy1TVJwmahjTmszOJKG0q7/KKbSfA=="],
 
-    "@barmark/listen": ["@barmark/listen@0.2.2", "", { "dependencies": { "@barmark/sync": "^0.4.3", "barmark": "^0.25.0" } }, "sha512-jxRBKn1vHamqOqghSZGfCk+G3BITbhZK3ql5M+NKmhIS5CnJ2m93o6U01i4jtHgbZTIY/rlagJ5bciz2Qkg/yA=="],
+    "@barmark/listen": ["@barmark/listen@0.2.3", "", { "dependencies": { "@barmark/sync": "^0.4.4", "barmark": "^0.26.0" } }, "sha512-ThoU70vsiGBM9qEFP71XHED9Vl5GOknQwuP2eFKmUBDUVspQAr9QRqTDOFdwEXqji5f97WrszRPpV7a2L6KO8w=="],
 
-    "@barmark/midi": ["@barmark/midi@0.4.0", "", { "dependencies": { "@barmark/sync": "^0.4.3", "barmark": "^0.25.0" } }, "sha512-fFbgphdSvC51iAkDRV9B+uNvtJ5MXX+f6EmkMq0yPZhdZHCp8K/IP/MoY0X4Fyqmi2mHVdg8fVmoLHF3SIUFag=="],
+    "@barmark/midi": ["@barmark/midi@0.4.1", "", { "dependencies": { "@barmark/sync": "^0.4.4", "barmark": "^0.26.0" } }, "sha512-BM5QlSRT7oVEqkP9l+21PWRTramH4dEkCMtnIDBvB7A5EHOjoQEP8jIaH94FhDIKF/o31+SsS4aMscvlvM0GuA=="],
 
-    "@barmark/musicxml": ["@barmark/musicxml@0.9.3", "", { "dependencies": { "barmark": "^0.25.0", "fast-xml-parser": "5.12.0" } }, "sha512-9AVqocMYyd7ipxUL8mc8C5GqvctqLIsztsi7tpVVuYN0q/WKEbBhH734I5WvMAc1QXYxPICPESKPvAwz4Q/aLg=="],
+    "@barmark/musicxml": ["@barmark/musicxml@0.9.4", "", { "dependencies": { "barmark": "^0.26.0", "fast-xml-parser": "5.12.0" } }, "sha512-+RGo+ovgg0/ixsJjW7NB73+2emo0HvoGPvcF9g32ff8vG0gXSdnTsHlylvri9dLzvm+NY2fcMdpSE03sEIIBzQ=="],
 
-    "@barmark/render": ["@barmark/render@0.21.1", "", { "dependencies": { "@barmark/fretboard": "^0.1.2", "barmark": "^0.25.0" } }, "sha512-DsW7QfpKqIaubOgCLowWWEz6EA4SkwwK2S+r2WXiSphyX7FTbCmOjqd6OfK5Pqov+PuBjioIJ7uAVm/2LmxzFQ=="],
+    "@barmark/render": ["@barmark/render@0.22.1", "", { "dependencies": { "@barmark/fretboard": "^0.1.3", "barmark": "^0.26.0" } }, "sha512-SyvX1qmZT+uqVWahmqouk74LHBEBg6vWG8nqH697t4rd2AJ/0NtWUpw6JKaIkyy+xeE3JJipCJ1jIekV1pwQ1Q=="],
 
-    "@barmark/score": ["@barmark/score@0.8.0", "", { "dependencies": { "@barmark/musicxml": "^0.9.3", "@barmark/render": "^0.21.1", "barmark": "^0.25.0", "verovio": "6.4.1" } }, "sha512-df8x1goRSgodW1X3aAzD5GOMJif7QNxC2YW2O+qmyimCwWfQrZhmgunkHCOMhyM/Pdo0q1uelfb5oX+fTzRf/Q=="],
+    "@barmark/score": ["@barmark/score@0.10.1", "", { "dependencies": { "@barmark/engraver": "0.1.2", "@barmark/musicxml": "^0.9.4", "@barmark/render": "^0.22.1", "barmark": "^0.26.0", "verovio": "6.4.1" } }, "sha512-ypRt9DhiApy1szfj3RcM/vKeydHiiFe9vLsvFWToVC3NMcLpXsrfweInCXOKOK/N17qeXcuYYXli/h/gsekq2Q=="],
 
-    "@barmark/sync": ["@barmark/sync@0.4.3", "", { "dependencies": { "barmark": "^0.25.0" } }, "sha512-uHUIEWioUEo2zeknyUPIj7pZEQPkr1c3ECGH5AAe1gbESQC7F4m7LbUv6u0go8trpRlMq9Tev05i+g8mXbjb+w=="],
+    "@barmark/sync": ["@barmark/sync@0.4.4", "", { "dependencies": { "barmark": "^0.26.0" } }, "sha512-s8Fs5jxLUgWTtzBh0+AOmMWkApvWvRd5+mlaR/kQa364MIS2q68OL5bPRWSXb+LiOhgSupiVYfDp3SV+OO+G0w=="],
 
     "@bcoe/v8-coverage": ["@bcoe/v8-coverage@1.0.2", "", {}, "sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA=="],
 
@@ -979,7 +979,7 @@
 
     "balanced-match": ["balanced-match@4.0.4", "", {}, "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA=="],
 
-    "barmark": ["barmark@0.25.0", "", {}, "sha512-ygYKwgP+3RSifmN3e7D6jp6VaBqyj8Yzd4opuNK0RHtvSVEx6KTHpZtV84MEx+lnGwkej9V6gHW9Avo02Kq5EQ=="],
+    "barmark": ["barmark@0.26.0", "", {}, "sha512-GaKgAAsv4ufWXxlrSLE5HQXuS7fwJVhrRPuxphto9AnTYAEPnZdGNH0jAvP3NzT5+nGzPU/mdISTyDuTgsqpbQ=="],
 
     "base64-js": ["base64-js@0.0.8", "", {}, "sha512-3XSA2cR/h/73EzlXXdU6YNycmYI7+kicTxks4eJg2g39biHR84slg2+des+p7iHYhbRg/udIS4TD53WabcOUkw=="],
 
