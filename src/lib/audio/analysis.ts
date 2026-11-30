@@ -6,6 +6,7 @@
  * against the Krumhansl-Kessler key templates. Features are extracted per
  * stem and summed, so a batch of stems is analyzed as one mix.
  */
+import { DETECTOR_NOTE_NAMES } from "#lib/constants/chordsKey.js";
 import { TEMPO_LADDER_RUNGS } from "#lib/utils/tempoLadderMatch.js";
 
 export interface Features {
@@ -44,7 +45,18 @@ const FRAME = 2048;
 const HOP = 256;
 /** Chroma needs finer bins than onsets: 8192 at 32 kHz is 3.9 Hz, under a semitone from 110 Hz up. */
 const CHROMA_FRAME = 8192;
-const NOTE_NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+const NOTE_NAMES = DETECTOR_NOTE_NAMES;
+/**
+ * The chroma bands: each starts at the lower edge of an A and runs a whole
+ * number of octaves, so every pitch class owns the same number of semitones
+ * (110–4200 Hz, as it was, gave A, B♭ and B a sixth one at the top, where
+ * the bins are densest). The key's band is A2 to G♯7, the bass's A1 to G♯3.
+ */
+const A2_EDGE = 110 * 2 ** (-1 / 24);
+const KEY_BAND = { lo: A2_EDGE, octaves: 5 } as const;
+const BASS_BAND = { lo: A2_EDGE / 2, octaves: 2 } as const;
+/** A frame this far under the stem's loudest (30 dB) is a rest: its hum and noise floor are not the song. */
+const REST_GATE = 10 ** (-30 / 20);
 
 /** In-place radix-2 FFT; `re.length` must be a power of two. */
 export function fft(re: Float32Array, im: Float32Array): void {
@@ -94,8 +106,9 @@ export function extractFeatures(buffer: AudioBuffer, maxSeconds = 90): Features 
 	const { onset, fps } = onsetEnvelope(mono, sr);
 	const chroma = new Float32Array(12);
 	const bassChroma = new Float32Array(12);
-	const tonal = chromaOf(mono, sr, chroma, 110, 4200, CHROMA_FRAME);
-	chromaOf(mono, sr, bassChroma, 55, 260, CHROMA_FRAME * 2);
+	const floor = restFloor(mono);
+	const tonal = chromaOf(mono, sr, chroma, KEY_BAND, CHROMA_FRAME, floor);
+	chromaOf(mono, sr, bassChroma, BASS_BAND, CHROMA_FRAME * 2, floor);
 	return { onset, fps, chroma, bassChroma, tonal };
 }
 
@@ -167,29 +180,68 @@ export function onsetEnvelope(
 }
 
 /**
- * Adds the pitch-class energy of `mono` between `lo` and `hi` Hz into `chroma`
- * and returns how tonal the band is (the share of its energy in peaks).
+ * The mean square under which a frame of `mono` counts as a rest
+ * (`REST_GATE` under its loudest stretch of a chroma frame's length). A
+ * stem is measured against itself, so a quiet stem is heard as well as a
+ * loud one, and what sounds while it is not playing does not vote: frames
+ * are normalized before they are added, so until this gate a rest's mains
+ * hum (60 Hz and its harmonics sit on B and F♯) or noise floor counted as
+ * much as a bar of the song.
+ */
+function restFloor(mono: Float32Array): number {
+	const hop = CHROMA_FRAME / 2;
+	let loudest = 0;
+	for (let start = 0; start + CHROMA_FRAME <= mono.length; start += hop) {
+		let sum = 0;
+		for (let i = start; i < start + CHROMA_FRAME; i++) sum += mono[i]! * mono[i]!;
+		if (sum > loudest) loudest = sum;
+	}
+	return (loudest / CHROMA_FRAME) * REST_GATE * REST_GATE;
+}
+
+/**
+ * Adds the pitch-class energy of `mono` within `band` into `chroma` and
+ * returns how tonal the band is (the share of its energy in peaks).
  * Only spectral peaks count (a bin louder than its two neighbors each side),
  * which drops the broadband smear of drums and noise, and each frame's
  * chroma is normalized before it is added, so a loud hit does not outweigh
  * a quiet bar. On MMKK's real mixes this took the key from 3 of 5 right to
  * 4 of 5, with wider margins.
+ *
+ * A peak counts by where it is, not only how loud: over its frequency (a
+ * semitone is as many bins as it is hertz wide, so unweighted the top of
+ * the band outvoted the rest), and less in the band's first and last
+ * octave, which fade in and out as a raised cosine (the two fades an
+ * octave-step apart always sum to one, so no pitch class gains from where
+ * the band begins or ends, whatever the spectrum's slope). Before this,
+ * anything unpitched (hiss, cymbals, a snare, a breath, a noise floor)
+ * leaned to B, and with enough of it a song in any key read as B (a user's
+ * report, 2026-11-30). A fade over the whole band was tried and lost the
+ * bass's say: on dev's six songs with typed keys the fade at the ends alone
+ * reads all six starting keys (five before the change), and noise of any
+ * slope stays level. Frames quieter than `floor` (mean square; `restFloor`)
+ * are skipped.
  */
 function chromaOf(
 	mono: Float32Array,
 	sr: number,
 	chroma: Float32Array,
-	lo: number,
-	hi: number,
+	band: { lo: number; octaves: number },
 	frame: number,
+	floor = 0,
 ): number {
 	const hop = frame / 2;
 	const bins = frame / 2;
 	const binClass = new Int8Array(bins).fill(-1);
+	const binWeight = new Float32Array(bins);
 	for (let b = 1; b < bins; b++) {
 		const f = (b * sr) / frame;
-		if (f < lo || f > hi) continue;
+		const octave = Math.log2(f / band.lo);
+		if (octave < 0 || octave >= band.octaves) continue;
 		binClass[b] = (((Math.round(12 * Math.log2(f / 440)) + 9) % 12) + 12) % 12;
+		// Full weight but for the band's first and last octave, which rise and fall as a raised cosine.
+		const ramp = Math.min(1, octave, band.octaves - octave);
+		binWeight[b] = (band.lo / f) * (0.5 - 0.5 * Math.cos(Math.PI * ramp));
 	}
 	const window = new Float32Array(frame);
 	for (let i = 0; i < frame; i++) {
@@ -204,10 +256,14 @@ function chromaOf(
 	let bandEnergy = 0;
 	for (let t = 0; t < frames; t++) {
 		const start = t * hop;
+		let square = 0;
 		for (let i = 0; i < frame; i++) {
-			re[i] = mono[start + i] * window[i];
+			const x = mono[start + i];
+			square += x * x;
+			re[i] = x * window[i];
 			im[i] = 0;
 		}
+		if (square / frame < floor) continue;
 		fft(re, im);
 		for (let b = 0; b < bins; b++) magnitude[b] = Math.hypot(re[b], im[b]);
 		frameChroma.fill(0);
@@ -221,7 +277,7 @@ function chromaOf(
 				m > magnitude[b - 2] &&
 				m > magnitude[b + 2]
 			) {
-				frameChroma[binClass[b]] += m;
+				frameChroma[binClass[b]] += m * binWeight[b];
 				peakEnergy += m;
 			}
 		}
@@ -521,6 +577,8 @@ export function extractKeySegments(buffer: AudioBuffer, boundaries: number[]): K
 		for (let i = 0; i < buffer.length; i++) mono[i] += data[i] / buffer.numberOfChannels;
 	}
 	const starts = [...new Set([0, ...boundaries])].sort((a, b) => a - b);
+	// One floor for the whole stem: a stretch where it rests is all rest, not its own loudest.
+	const floor = restFloor(mono);
 	return starts.map((start, i) => {
 		const from = Math.min(mono.length, Math.max(0, Math.floor(start * sr)));
 		const to =
@@ -529,8 +587,8 @@ export function extractKeySegments(buffer: AudioBuffer, boundaries: number[]): K
 		const chroma = new Float32Array(12);
 		const bassChroma = new Float32Array(12);
 		if (slice.length >= CHROMA_FRAME * 2) {
-			chromaOf(slice, sr, chroma, 110, 4200, CHROMA_FRAME);
-			chromaOf(slice, sr, bassChroma, 55, 260, CHROMA_FRAME * 2);
+			chromaOf(slice, sr, chroma, KEY_BAND, CHROMA_FRAME, floor);
+			chromaOf(slice, sr, bassChroma, BASS_BAND, CHROMA_FRAME * 2, floor);
 		}
 		return { start, chroma, bassChroma };
 	});
@@ -562,7 +620,7 @@ export interface KeyChange {
 }
 
 /** Every key's score for a chroma: the profile correlation, lifted a little where the bass sits on the tonic (as detectKey's tiebreak does). */
-export function keyScores(chroma: Float32Array, bassChroma?: Float32Array): number[] {
+function keyScores(chroma: Float32Array, bassChroma?: Float32Array): number[] {
 	const total = chroma.reduce((a, b) => a + b, 0);
 	const bassTotal = bassChroma?.reduce((a, b) => a + b, 0) ?? 0;
 	const scores: number[] = [];

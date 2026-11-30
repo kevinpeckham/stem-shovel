@@ -151,7 +151,10 @@ export type CoercedEnvSchema = {
    * **TRIAGE_NOTIFY_EMAIL** 🔐 _sensitive_  
    * Where `bun run reports:triage` sends its daily digest (docs/security.md  
    * "Report triage"); unset, the digest is only written under  
-   * .report-triage/digests/. Dev environment only.  
+   * .report-triage/digests/. Dev environment only. Redacted like a secret,  
+   * but left out of the leak guard: it is a person's address, and a page that  
+   * lists members shows the same address on purpose (with the guard on, dev's  
+   * project and members pages answered 500, 2026-11-30).  
    * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M29%2022h-5a2.003%202.003%200%200%201-2-2v-6a2%202%200%200%201%202-2h5v2h-5v6h5ZM18%2012h-4V8h-2v14h6a2.003%202.003%200%200%200%202-2v-6a2%202%200%200%200-2-2m-4%208v-6h4v6Zm-6-8H3v2h5v2H4a2%202%200%200%200-2%202v2a2%202%200%200%200%202%202h6v-8a2%202%200%200%200-2-2m0%208H4v-2h4Z%22%2F%3E%3C%2Fsvg%3E)   
    */
   TRIAGE_NOTIFY_EMAIL?: string;

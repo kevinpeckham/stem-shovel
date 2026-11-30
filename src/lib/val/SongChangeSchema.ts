@@ -35,4 +35,6 @@ export const SongChangesSaveSchema = v.object({
 	id: v.pipe(v.string(), v.minLength(1)),
 	changes: SongChangesSchema,
 	arrangementId: ArrangementRefSchema,
+	/** The changes are a detection from the stems that nobody reviewed (an upload, a first scan): the key among them is the app's own, and a better read may replace it. */
+	fromStems: v.optional(v.boolean()),
 });

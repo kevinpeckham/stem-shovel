@@ -152,6 +152,7 @@ import { CHORDS_STALE_MS } from "#lib/constants/chordsStale.js";
 import { chordReadState } from "#lib/utils/chordReadState.js";
 import type { BeatThisBeats } from "#lib/utils/beatThisBeats.js";
 import type { ChordminiRuns } from "#lib/utils/chordminiRuns.js";
+import type { ChordsKey, KeySetByApp } from "#lib/utils/songKeyReads.js";
 import {
 	MY_NOTES_KIND,
 	type SongDocKind,
@@ -2049,6 +2050,26 @@ export async function updateSongChanges(
 	const saved = await writeSongSettings(accountId, songId, arrangementId, { changes, ...also });
 	if (!saved) return { ok: false, error: "Song not found." };
 	return { ok: true, changes: saved };
+}
+
+/**
+ * `updateSongChanges`, but only on a song (or an alternate) that has no
+ * tempo, key or time signature yet: what an upload's detection uses when it
+ * arrives after the page has moved to another song, and so no longer holds
+ * the rows of the song the stems went to. `filled` false, with the changes
+ * it keeps, when it had some.
+ */
+export async function fillSongChanges(
+	accountId: string,
+	songId: string,
+	input: SongChange[],
+	arrangementId: string | null = null,
+): Promise<{ ok: true; filled: boolean; changes: SongChange[] } | { ok: false; error: string }> {
+	const current = await songSettingsOf(accountId, songId, arrangementId);
+	if (!current) return { ok: false, error: "Song not found." };
+	if (current.changes.length > 0) return { ok: true, filled: false, changes: current.changes };
+	const result = await updateSongChanges(accountId, songId, input, {}, arrangementId);
+	return result.ok ? { ...result, filled: true } : result;
 }
 
 /**
@@ -4630,6 +4651,58 @@ export async function setSongChords(
 			chordsStartedAt: null,
 		})
 		.where(eq(song.id, songId));
+}
+
+/** What the key step reads (src/lib/server/chordsKey.ts): the runs with their mix, the song's changes, and what the app itself set of them. */
+export function songForChordsKey(songId: string) {
+	return db.query.song.findFirst({
+		where: eq(song.id, songId),
+		columns: {
+			id: true,
+			accountId: true,
+			noAi: true,
+			changes: true,
+			keySet: true,
+			keyChords: true,
+			chordsJson: true,
+			chordsKey: true,
+			mixKey: true,
+		},
+		with: { project: { columns: { noAi: true } } },
+	});
+}
+
+/** Keeps the key as the chords give it (docs/audio-engine.md, "The key from the chords"). */
+export async function setSongKeyChords(songId: string, read: ChordsKey) {
+	await db.update(song).set({ keyChords: read }).where(eq(song.id, songId));
+}
+
+/**
+ * The chords' key in place of the key the app set before: `to` and what
+ * the app has now set, written only while the song's changes are still
+ * `from`, the ones the replacement was decided against (a member's edit
+ * made meanwhile wins). False when nothing was written.
+ */
+export async function replaceSongKey(
+	songId: string,
+	from: SongChange[],
+	to: SongChange[],
+	keySet: KeySetByApp,
+): Promise<boolean> {
+	const rows = await db
+		.update(song)
+		.set({ changes: to, keySet })
+		.where(and(eq(song.id, songId), eq(song.changes, from)))
+		.returning({ id: song.id });
+	return rows.length > 0;
+}
+
+/** Records the key rows the app itself has just set on a song (an upload's detection), so a better read may replace them while nobody has typed a key. */
+export async function setSongKeySet(accountId: string, songId: string, keySet: KeySetByApp) {
+	await db
+		.update(song)
+		.set({ keySet })
+		.where(and(eq(song.accountId, accountId), eq(song.id, songId)));
 }
 
 export async function releaseSongChords(songId: string) {

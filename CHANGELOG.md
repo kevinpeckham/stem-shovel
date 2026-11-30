@@ -8,6 +8,140 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **A notice when a new version is out** (Kevin, 2026-11-30). A tab
+  already moved to a new release at its next navigation; a tab that
+  stays on one page, or only rewrites its URL for a choice on that page,
+  never did. Once the tab knows a newer release is out, the notification
+  stack shows "A new version of Stem Shovel is ready. Reload"
+  (`NewVersionNotice`). Dismissed, it returns when the tab is come back
+  to. Nothing reloads by itself (docs/environment.md, "A new release
+  reaches every tab").
+
+### Changed
+
+- **Dawn says on the page that a song is loading** (a user's report,
+  2026-10-30). Opening a song's stems in Dawn showed only a menu item's
+  label, and then a faint count on the status line. Now the song page
+  holds a notice while the stems are copied; Dawn's screen shows "Loading
+  audio · 3 of 8 ready" over a bar that fills, each clip not in yet says
+  "· loading", and an arrangement about to be replaced sits under a
+  scrim. Play pressed meanwhile shows that it is waiting (a spinner, and
+  "Play starts when the rest is in"), and pressing it again calls the
+  start off (docs/multitrack-recorder.md, "Loading, said on the page").
+
+### Fixed
+
+- **Dawn fetched a source twice when Play was pressed during a load**:
+  every source still on its way was fetched and decoded again for the
+  start. The load and the start now share one fetch a source. A second
+  press of Play while the first waited could also start the song twice.
+- **"5 stems loaded" came before any of them could play**: Dawn's notice
+  now waits for their audio and says how many could not be loaded.
+
+### Technical
+
+- **The Fallow check no longer fails on its own report**: code scanning
+  refused the upload whenever the audit listed a clone group, which has
+  no file location, and that failed the job on pull requests that
+  changed nothing of the kind (#24). `scripts/fold-sarif.ts` folds the
+  runs and leaves such results out (FINDINGS.md).
+- **v0.275.0 reached production before its migration**: the home,
+  project and song pages answered 500 for about ten minutes on
+  2026-11-30 until migration 0126 was applied (FINDINGS.md, "A missing
+  column reads as its own name"). stem-bench Study 53's results on the
+  key from the chords are in docs/audio-engine.md.
+
+## [0.275.0] - 2026-11-30
+
+### Added
+
+- **A song's key is read from its chords** (Kevin, 2026-11-30, after the
+  "new songs come out in B" report). An upload still sets the key from
+  the stems at once, and the chords job now checks it: the key is read
+  from the chord model's runs by a rule (`keyFromChords`: the chord time
+  that fits each key's scale, the tonic triad half as much again, a cost
+  per change of key), and where the rule's margin is under 0.1 the text
+  model reads the same chord list (`keyFromChordsWithAi`, logged as
+  `key-from-chords`). The read is kept on the song and takes the place
+  of the key only while that is still the one the app set itself; a key
+  anyone typed or edited stays. **Scan stems** takes its key from the
+  chords when they are read and sure, and says so. A song or project
+  marked "no AI" keeps the stems' key (docs/audio-engine.md, "The key
+  from the chords").
+
+### Technical
+
+- **Migration 0126**: `song.key_chords` (the chords' read of the key) and
+  `song.key_set` (the key rows the app itself last set), both nullable
+  JSON. `saveChanges` and `fillChanges` take `fromStems` for an
+  unattended detection; `chordsKey` is the command Scan stems asks.
+- The tests' fake database compares a JSON column by its text, as SQLite
+  does (`eq(song.changes, …)` in `replaceSongKey`).
+
+## [0.274.0] - 2026-11-30
+
+### Added
+
+- **Written or played bar numbers on the chart** (Kevin, 2026-11-28;
+  issue #23). The chart's toolbar on the song page has a Bar numbers
+  menu: As written (each written bar counted once, the default) or As
+  played (repeats, endings and jumps counted out, `@barmark/render`
+  0.22's `barNumbers: "played"`), for lining the chart up with the
+  player's bar count. The choice is remembered per browser. The server
+  still draws written numbers; `ChartHtml` marks the element
+  `bar-numbers="played"` and hands it the chart's text to redraw, as
+  numerals and the Key menu do, and the editor's preview follows. The
+  menu is hidden on the engraved Score, which always prints written
+  numbers, and is its icon alone in a narrow panel
+  (docs/audio-engine.md "Written or played bar numbers").
+
+### Fixed
+
+- **A new song's key came out as B, or as another song's** (a user's
+  report, 2026-11-30). Two causes. The key detector leaned to B on
+  anything unpitched: its band gave B the most bins, and a rest's noise
+  floor or mains hum (60 Hz and its harmonics sit on B and F♯) voted as
+  much as a bar of music. A band is now whole octaves, weighted so no
+  pitch class gains from its shape, and a stem's rests (30 dB under its
+  loudest) do not vote; on dev's six songs with typed keys the upload
+  reads all six starting keys (five before). And an upload's detection
+  was saved to whichever song the page showed when it finished: open the
+  next song while stems still uploaded and its key landed there, or was
+  lost on the project's page. The detection now goes to the song the
+  batch was started on (`fillChanges`: only if that song has no settings
+  yet), with a notice that says so (docs/audio-engine.md "The key's lean
+  to B", "An upload belongs to the song it was started on").
+- **Stems of a batch could land on another song**: the same cause. A
+  batch's later files were reserved on the song the page showed by then,
+  not the one they were dropped on. The uploader and "Replace stems" now
+  hold the song from the moment a batch starts, and the version offer
+  and memory warning appear only on that song's page.
+- **A scan or an AI answer for one song no longer shows on, or is saved
+  to, the next**: Scan stems and the AI's check keep the song they began
+  on, and what was read is forgotten when the page moves to another song.
+- **Dev's project and members pages answered 500 to a signed-in member**
+  since v0.273.0: `TRIAGE_NOTIFY_EMAIL` was `@sensitive`, and Varlock's
+  leak guard refused any page that showed the same address in its member
+  list. It is now `@sensitive={preventLeaks=false}` (still redacted in
+  logs). Dev only: no other stage has the variable.
+- **Bar numbers and chords around jumps and replays** (from barmark): a
+  bar after a jump inside its row drew an earlier bar's chord; a row
+  whose first bar no pass plays could be numbered off; and the engraved
+  score's measure numbers after a replayed section now match the grid's.
+
+### Technical
+
+- **barmark 0.26.0**, `@barmark/render` 0.22.1, `@barmark/score` 0.10.1,
+  `@barmark/listen` 0.2.3, `@barmark/sync` 0.4.4, `@barmark/musicxml`
+  0.9.4, `@barmark/midi` 0.4.1 and `@barmark/engraver` 0.1.2
+  (`static/engraver/0.1.2/`, recopied). The parser's quadratic cases are
+  gone (0.25.1); no chart reads differently, and `db:chart-check` read
+  dev's charts the same before and after. No migration.
+
+## [0.273.0] - 2026-11-29
+
 ### Technical
 
 - **The Sentry triage's Swamp runs keep their data again**: the

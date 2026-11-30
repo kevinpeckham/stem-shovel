@@ -13,6 +13,8 @@ import { chartHash } from "@barmark/sync";
 const remote = vi.hoisted(() => ({
 	askAiAboutSong: vi.fn(),
 	chartBarsOf: vi.fn(),
+	chordsKey: vi.fn(),
+	fillChanges: vi.fn(),
 	saveChanges: vi.fn(),
 	saveChartTiming: vi.fn(),
 }));
@@ -34,8 +36,42 @@ const ANSWER: AiAnswer = {
 	notes: "",
 };
 
-function make(changes: SongChange[] = [], hasScore = true, arrangementId: string | null = null) {
-	const song = { id: "song1", arrangementId, changes, sections: [], startAt: null };
+/**
+ * Twenty seconds of a C major triad struck twice a second, as the player's
+ * decoded stem: enough for the stems' detector to hear a tempo and C major.
+ */
+function stemInC(): AudioBuffer {
+	const sr = 32000;
+	const data = new Float32Array(20 * sr);
+	for (let i = 0; i < data.length; i++) {
+		const sinceStrike = (i % (sr / 2)) / sr;
+		for (const hz of [261.63, 329.63, 392])
+			data[i]! += 0.2 * Math.sin((2 * Math.PI * hz * i) / sr) * Math.exp(-6 * sinceStrike);
+	}
+	return {
+		sampleRate: sr,
+		length: data.length,
+		numberOfChannels: 1,
+		duration: data.length / sr,
+		getChannelData: () => data,
+	} as unknown as AudioBuffer;
+}
+
+function make(
+	changes: SongChange[] = [],
+	hasScore = true,
+	arrangementId: string | null = null,
+	buffers: AudioBuffer[] = [],
+) {
+	let song = { id: "song1", arrangementId, changes, sections: [], startAt: null };
+	/** The page moves to another song: its component, and so this check, is kept. */
+	const moveTo = (id: string, has: SongChange[] = []) => {
+		song = { id, arrangementId: null, changes: has, sections: [], startAt: null };
+	};
+	/** The page left for one that is no song's (the project's): the page's data holds no song then. */
+	const leave = () => {
+		song = undefined as unknown as typeof song;
+	};
 	const onsaved = vi.fn(async () => {});
 	const showTab = vi.fn();
 	const rows = new SongChanges({
@@ -46,21 +82,27 @@ function make(changes: SongChange[] = [], hasScore = true, arrangementId: string
 	const check = new SongCheck({
 		song: () => song,
 		engine: () =>
-			({ status: "ready", duration: 60, decodedBuffers: async () => [] }) as unknown as StemEngine,
+			({
+				status: "ready",
+				duration: 60,
+				decodedBuffers: async () => buffers,
+			}) as unknown as StemEngine,
 		aiAvailable: () => true,
 		hasScore: () => hasScore,
 		changes: rows,
 		onsaved,
 		showTab,
 	});
-	return { check, rows, onsaved, showTab };
+	return { check, rows, onsaved, showTab, moveTo, leave };
 }
 
 beforeEach(() => {
 	vi.clearAllMocks();
 	remote.askAiAboutSong.mockResolvedValue(ANSWER);
 	remote.chartBarsOf.mockResolvedValue({ bars: null, reason: "none" });
+	remote.chordsKey.mockResolvedValue(null);
 	remote.saveChanges.mockResolvedValue(undefined);
+	remote.fillChanges.mockResolvedValue({ filled: true });
 	remote.saveChartTiming.mockResolvedValue({ saved: true });
 });
 afterEach(() => {
@@ -147,6 +189,8 @@ describe("SongCheck", () => {
 			alternates: "",
 			current: "90 bpm · G",
 			applied: false,
+			keyFrom: "stems",
+			suggester: "The stems",
 		};
 		await check.replaceFromScan();
 		expect(remote.saveChanges).toHaveBeenCalledWith({
@@ -174,13 +218,96 @@ describe("SongCheck", () => {
 			{ start: 0, value: "E♭ major", confidence: 1 },
 			{ start: 30, value: "C♯ minor", confidence: 1 },
 		]);
+		// Nobody reviewed it: the key is marked as the app's own, so the chords' read may replace it.
 		expect(remote.saveChanges).toHaveBeenCalledWith({
 			id: "song1",
 			arrangementId: null,
+			fromStems: true,
 			changes: expect.arrayContaining([
 				{ kind: "key", start: 0, value: "Eb" },
 				{ kind: "key", start: 30, value: "C#m" },
 			]),
+		});
+	});
+
+	describe("Scan stems takes the key from the song's chords when they are read", () => {
+		const inE = { keys: [{ start: 0, value: "E major" }], source: "chords", sure: true };
+		const keyRows = (call: unknown) =>
+			(call as { changes: SongChange[] }).changes.filter((c) => c.kind === "key");
+
+		test("a song without settings: tempo and time signature from the stems, the key from the chords, saved as the app's own", async () => {
+			remote.chordsKey.mockResolvedValue(inE);
+			const { check } = make([], false, null, [stemInC()]);
+			await check.scanStems();
+			expect(remote.chordsKey).toHaveBeenCalledWith({ id: "song1" });
+			const saved = remote.saveChanges.mock.calls[0]![0] as { fromStems?: boolean };
+			expect(saved.fromStems).toBe(true);
+			expect(keyRows(saved)).toEqual([{ kind: "key", start: 0, value: "E" }]);
+			expect((saved as { changes: SongChange[] }).changes.map((c) => c.kind)).toContain("tempo");
+			expect(notify).toHaveBeenCalledWith(
+				"Tempo and time signature set from the stems, the key from the chords",
+			);
+			expect(check.scanResult?.keyFrom).toBe("chords");
+		});
+
+		test("a song with settings is offered the chords' key, and Replace says where it came from", async () => {
+			remote.chordsKey.mockResolvedValue({ ...inE, source: "chords-ai" });
+			const { check } = make([{ kind: "key", start: 0, value: "B" }], false, null, [stemInC()]);
+			await check.scanStems();
+			expect(remote.saveChanges).not.toHaveBeenCalled();
+			expect(check.scanResult?.keyFrom).toBe("chords");
+			expect(check.scanResult?.values.filter((c) => c.kind === "key")).toEqual([
+				{ kind: "key", start: 0, value: "E" },
+			]);
+			expect(check.scanResult?.suggester).toBe("The stems and the chords");
+			await check.replaceFromScan();
+			// A member looked and chose: this key is theirs, not the app's own.
+			expect(remote.saveChanges.mock.calls[0]![0]).not.toHaveProperty("fromStems");
+			expect(notify).toHaveBeenLastCalledWith(
+				expect.stringMatching(/replaced from the stems and the chords$/),
+			);
+		});
+
+		test("when the stems agree with the song's tempo and time signature, the key alone is offered, as the chords' suggestion", async () => {
+			remote.chordsKey.mockResolvedValue(inE);
+			const first = make([], false, null, [stemInC()]);
+			await first.check.scanStems();
+			const saved = (remote.saveChanges.mock.calls[0]![0] as { changes: SongChange[] }).changes;
+			vi.clearAllMocks();
+			remote.chordsKey.mockResolvedValue(inE);
+			// The same song later, with the tempo and meter the stems gave and a key the chords do not agree with.
+			const { check } = make(
+				saved.map((c) => (c.kind === "key" ? { ...c, value: "B" } : c)),
+				false,
+				null,
+				[stemInC()],
+			);
+			await check.scanStems();
+			expect(check.scanResult?.values).toEqual([{ kind: "key", start: 0, value: "E" }]);
+			expect(check.scanResult?.suggester).toBe("The chords");
+			await check.replaceFromScan();
+			expect(notify).toHaveBeenLastCalledWith("Key replaced from the chords");
+		});
+
+		test("no chords read, an unsure read, or a failed request: the stems' own key, and no error shown", async () => {
+			for (const answer of [null, { ...inE, sure: false }, new Error("offline")]) {
+				vi.clearAllMocks();
+				if (answer instanceof Error) remote.chordsKey.mockRejectedValue(answer);
+				else remote.chordsKey.mockResolvedValue(answer);
+				const { check } = make([], false, null, [stemInC()]);
+				await check.scanStems();
+				expect(keyRows(remote.saveChanges.mock.calls[0]![0])).toEqual([
+					{ kind: "key", start: 0, value: "C" },
+				]);
+				expect(notify).toHaveBeenCalledWith("Tempo, key and time signature set from the stems");
+				expect(check.scanResult?.keyFrom).toBe("stems");
+			}
+		});
+
+		test("an alternate arrangement is not asked: the chords are read from Main's mix", async () => {
+			const { check } = make([], false, "arr1", [stemInC()]);
+			await check.scanStems();
+			expect(remote.chordsKey).not.toHaveBeenCalled();
 		});
 	});
 
@@ -210,6 +337,116 @@ describe("SongCheck", () => {
 			kind: "info",
 		});
 	});
+	describe("the page has moved to another song by the time an answer comes", () => {
+		const d = {
+			tempo: { bpm: 120, confidence: 1, subdivision: "quarter", alternates: [] },
+			meter: { value: "4/4", confidence: 1 },
+			key: { value: "G major", confidence: 1 },
+		} as unknown as Detection;
+		const heard = [{ start: 0, value: "G major", confidence: 1 }];
+		const from = { id: "song1", arrangementId: null };
+
+		test("an upload's detection goes to the song the stems were uploaded to, never the one now shown", async () => {
+			const { check, moveTo } = make();
+			moveTo("song2");
+			await check.applyDetection(d, heard, from);
+			expect(remote.saveChanges).not.toHaveBeenCalled();
+			// The server writes only if that song still has no settings: the page no longer holds its rows.
+			expect(remote.fillChanges).toHaveBeenCalledWith({
+				id: "song1",
+				arrangementId: null,
+				fromStems: true,
+				changes: expect.arrayContaining([{ kind: "key", start: 0, value: "G" }]),
+			});
+			expect(notify).toHaveBeenCalledWith(
+				expect.stringMatching(/^Detected 120 bpm · G · 4\/4 for the song you uploaded to/),
+				expect.anything(),
+			);
+		});
+
+		test("the page shows no song at all by then (the project's page): the detection still reaches the song uploaded to", async () => {
+			const { check, leave } = make();
+			leave();
+			await check.applyDetection(d, heard, from);
+			expect(remote.fillChanges).toHaveBeenCalledWith(
+				expect.objectContaining({ id: "song1", arrangementId: null }),
+			);
+			expect(remote.saveChanges).not.toHaveBeenCalled();
+		});
+
+		test("that song had settings by then: they are kept, and the notice says so", async () => {
+			remote.fillChanges.mockResolvedValue({ filled: false });
+			const { check, moveTo } = make();
+			moveTo("song2");
+			await check.applyDetection(d, heard, from);
+			expect(notify).toHaveBeenCalledWith(
+				expect.stringMatching(/for the song you uploaded to; its own settings are kept$/),
+				{ kind: "info" },
+			);
+		});
+
+		test("still on the song uploaded to, the detection is saved as before", async () => {
+			const { check } = make();
+			await check.applyDetection(d, heard, from);
+			expect(remote.fillChanges).not.toHaveBeenCalled();
+			expect(remote.saveChanges).toHaveBeenCalledWith(
+				expect.objectContaining({ id: "song1", arrangementId: null }),
+			);
+		});
+
+		test("the page leaves while the detection is being saved: it is saved, and no notice says otherwise", async () => {
+			const { check, leave } = make();
+			remote.saveChanges.mockImplementationOnce(async () => {
+				leave();
+			});
+			await check.applyDetection(d, heard, from);
+			expect(remote.saveChanges).toHaveBeenCalledWith(expect.objectContaining({ id: "song1" }));
+			expect(notify).toHaveBeenCalledTimes(1);
+			expect(notify).toHaveBeenCalledWith(
+				expect.stringMatching(/^Detected 120 bpm · G · 4\/4 .*set as the song's tempo/),
+				{ timeout: 12_000 },
+			);
+		});
+
+		test("the AI's answer for the song before is not written to the song now shown", async () => {
+			let answer!: (a: AiAnswer) => void;
+			remote.askAiAboutSong.mockReturnValueOnce(new Promise<AiAnswer>((r) => (answer = r)));
+			const { check, moveTo } = make();
+			const done = check.checkWithScore();
+			moveTo("song2");
+			answer(ANSWER);
+			await done;
+			expect(remote.askAiAboutSong).toHaveBeenCalledWith({ id: "song1" });
+			expect(remote.saveChanges).not.toHaveBeenCalled();
+			expect(check.aiAnswer).toBeNull();
+			expect(check.aiBusy).toBe(false);
+		});
+
+		test("Ask AI to check: an answer that comes after the move is dropped", async () => {
+			let answer!: (a: AiAnswer) => void;
+			remote.askAiAboutSong.mockReturnValueOnce(new Promise<AiAnswer>((r) => (answer = r)));
+			const { check, moveTo } = make();
+			const done = check.askAi();
+			moveTo("song2");
+			answer(ANSWER);
+			await done;
+			expect(check.aiAnswer).toBeNull();
+		});
+
+		test("what was read for one song is forgotten when the page shows another", async () => {
+			const { check, moveTo } = make();
+			check.followSong();
+			await check.askAi();
+			expect(check.aiAnswer).not.toBeNull();
+			check.followSong();
+			expect(check.aiAnswer).not.toBeNull();
+			moveTo("song2");
+			check.followSong();
+			expect(check.aiAnswer).toBeNull();
+			expect(check.scanResult).toBeNull();
+		});
+	});
+
 	test("the upload's check waits out a rendering mix and uses the answer once it comes", async () => {
 		vi.useFakeTimers();
 		remote.askAiAboutSong.mockRejectedValueOnce(MIXING).mockRejectedValueOnce(MIXING);

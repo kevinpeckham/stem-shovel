@@ -190,6 +190,19 @@ describe("SongDocs", () => {
 		);
 	});
 
+	test("barNumbers is the chart's written-or-played choice, read back by load", () => {
+		const store = stubStorage();
+		const { d } = setup();
+		expect(d.barNumbers.option).toBeNull();
+		d.barNumbers.set("played");
+		expect(d.barNumbers.option).toBe("played");
+		expect(store.get("stemshovel.song.bar-numbers")).toBe("played");
+		const again = setup().d;
+		expect(again.barNumbers.option).toBeNull();
+		again.load();
+		expect(again.barNumbers.option).toBe("played");
+	});
+
 	test("setChordDialect spells chords as names, Nashville or Roman, and is remembered", () => {
 		const store = stubStorage();
 		const { d } = setup();

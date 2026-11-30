@@ -60,6 +60,24 @@ the next navigation after a new version into a full page load. Vercel's
 Skew Protection (a Pro-plan project setting, honoured by the adapter through
 `VERCEL_SKEW_PROTECTION_ENABLED`) would keep old assets serving as well.
 
+**A new release reaches every tab** (2026-11-30). SvelteKit learns of a
+new version four ways: the minute's poll, a check when a tab regains
+focus or becomes visible, the `x-sveltekit-version` header on every data
+and remote-function response, and a check when a chunk fails to load
+(`hooks.client.ts`). The next navigation then loads the page afresh. Two
+kinds of tab never make that navigation: one left on a page and worked
+in, and one whose only "navigations" are `replaceState` calls that
+rewrite the URL for a choice on the same page (an arrangement, a panel, a
+take), which the root layout skips on purpose, since a reload there would
+stop playback and drop what is open. For both, `NewVersionNotice` heads
+the notification stack once `updated.current` is true: "A new version of
+Stem Shovel is ready. Reload". Reload is the member's click
+(`location.reload()`, so a page's own unsaved-work prompt still
+applies); dismissed, the notice stays away while the tab is in use and
+returns when the tab is come back to. Nothing reloads a tab by itself:
+that would need every page to say when it is safe (nothing playing,
+recording, uploading or unsaved), which no page does yet.
+
 **Domains.** Production is `www.stemshovel.com` (`PRODUCTION_URL` in
 `src/lib/auth.ts`, Better Auth's base URL and the canonical in the front
 page, sitemap and robots). The apex `stemshovel.com`, the first domain

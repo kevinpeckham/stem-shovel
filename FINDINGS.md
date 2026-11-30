@@ -7,6 +7,133 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## One SARIF result without a location fails the whole code-scanning upload (2026-11-30)
+
+GitHub's code scanning answers "locationFromSarifResult: expected at
+least one location" and marks the upload failed when any result in the
+file has no `locations`, and `upload-sarif` then fails the job. Fallow
+3.43.1 writes its clone groups (`fallow/code-duplication`) with a rule
+and a message and nothing else, so the Fallow workflow failed on any
+pull request whose changed files held a clone group, whatever the pull
+request changed (PR #24, whose own checks passed). The verdict step was
+advisory; the upload was not. `scripts/fold-sarif.ts` now folds the
+runs and leaves located-less results out, saying how many in the job's
+log (`foldSarifRuns`). The duplicates still show in `bunx fallow` and in
+a local `fallow audit`.
+
+## A missing column reads as its own name, not as an error (2026-11-30)
+
+SQLite takes a double-quoted name that matches no column as a string
+literal, and Drizzle quotes every column. So a deployment whose
+database lacks a new column does not fail with "no such column": the
+select returns the text `key_chords` for it, and on a JSON column
+Drizzle's parse throws `SyntaxError: Unexpected token 'k', "key_chords"
+is not valid JSON`. That Sentry title, with the column's name in it,
+means a migration has not reached that stage's database. Seen when
+v0.275.0 reached production before migration 0126 did (the home,
+project and song pages answered 500 for about ten minutes): the
+migration's file was only on `dev` and `staging`, so a checkout of
+`main` had nothing to apply. Before a push to `main` with a migration,
+the pasted `db:status` from production must name the new migration, and
+`smoke:urls` runs against production as soon as the deployment is
+ready.
+
+## `eq` on a Drizzle JSON column compares the stored text (2026-11-30)
+
+`eq(song.changes, value)` on a `text(…, { mode: "json" })` column binds
+`JSON.stringify(value)`, so SQLite compares strings: equal only when the
+keys are in the same order and there is no stray whitespace. That makes
+it usable as a cheap "the row is still what I read" guard on an update
+(`replaceSongKey` writes the chords' key only onto the changes it was
+decided against), as long as every writer builds the objects the same
+way (`updateSongChanges` always writes `kind`, `start`, `value`); a row
+written by hand in another shape simply never matches, which fails
+safe. The tests' fake database compared with `===` and so never matched
+two equal arrays: it now compares JSON values by their text.
+
+## A part that sits on the fifth reads as the fifth's key (2026-11-30)
+
+Profile matching (Krumhansl-Kessler here, and any table like it) scores
+a key by how much each pitch class sounds, so a voice that holds the
+fifth over the key's own chords makes the fifth the loudest class and
+its key the best match: a song in E on E, B, A, G♯m and F♯m with a
+vocal resting on B reads as B major. The singer's partials help (a sung
+B carries F♯ and D♯, B major's triad), but the note alone is enough,
+and the chords lean the same way: B is in three of the five. Not
+out-of-tune singing and not hum: the reporter's files measured in tune
+and clean. No weighting of
+the stems fixes it either (weighing a stem by how many classes it
+spreads over favors the drums, the most level of all), and a stronger
+cost on key changes that removes that song's false changes also removes
+Mop Heart's real one. Chords decide what pitch-class counts cannot: A
+major is not in B major. From the reporter's two stems, run through the
+old and new detector (`.screenshots/` scripts, not committed).
+
+## A component's props follow the page after it is gone (2026-11-30)
+
+In an async function of a component (or of a class the page built with
+`song: () => data.song`), a prop read after an `await` is the page's
+data as it is then, not as it was when the function began, and that
+holds after the component is destroyed. The song page's component is
+kept from one song to the next, and SvelteKit hands a page its data
+through props that stay live: `StemUploader.run` read `songId` for each
+file's reservation, so with the next song opened mid-batch the later
+files were reserved on that song, and the batch's detection was saved to
+it; on the project's page `data.song` is undefined and the same read
+threw. Take what an action is about (the song's id, the callbacks) into
+constants before the first `await`, and compare against the live prop
+only to ask "does the page still show it?" (`SongCheck`'s `#shows`, the
+uploader's `stillShown`, which catches the throw). Found on a user's
+report of new songs taking a wrong key; reproduced in a browser on dev
+before the unit tests were written.
+
+## Linear FFT bins give the top of a chroma band the most say (2026-11-30)
+
+Folding FFT bins into pitch classes by nearest semitone, unweighted,
+counts a semitone by its width in hertz: the band's top octave holds as
+many bins as everything under it, and if the band does not end on the
+octave of where it began, the classes with one semitone more win. With
+110 Hz to 4.2 kHz that was B (117 bins to D's 66), so anything unpitched
+read as a key around B, and since each frame was normalized before
+summing, a rest's noise floor or mains hum counted as a bar of music (60
+Hz hum and its harmonics are B and F♯ outright; 50 Hz would be G).
+Weight a peak by 1/f, keep the band a whole number of octaves, and fade
+its first and last octave with raised cosines (an octave apart they sum
+to one, so a sloped spectrum does not pile onto the band's lowest note);
+skip frames far under the stem's own loudest. Pearson correlation
+ignores a constant, so a level chroma from drums then moves nothing when
+summed with pitched stems. `src/lib/audio/analysis.ts`, `chromaOf` and
+`restFloor`; docs/audio-engine.md "The key's lean to B".
+
+## Varlock's leak guard refuses a page that shows a sensitive value on purpose (2026-11-30)
+
+`@sensitive` does two things: it redacts the value in Varlock's output,
+and it makes the patched `Response` scan every response body for the
+value and throw ("DETECTED LEAKED SENSITIVE CONFIG") when it is there.
+The report triage's `TRIAGE_NOTIFY_EMAIL` is a person's address, and the
+same address is in the member list a project's page and the members page
+render, so on dev (the only stage with the variable) those pages
+answered 500 to a signed-in member from v0.273.0 until it was noticed.
+A value that may legitimately appear in a page takes
+`@sensitive={preventLeaks=false}`: still redacted, not scanned for.
+Nothing in the tests or the smoke run showed it: the smoke run's bot is
+a member of an account whose list holds the address only on dev, and the
+unit tests run without Varlock.
+
+## The dev server keeps the packages it loaded for server rendering (2026-11-30)
+
+After `bun add` raised the barmark packages, the browser side of the dev
+server picked the new ones up by itself (Vite optimized them again; a few
+"504 Outdated Optimize Dep" responses on the first load are that), but the
+server side kept the old modules: the chart's HTML still pointed the
+score element at `/engraver/0.1.1/…`, a folder `bun run engraver` had
+just replaced with `0.1.2`, so the engraver answered 404 and the element
+fell back to the package's own copy with a console warning. Tests and the
+build read the new packages, so nothing else showed it. Restart the unit
+after a dependency bump that server code reads
+(`systemctl --user restart stem-shovel-dev`), before checking anything in
+a browser. Found on the barmark 0.26 bump.
+
 ## Swamp refuses a run whose resource and file share an instance name (2026-11-29)
 
 A method that returns a resource handle and a file handle with the same

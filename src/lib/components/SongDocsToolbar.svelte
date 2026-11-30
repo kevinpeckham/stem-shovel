@@ -72,6 +72,20 @@
 			items={docs.chordDialectItems}
 		/>
 	</div>
+	<!-- Written or played bar numbers, a viewing choice for lining the grid up with the player's bar count (Kevin, 2026-11-28; issue #23). The engraved Score always prints written numbers, so the menu shows with a grid: the read view's, or the editor's preview. In a narrow panel (a phone) the button is its icon alone, so Grid / Score beside it is not squeezed: the label is kept at no width, which keeps the button as tall as its neighbors. -->
+	{#if docs.editing || docs.chartView === "grid"}
+		<div class="pointer-events-auto rounded shadow-md shadow-black/40">
+			<ContextMenu
+				ariaLabel="Bar numbers: {docs.barNumbers.short}"
+				title="Bar numbers: as written on the chart, or counted as played"
+				buttonBaseClasses="button button-xs gap-1 border-white/15 bg-oxford/95 opacity-80 hover-opacity-100"
+				iconClass="i-ph-hash"
+				label={docs.barNumbers.short}
+				labelClasses="-ml-1 w-0 overflow-hidden whitespace-nowrap @md:ml-0 @md:w-auto"
+				items={docs.barNumbers.items}
+			/>
+		</div>
+	{/if}
 	<!-- Transposition is a view-level key choice, like the spelling (Kevin, 2026-11-02): the chart text stays as written. -->
 	<div class="pointer-events-auto rounded shadow-md shadow-black/40">
 		<ContextMenu
@@ -86,7 +100,7 @@
 {/snippet}
 
 {#if docs.panel === "chart" || (docs.panel === "notes" && docs.canHaveNote) || docs.editing}
-	<!-- Stuck to the panel's top right: the editor's pane while a document is edited, Grid / Score and the spelling and key menus on the Chart tab, Project / Mine on the Notes tab (Kevin). -->
+	<!-- Stuck to the panel's top right: the editor's pane while a document is edited, Grid / Score and the spelling, bar-number and key menus on the Chart tab, Project / Mine on the Notes tab (Kevin). -->
 	<div
 		class="sticky top-0 z-10 flex items-start justify-end gap-2 h-0 overflow-visible pointer-events-none"
 	>

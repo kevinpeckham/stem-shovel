@@ -1,0 +1,75 @@
+import type { ComponentProps } from "svelte";
+import type ContextMenu from "#lib/components/ContextMenu.svelte";
+
+/**
+ * How a chart's grid numbers its bars: as written (each written bar counted
+ * once, what a printed chart and a band use) or as played (repeats, endings
+ * and jumps counted out, `@barmark/render`'s `barNumbers: "played"`), which
+ * is what the player beside it counts.
+ */
+export type BarNumbersMode = "written" | "played";
+const BAR_NUMBER_MODES: { id: BarNumbersMode; label: string; short: string; title: string }[] = [
+	{
+		id: "written",
+		label: "As written",
+		short: "Written",
+		title: "Each written bar counted once, as on a printed chart",
+	},
+	{
+		id: "played",
+		label: "As played",
+		short: "Played",
+		title:
+			"Repeats, endings and jumps counted out, to match the player's bar count (~ after an open repeat: about)",
+	},
+];
+type MenuItems = NonNullable<ComponentProps<typeof ContextMenu>["items"]>;
+
+const BAR_NUMBERS_KEY = "stemshovel.song.bar-numbers";
+
+/**
+ * The Bar numbers menu's state on the song page's chart: written or played,
+ * this browser's choice. `load()` reads it once mounted.
+ */
+export class BarNumbersChoice {
+	mode = $state<BarNumbersMode>("written");
+
+	/** The renderer's `barNumbers` for the chosen mode, null for its default (written). */
+	get option(): "played" | null {
+		return this.mode === "played" ? "played" : null;
+	}
+	/** The menu's trigger: the current mode, short. */
+	get short() {
+		return BAR_NUMBER_MODES.find((m) => m.id === this.mode)?.short ?? "Written";
+	}
+	/** The menu: the two modes, the current one checked. */
+	get items(): MenuItems {
+		return BAR_NUMBER_MODES.map((m) => ({
+			id: m.id,
+			label: m.label,
+			title: m.title,
+			iconClass: m.id === this.mode ? "i-ph-check" : "i-ph-check invisible",
+			action: () => this.set(m.id),
+		}));
+	}
+
+	/** The chart redraws in place, so nothing closes. */
+	set(mode: BarNumbersMode) {
+		this.mode = mode;
+		try {
+			localStorage.setItem(BAR_NUMBERS_KEY, mode);
+		} catch {
+			// Private mode: the choice lasts for this page only.
+		}
+	}
+
+	/** Read this browser's choice (from onMount). */
+	load() {
+		try {
+			const stored = BAR_NUMBER_MODES.find((m) => m.id === localStorage.getItem(BAR_NUMBERS_KEY));
+			if (stored) this.mode = stored.id;
+		} catch {
+			// Private mode: written numbers.
+		}
+	}
+}

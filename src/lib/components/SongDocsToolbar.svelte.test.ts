@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 
 /** The Docs panel's sticky toolbar over a real SongDocs: which groups show by tab and editing. */
@@ -58,6 +59,25 @@ describe("SongDocsToolbar", () => {
 		setup({ editing: true });
 		expect(groups()).toEqual([]);
 		expect(screen.getByTitle("Chord spelling")).toBeInTheDocument();
+	});
+
+	test("the chart's grid has a Bar numbers menu, on Written until As played is picked", async () => {
+		const docs = setup();
+		const menu = screen.getByTitle(/^Bar numbers/);
+		expect(menu).toHaveAccessibleName("Bar numbers: Written");
+		docs.barNumbers.set("played");
+		await tick();
+		expect(screen.getByTitle(/^Bar numbers/)).toHaveAccessibleName("Bar numbers: Played");
+	});
+
+	test("the Score view has no Bar numbers menu (an engraved score prints written numbers); the editor's preview keeps it", async () => {
+		const docs = setup();
+		docs.chartView = "score";
+		await tick();
+		expect(screen.queryByTitle(/^Bar numbers/)).toBeNull();
+		docs.editing = true;
+		await tick();
+		expect(screen.getByTitle(/^Bar numbers/)).toBeInTheDocument();
 	});
 
 	test("the lyrics, read: no toolbar", () => {

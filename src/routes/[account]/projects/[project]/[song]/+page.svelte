@@ -237,6 +237,8 @@
 		replaceState(url, {});
 	}
 	afterNavigate(() => {
+		// This component is kept from one song to the next: a scan or an AI answer read for the song before is not this one's.
+		check.followSong();
 		chat.reset(data.chat);
 		openChatFromUrl();
 		openCommentsFromUrl();

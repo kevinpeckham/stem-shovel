@@ -24,7 +24,7 @@ Each arrangement has its own default mix, now including which stems are muted. A
 
 ## What the upload detects
 
-As stems upload, Stem Shovel listens to them and works out the tempo, the key and whether the song is in four or three. If the song has no tempo, key or time signature yet, they are set for you and a notice says what was found; check them in the song's settings, since detection is a good guess rather than a promise, and change them if the song knows better. A song that already has them keeps its own.
+As stems upload, Stem Shovel listens to them and works out the tempo, the key and whether the song is in four or three. If the song has no tempo, key or time signature yet, they are set for you and a notice says what was found; check them in the song's settings, since detection is a good guess rather than a promise, and change them if the song knows better. A song that already has them keeps its own. A minute or so later, once the song's chords have been read from its mix, the key is checked against them and corrected if the chords say otherwise; a key you have typed or changed yourself is never replaced.
 
 ## Sample rates
 

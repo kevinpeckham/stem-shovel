@@ -182,6 +182,7 @@
 				empty={docs.panel === "chart" && canEdit ? emptyChart : undefined}
 				chartDefaults={chartDefaults(song.changes)}
 				numerals={docs.numerals}
+				barNumbers={docs.barNumbers.option}
 				chartText={docs.chartKey.text(song.chartMarkdown)}
 				{scoreFile}
 				chartView={docs.chartView}

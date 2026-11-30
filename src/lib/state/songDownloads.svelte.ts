@@ -124,17 +124,29 @@ export class SongDownloads {
 	/** The song's ready stems into a new Dawn song (docs/multitrack-recorder.md, "A song's stems in"), then Dawn opens on it. */
 	async openInDawn() {
 		this.openingInDawn = true;
+		// On the page, not only on the menu's item: the menu closes at a click elsewhere and the copy takes a while (a user's report, 2026-10-30).
+		const id = "open-in-dawn";
+		notify("Loading the song's stems into Dawn…", {
+			id,
+			kind: "info",
+			timeout: null,
+			dismissable: false,
+		});
 		try {
 			const made = await importSongStems({ songId: this.#opts.song().id });
-			notify(`${made.tracks} ${made.tracks === 1 ? "stem" : "stems"} loaded into Dawn`);
 			if (made.left)
 				notify(
 					`${made.left} ${made.left === 1 ? "stem" : "stems"} left behind: a Dawn song holds at most ${made.tracks} tracks`,
 					{ kind: "error" },
 				);
 			await goto(`/multitrack-recorder?song=${made.ideaId}`);
+			// "Opened", not "loaded": their audio comes in next, counted on Dawn's screen.
+			notify(`${made.tracks} ${made.tracks === 1 ? "stem" : "stems"} opened in Dawn`, {
+				id,
+				kind: "success",
+			});
 		} catch (e) {
-			notify(`Could not load the stems into Dawn: ${errorMessage(e)}`, { kind: "error" });
+			notify(`Could not load the stems into Dawn: ${errorMessage(e)}`, { id, kind: "error" });
 		} finally {
 			this.openingInDawn = false;
 		}

@@ -26,6 +26,7 @@
 	import { stemContentType } from "#lib/utils/stemContentType.js";
 	import { postJson, type Reservation, uploadStemFile } from "#lib/upload.js";
 	import { looksLikeNetwork } from "#lib/utils/withRetries.js";
+	import { showsSong, type SongTarget } from "#lib/utils/showsSong.js";
 
 	export interface UploadJob {
 		file: File;
@@ -50,9 +51,8 @@
 		notice?: string | null;
 		/** Called once a batch finishes with at least one stem uploaded. */
 		onuploaded?: () => void;
-		/** Tempo, key and time signature detected from the batch, once every stem in it has decoded. */
-		/** What the batch sounds like: tempo, meter and key, and the keys through the song where it moves (docs/audio-engine.md, "Several keys"). */
-		onanalysis?: (detection: Detection, keys: KeyChange[]) => void;
+		/** What the batch sounds like, once every stem in it has decoded: tempo, meter and key, the keys through the song where it moves (docs/audio-engine.md, "Several keys"), and the song the batch was uploaded to (the page may show another by then). */
+		onanalysis?: (detection: Detection, keys: KeyChange[], uploadedTo: SongTarget) => void;
 		/** Rendered as an item inside a menu instead of a button. */
 		menu?: boolean;
 		/** The button's text ("Add Stems" unless given); the menu item keeps its own. */
@@ -120,6 +120,13 @@
 	}
 
 	async function run(batch: UploadJob[]) {
+		// The batch is this song's from here on. The props follow the page, and the page can show another
+		// song before the batch is through (its component is kept between songs): read late, a later file
+		// was reserved on that other song, and the detection saved to it (a user's report, 2026-11-30).
+		const target: SongTarget = { id: songId, arrangementId };
+		const analysis = onanalysis;
+		const before = { stemCount, decodedBytes };
+		const stillShown = () => showsSong(() => ({ id: songId, arrangementId }), target);
 		busy = true;
 		const ctx = new AudioContext({ sampleRate: STEM_CONTEXT_RATE });
 		// What the batch adds to the song's decoded size, for the memory warning after the upload.
@@ -134,8 +141,8 @@
 					async () =>
 						job.reservation ??
 						postJson<Reservation>("/api/stems", {
-							songId,
-							arrangementId,
+							songId: target.id,
+							arrangementId: target.arrangementId,
 							filename: job.file.name,
 							sizeBytes: job.file.size,
 						}),
@@ -147,7 +154,7 @@
 						onDecoded: (buffer) => {
 							addedBytes += buffer.length * buffer.numberOfChannels * 4;
 							// Cheap next to the upload itself; the batch is analyzed as one mix below.
-							if (onanalysis) {
+							if (analysis) {
 								features.push(extractFeatures(buffer));
 								keySegments.push(extractKeySegments(buffer, keyWindows(buffer.duration)));
 							}
@@ -177,16 +184,18 @@
 		await ctx.close();
 		busy = false;
 		const combined = combineFeatures(features);
-		if (combined && onanalysis)
-			onanalysis(analyse(combined), detectKeys(combineKeySegments(keySegments)));
+		if (combined && analysis)
+			analysis(analyse(combined), detectKeys(combineKeySegments(keySegments)), target);
 		if (jobs.every((j) => j.status === "done")) jobs = [];
 		await refreshAll();
-		if (failed < batch.length) onuploaded?.();
+		// What follows is said on the song's own page: the version offer and the memory warning are not another song's.
+		if (failed === batch.length || !stillShown()) return;
+		onuploaded?.();
 		// The soft warning (docs/audio-engine.md, "Memory is the binding limit"): the song is past what a phone holds decoded.
-		const total = decodedBytes + addedBytes;
-		if (total > STEM_MEMORY_SOFT_BYTES && failed < batch.length)
+		const total = before.decodedBytes + addedBytes;
+		if (total > STEM_MEMORY_SOFT_BYTES)
 			notify(
-				`This song's ${stemCount + batch.length - failed} stems come to about ${formatBytes(total)} once decoded for playback: a computer will manage, a phone may not.`,
+				`This song's ${before.stemCount + batch.length - failed} stems come to about ${formatBytes(total)} once decoded for playback: a computer will manage, a phone may not.`,
 				{ kind: "info", timeout: 15_000 },
 			);
 	}

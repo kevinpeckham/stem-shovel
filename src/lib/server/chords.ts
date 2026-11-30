@@ -6,6 +6,7 @@ import {
 	setSongChords,
 	songForChords,
 } from "#lib/server/data.js";
+import { applyChordsKey } from "#lib/server/chordsKey.js";
 import { downloadToFile } from "#lib/server/effect/blobIo.js";
 import type { BlobError, DbError, FfmpegError } from "#lib/server/effect/errors.js";
 import { requireFfmpeg, runFfmpeg } from "#lib/server/effect/ffmpeg.js";
@@ -43,8 +44,9 @@ import { join } from "node:path";
  * of each label (`harteToBarmark`). The same decode then goes through the
  * Beat This tracker (beatThis/infer.ts; "The tracker's bars"), whose beats
  * and downbeats are stored beside the chords: a generated draft's bar
- * lines. Runs after the mix renders and from the song page as a backstop;
- * a song (or project) marked "no AI" is skipped.
+ * lines. Last, the song's key is read from the runs (chordsKey.ts). Runs
+ * after the mix renders and from the song page as a backstop; a song (or
+ * project) marked "no AI" is skipped.
  */
 const MODEL_RATE = 22050;
 /** Frames per second of the model's features (hop 2048 at 22050 Hz). */
@@ -141,6 +143,28 @@ function runsOf(indices: Int32Array, labels: string[], frames: number): Chordmin
 	};
 }
 
+/**
+ * The song's key read from the runs just stored (chordsKey.ts;
+ * docs/audio-engine.md, "The key from the chords"), under the job's time
+ * limit. A key step that fails does not cost the song its chords: the
+ * failure is logged and the song keeps the key it had.
+ */
+function keyFromStoredChords(songId: string) {
+	return Effect.gen(function* () {
+		const { ffmpegTimeout } = yield* JobTuning;
+		const outcome = yield* Effect.tryPromise({
+			try: () => applyChordsKey(songId),
+			catch: (e) =>
+				new TranscriberError({ code: null, signal: null, stderr: String(e).slice(-2048) }),
+		}).pipe(Effect.timeout(ffmpegTimeout));
+		yield* Effect.annotateCurrentSpan("key", outcome);
+	}).pipe(
+		Effect.withSpan("chords.key"),
+		Effect.tapError((e) => Effect.logWarning("key from chords failed", e)),
+		Effect.orElseSucceed(() => undefined),
+	);
+}
+
 /** One run: the claim under `acquireRelease`, so a failure or an interruption releases it. */
 export function ensureSongChordsEffect(songId: string): Effect.Effect<void, ChordsError, Services> {
 	return Effect.gen(function* () {
@@ -170,6 +194,7 @@ export function ensureSongChordsEffect(songId: string): Effect.Effect<void, Chor
 		const runs = runsOf(indices, config.chordVocab, frames);
 		const beats = yield* trackBeats(samples, dir);
 		yield* db.call("chords:store", () => setSongChords(songId, key, runs, beats));
+		yield* keyFromStoredChords(songId);
 	}).pipe(Effect.scoped, Effect.withSpan("chords.ensure", { attributes: { songId } }));
 }
 

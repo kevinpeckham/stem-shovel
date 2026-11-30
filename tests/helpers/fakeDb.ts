@@ -59,7 +59,7 @@ interface DbCall {
 	where?: SQL;
 }
 
-export interface FindArgs {
+interface FindArgs {
 	where?: SQL;
 	columns?: Record<string, boolean>;
 	with?: Record<string, true | FindArgs>;
@@ -129,11 +129,16 @@ function valueOf(row: Row, column: Column): unknown {
 	return (part ?? row)[keyOfColumn(column)];
 }
 
+/** A JSON column's value (an array or a plain object): SQLite holds it as text, so two are equal when their text is. */
+const isJson = (v: unknown) => typeof v === "object" && v !== null && !(v instanceof Date);
+const sameValue = (a: unknown, b: unknown) =>
+	a === b || (isJson(a) && isJson(b) && JSON.stringify(a) === JSON.stringify(b));
+
 /** The column comparisons drizzle writes, by their operator text: the row's value against the clause's operand or list. */
 const COMPARISONS: Record<string, (value: unknown, operand: unknown, list: unknown[]) => boolean> =
 	{
-		"=": (value, operand) => value === operand,
-		"<>": (value, operand) => value !== operand,
+		"=": (value, operand) => sameValue(value, operand),
+		"<>": (value, operand) => !sameValue(value, operand),
 		in: (value, _, list) => list.some((p) => paramValue(p) === value),
 		"not in": (value, _, list) => !list.some((p) => paramValue(p) === value),
 		"is null": (value) => value == null,

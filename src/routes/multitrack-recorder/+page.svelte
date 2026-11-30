@@ -28,6 +28,8 @@
 	import { metronome } from "#lib/audio/metronome.svelte.js";
 	import { chordPiano, piano } from "#lib/audio/piano.svelte.js";
 	import { isInstrument, studio, type StudioTake } from "#lib/audio/studio.svelte.js";
+	import StudioLoadProgress from "#lib/components/StudioLoadProgress.svelte";
+	import { stemsLoadedText } from "#lib/utils/stemsLoadedText.js";
 	import {
 		bundleExport,
 		exportSong,
@@ -1145,13 +1147,33 @@
 			const made = await importSongStems({ songId: targetSong.id });
 			await refreshAll();
 			openSong(data.songs.find((s) => s.id === made.ideaId) ?? null);
-			notify(`${made.tracks} ${made.tracks === 1 ? "stem" : "stems"} loaded`);
+			void stemsLoadedNotice(made.ideaId, made.tracks);
 		} catch (e) {
 			notify(`Could not load the stems: ${errorMessage(e)}`, { kind: "error" });
 		} finally {
 			loadingStems = false;
 		}
 	}
+	/** "8 stems loaded" once their audio is in, not when the song opened with nothing playable yet; said only if that song is still the one open. */
+	async function stemsLoadedNotice(ideaId: string, tracks: number) {
+		await studio.ensureReferenced();
+		if (songId !== ideaId) return;
+		const failed = Object.values(studio.sources).filter((s) => s.status === "failed").length;
+		notify(stemsLoadedText(tracks, failed), failed ? { kind: "error" } : {});
+	}
+	/** The transport's Play button: Play, Stop while it runs, and a spinner while a start waits for the audio (pressing it again calls the start off). */
+	const PLAY_BUTTON = {
+		idle: { title: "Play (Space)", label: "Play", icon: "i-ph-play-fill" },
+		running: { title: "Stop (Space)", label: "Stop", icon: "i-ph-stop-fill" },
+		waiting: {
+			title: "Waiting for the audio to load; press to call the start off (Space)",
+			label: "Waiting for the audio to load; cancel",
+			icon: "i-ph-circle-notch animate-spin",
+		},
+	};
+	let playButton = $derived(
+		PLAY_BUTTON[studio.waiting ? "waiting" : studio.running ? "running" : "idle"],
+	);
 	async function addAsDemo() {
 		if (!targetSong) return;
 		bouncing = true;
@@ -1932,9 +1954,6 @@
 							{:else if studio.phase === "playing"}
 								<span>· playing</span>
 							{/if}
-							{#if studio.decoding}
-								<span>· loading {studio.decoding}…</span>
-							{/if}
 							{#if studio.memoryBytes > 0}
 								<span class={studio.memoryBytes > STUDIO_MEMORY_WARNING_BYTES ? "text-red-300" : ""}
 									>· {mb(studio.memoryBytes)} in memory</span
@@ -1961,6 +1980,13 @@
 								>
 							{/each}
 						</div>
+						<!-- Loading, said on the page (docs/multitrack-recorder.md): a song's stems on their way in, then the audio, ready out of the total. -->
+						<StudioLoadProgress
+							remaining={studio.decoding}
+							total={studio.decodingTotal}
+							waiting={studio.waiting}
+							importing={loadingStems ? (targetSong?.title ?? "the song") : null}
+						/>
 					</div>
 					<div class="flex items-center gap-2 text-12px opacity-80">
 						<span>Master</span>
@@ -2010,12 +2036,11 @@
 					<button
 						class="device-button-sm px-3 min-w-32px"
 						type="button"
-						title={studio.running ? "Stop (Space)" : "Play (Space)"}
-						aria-label={studio.running ? "Stop" : "Play"}
+						title={playButton.title}
+						aria-label={playButton.label}
 						onclick={() => studio.toggle()}
 					>
-						<span class={studio.running ? "i-ph-stop-fill" : "i-ph-play-fill"} aria-hidden="true"
-						></span>
+						<span class={playButton.icon} aria-hidden="true"></span>
 					</button>
 					<button
 						class="device-button-sm px-3 min-w-32px"
@@ -2204,42 +2229,56 @@
 					</span>
 				</div>
 
-				<!-- the timeline, or the Stage (docs/visual-mixer.md) over the same tracks -->
-				{#if view === "stage"}
-					{#snippet stageMenu(id: string)}
-						{@const index = studio.arrangement.tracks.findIndex((t) => t.id === id)}
-						{@const track = studio.arrangement.tracks[index]}
-						{#if track}
-							<StudioTrackMenu
-								{track}
-								{index}
-								onrender={(t) => void renderMidiTrack(t)}
-								buttonClasses="device-fader-menu-button-sm"
-								position="bottom left"
-							/>
-						{/if}
-					{/snippet}
-					<MixerStage model={stageModel} menu={stageMenu} />
-				{:else if view === "mixer"}
-					<MixerConsole />
-				{:else}
-					<StudioTimeline
-						bind:selected
-						bind:selectedIds
-						bind:pxPerSecond
-						bind:envelope={gainLineOn}
-						bind:range={timeRange}
-						onfreeze={(t) => void freezeTrack(t)}
-						onunfreeze={unfreezeTrack}
-						comments={comments
-							.filter((c) => c.at !== null)
-							.map((c) => ({ id: c.id, at: c.at!, by: c.userName }))}
-						oncomment={() => (commentsOpen = true)}
-						onarm={(t) => void armInput(t)}
-						onrender={(t) => void renderMidiTrack(t)}
-						onopen={openRoll}
-					/>
-				{/if}
+				<!-- the timeline, or the Stage (docs/visual-mixer.md) over the same tracks; under a scrim while another song's stems are brought in, since what shows is about to be replaced -->
+				<div class="relative min-w-0">
+					{#if loadingStems}
+						<!-- The screen above says the same as a status; this one is for the eye. -->
+						<div
+							class="absolute inset-0 z-40 grid place-items-center rounded-md bg-oxford-900/75 text-15px"
+							aria-hidden="true"
+						>
+							<span class="flex items-center gap-2">
+								<span class="i-ph-circle-notch animate-spin" aria-hidden="true"></span>
+								Loading the stems of {targetSong?.title ?? "the song"}…
+							</span>
+						</div>
+					{/if}
+					{#if view === "stage"}
+						{#snippet stageMenu(id: string)}
+							{@const index = studio.arrangement.tracks.findIndex((t) => t.id === id)}
+							{@const track = studio.arrangement.tracks[index]}
+							{#if track}
+								<StudioTrackMenu
+									{track}
+									{index}
+									onrender={(t) => void renderMidiTrack(t)}
+									buttonClasses="device-fader-menu-button-sm"
+									position="bottom left"
+								/>
+							{/if}
+						{/snippet}
+						<MixerStage model={stageModel} menu={stageMenu} />
+					{:else if view === "mixer"}
+						<MixerConsole />
+					{:else}
+						<StudioTimeline
+							bind:selected
+							bind:selectedIds
+							bind:pxPerSecond
+							bind:envelope={gainLineOn}
+							bind:range={timeRange}
+							onfreeze={(t) => void freezeTrack(t)}
+							onunfreeze={unfreezeTrack}
+							comments={comments
+								.filter((c) => c.at !== null)
+								.map((c) => ({ id: c.id, at: c.at!, by: c.userName }))}
+							oncomment={() => (commentsOpen = true)}
+							onarm={(t) => void armInput(t)}
+							onrender={(t) => void renderMidiTrack(t)}
+							onopen={openRoll}
+						/>
+					{/if}
+				</div>
 				<div class="flex flex-wrap items-center gap-2">
 					<button class="device-button-sm px-3" type="button" onclick={() => addTrack()}>
 						<span class="i-ph-plus" aria-hidden="true"></span> Add track

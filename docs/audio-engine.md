@@ -101,9 +101,11 @@ fields are `$state`, so components read `engine.position` directly.
 - **Tempo, key and time-signature detection** (`src/lib/audio/analysis.ts`):
   while stems upload, each decoded buffer yields an onset-strength envelope
   (spectral flux, 2048-point FFT, hop 256 = 125 fps) and two chroma
-  profiles (8192-point FFT from 110 Hz to 4.2 kHz, and a 16384-point bass
-  one from 55 to 260 Hz; spectral peaks only, each frame normalized, so
-  drums do not smear them); the batch's features are summed and analyzed
+  profiles (8192-point FFT over the five octaves A2 to G♯7, and a
+  16384-point bass one over A1 to G♯3; spectral peaks only, each frame
+  normalized, so drums do not smear them; weighted so that no pitch class
+  gains from the band's shape, and without the stem's rests: "The key's
+  lean to B" below); the batch's features are summed and analyzed
   as one mix: tempo by autocorrelation of the detrended envelope over
   50–210 bpm, candidates outside 80–170 held back (the half- or
   double-time lag often correlates as well as the beat; tuned on MMKK's
@@ -437,6 +439,68 @@ that the timeline showed only the key in force. The data model already
 kept keys as timed changes; what was missing was a detector for more
 than one and a display that names them all.
 
+- **The key's lean to B (2026-11-30).** A user reported new songs coming
+  out in B whatever they were in. Two things in `chromaOf` made a fixed
+  key out of anything that is not a note. The band ran 110 Hz to 4.2 kHz
+  with every bin counted alike: a semitone is as many bins as it is hertz
+  wide, and the band ended just above the top B, so B owned 117 bins to
+  D's 66 and noise of any kind (hiss, cymbals, a snare, a breath) came
+  out with B on top (a flat spectrum read as A♭ minor, A minor, B minor
+  or B major; MMKK's drum stems alone read B♭ major in every song). And
+  each frame is normalized before it is added, so a frame of a rest
+  counted as much as a bar of the song: a noise floor voted the noise's
+  key, and mains hum votes B outright (60 Hz and its harmonics at 120,
+  240 and 480 Hz sit on B, 180 and 360 on F♯): a part in G that sounds
+  half the time over hum 50 dB down read B minor. On a real song with
+  many stems (dev, "I Just Wanna Be Yours") the vocal and reverb stems
+  each read A♭ minor or A minor on their own. Now a band is a whole
+  number of octaves from the lower edge of an A (every class owns the
+  same semitones); a peak is weighted by 1/f (each semitone the same
+  weight however many bins it spans) and the band's first and last
+  octave fade in and out as a raised cosine (the two fades an octave
+  step apart sum to one, so a sloped spectrum piles onto neither end);
+  and a frame more than 30 dB under the stem's own loudest frame is a
+  rest and is skipped (`restFloor`: measured per stem, over the whole
+  stem, so a quiet stem is heard and a ten-second stretch of rest is all
+  rest). A fade over the whole band was tried and lost the bass's say
+  (Mop Heart's key change went). Measured on dev's six songs with keys
+  typed by hand, on the upload's path: all six starting keys right (five
+  before: Mop Heart reads A now, and keeps its change to B at 100 s);
+  noise of any slope stays level (the largest class under 1.4 times the
+  smallest, the grain of the lowest bins; it was 1.8 to 1.95, rising
+  class by class to B). Drums alone still read as some key (F minor on
+  MMKK's kit): summed with pitched stems a level chroma moves nothing,
+  since the correlation ignores a constant. Confirmed afterwards on
+  the reporter's own two stems (a guitar and a vocal, a song in E on E,
+  B, A, G♯m and F♯m): B major on the detector as it was, E major on
+  this one. The files have no hum and are in tune (the vocal 9 cents
+  sharp at its median): the vocal sits on B, the key's fifth, and gave
+  the old band's lean to B a second push. What is left on that song is
+  the profile's own limit: the starting key is E by a narrow margin, the
+  verses (G♯m and F♯m alone) are reported as a change to A♭ minor, and
+  one chorus as B major. A part that holds the fifth beside a part
+  playing the key's chords still reads as the fifth's key in a synthetic
+  test, on the old detector and this one alike; the chord model's runs
+  name the key where the profile cannot ("The key from the chords").
+- **An upload belongs to the song it was started on (2026-11-30).** The
+  same report's other cause. The song page's component is kept from one
+  song to the next, and the props of a component that is gone still
+  follow the page's data, so anything read after an `await` belongs to
+  whatever the page shows by then. `StemUploader` and `StemReplacer` now
+  take the song (and arrangement) once, when a batch starts: before, a
+  later file of a batch was reserved on the song then shown, and the
+  batch's detection saved to it (or lost, with a page error, when the
+  page shown was the project's). `SongCheck.applyDetection` takes the
+  song the batch was uploaded to; when the page shows another, the
+  `fillChanges` command sets the detection on that song only if it has no
+  tempo, key or time signature yet (the server decides: the page no
+  longer holds its rows) and the notice says "for the song you uploaded
+  to". Scan stems and the AI's check hold the song they began on and
+  drop an answer that arrives elsewhere; `followSong` (from the page's
+  `afterNavigate`) forgets a scan result or an AI answer when the song
+  changes. Reproduced in a browser on dev: three new songs in one
+  project, each given a recording in another key, the next opened while
+  the last still uploaded: the second song's key was saved to the third.
 - `extractKeySegments(buffer, boundaries)` in `src/lib/audio/analysis.ts`
   takes the chroma of each stretch between boundaries over the whole
   buffer (the tempo looks at the first 90 s; the key looks at all of it),
@@ -1076,6 +1140,98 @@ song seen reading and then waiting again is shown as "did not read" (the
 job released its claim). The job reports nothing finer than claim and
 done, so a song's bar is empty, pulsing or full.
 
+## The key from the chords (2026-11-30)
+
+A song's key is read twice. At upload the stems' pitch content gives one
+at once ("Several keys": chroma against the Krumhansl-Kessler profiles),
+because the page needs a key before anything else is ready. That read
+cannot tell a key from its fifth when a part rests on the fifth (FINDINGS.md,
+"A part that sits on the fifth reads as the fifth's key": the report this
+came from), and it leans to a key's relative. The chord model's runs do
+not have that weakness, so once the chords job has stored them it reads
+the key from them and corrects the first read. Kevin's decision,
+2026-11-30: the rule and the model both on dev, the bench studying the
+same code in parallel.
+
+**The rule** (`utils/keyFromChords.ts`). Each ten-second window
+(`keyWindows`) scores the 24 keys by the chord time whose triad lies in
+the key's scale: 1 a second, the tonic triad half as much again
+(`TONIC_BONUS`), a minor key taking its major V as well. Sevenths and
+sixths count by their triad, a suspended chord by its root and fifth, N
+and X not at all. The best path through the windows with a cost of one
+window's worth per change (`CHANGE_COST`, against the stems' 0.35 of a
+correlation) gives the keys, each from where it begins, named as the
+stems' detector names them. `margin` is the least certain key's lead over
+the next key as a share of the chord time. A key and its relative hold
+the same chords, so that lead is half the difference of the time spent on
+their tonic chords: on I, IV, V and vi held alike it is 0.
+
+**The model, where the rule is unsure** (`server/chordsKey.ts`,
+`readChordsKey`). At a margin of `CHORDS_KEY_SURE` (0.1) or more the rule
+is taken at its word. Under it the cheap text model
+(`keyFromChordsWithAi`, `google/gemini-3-flash`, logged as
+`key-from-chords` with no user when the job asks) reads the same chords
+as a list (`keyFromChordsMessage`: start, symbol, seconds held) under
+`KEY_FROM_CHORDS_SYSTEM` and answers keys with their starts
+(`parseChordsKeyAnswer`). The rule's answer is not sent: a handed key is
+echoed (Study 4). With no model at hand, or an answer that failed or did
+not parse, the read is the rule's best guess and not `sure`.
+
+**What it replaces.** The read is kept on the song (`song.key_chords`:
+the mix it is for, the rule's keys and margin, the model's answer, the
+keys to use). It takes the place of the song's key rows only while they
+are still the ones the app set itself: `song.key_set` records the key rows
+an unattended detection saved (`saveChanges` and `fillChanges` with
+`fromStems`, from the upload and from a first scan), and
+`changesWithChordsKey` replaces only when the song's key rows still equal
+them, the read is sure, and it differs. A typed key, an edited one, an
+added key change: the song's rows no longer equal `key_set` and the key
+is the member's. A song whose key the app never recorded setting (every
+song from before this, and one whose settings were typed) is left alone.
+The write is conditional on the changes the decision was made against
+(`replaceSongKey`), so an edit made while the model answered wins. Tempo
+and time signature are never touched. An alternate arrangement's own
+settings are never marked or replaced: the chords are read from Main's
+mix. A song or project marked "no AI" has no chords and so keeps the
+stems' key.
+
+**Scan stems** asks for the same read (`chordsKey`, a command:
+`chordsKeyFor` returns the stored read for the current mix, or reads now
+as the member and stores it, for songs read before this existed) and
+uses its keys in place of the stems' when it is sure; the card says "The
+chords suggest" or "the key from the chords". A Replace from the card is
+the member's choice and is not marked as the app's own.
+
+**Measured so far**, before the bench's study: on the stored runs of dev's
+songs with typed keys the rule names Mop Heart's A and its B from 100 s,
+Eat All the Clocks, Letter Lands and Peaceful Dreams, and the reporter's
+song as E major (margin 0.20) where the stems said B major; on Interbellum
+it adds a change to A minor at 80 s that nobody typed. End to end on dev: a
+synthesized guitar in C with a voice resting on G uploaded as two stems
+was saved as G at upload and became C twenty seconds later (the rule,
+margin 0.10); a I-IV-V-vi song in F tied the rule (D minor, margin 0.006)
+and the model answered F major in 6.7 s, which Scan stems offered. The
+rule's constants (the tonic's half, the change cost, 0.1) are first
+choices, not fitted.
+
+**stem-bench Study 53** (2026-11-30, the rule as first committed,
+dab2b7eb; 97 recordings with typed keys and 32 synthesized). Opening
+key right: the rule on 47 of 49 songs against the stems' detector's 41
+(91 of 97 against 69 over all typed items), and on all four synthesized
+voice-on-the-fifth songs, where the detector named the fifth's key
+every time. The 0.1 margin stands: 32 of 33 songs at or above it are
+right. False key changes on a song in one key: 0.064 a song against the
+detector's 0.319. The model did not earn its place in the pilot: where
+the rule was unsure it was right on 44 of 48 against the rule's 43,
+and on the songs the rule-then-model combination scored 46 against the
+rule's 47, at about 19 s and a third of a cent a song. Two faults of
+the rule the study names, neither fixed yet: a dead tie between two
+keys is broken by the key's position in the list (C major first), not
+by anything in the music; and a first ten-second window that reads
+another key becomes the song's opening key (a D minor song with a D
+major intro was saved as D major, with a high margin). The model call
+stays as shipped until Kevin decides on the matrix (not run).
+
 ## The chart as a score
 
 Since 2026-11-10 the song's own chart is drawn by `@barmark/score`
@@ -1151,6 +1307,62 @@ Kevin's machine, like `db:status`). The packages pin each other exactly
 `@barmark/midi` each require the barmark minor they were tested with,
 since a caret range would not reach a minor), so they are bumped
 together, with exact pins in package.json.
+
+### The 0.26 bump (2026-11-30)
+
+barmark 0.26.0, `@barmark/render` 0.22.1, `@barmark/score` 0.10.1,
+`@barmark/listen` 0.2.3, `@barmark/sync` 0.4.4, `@barmark/musicxml`
+0.9.4, `@barmark/midi` 0.4.1 and `@barmark/engraver` 0.1.2.
+`db:chart-check` read dev's charts the same before and after (no
+errors). What changed for the app:
+
+- **Played bar numbers** (render 0.22; issue #23): the grid can number
+  its rows in play order, which the song page's Bar numbers menu offers
+  (below, "Written or played bar numbers").
+- **Bar-number fixes the app gets for nothing**: a bar after a jump
+  inside its row drew an earlier bar's chord (render 0.22.0); a later row
+  whose first bar no pass plays could be numbered off (0.22.1); and the
+  engraved score's measure numbers are now the grid's written numbers
+  after a replayed section, where they counted on (score 0.10.0).
+- **The parser no longer takes quadratic time** on empty headings,
+  sections after a Coda and lines that play nothing (0.25.1). No chart
+  reads differently. 0.26.0 adds `firstWritten` to each bar line, which
+  render and score read; the app does not read it itself.
+- **The engraver is 0.1.2**, so `static/engraver/` was recopied
+  (`bun run engraver`): the module's banner and digest changed, the
+  `.wasm` did not. Since score 0.9 the element's own fallback copy is
+  this lighter build too (stock Verovio after it), and the package asks
+  for `worker: { format: "es" }`, which vite.config.ts already sets.
+- **The dev server needs a restart after a barmark bump**: it keeps the
+  packages it loaded for server rendering, so the chart was still drawn
+  with the old engraver's address (a 404, then the fallback) until
+  `stem-shovel-dev` was restarted.
+- **listen, sync, musicxml and midi** only raise their barmark
+  requirement.
+
+#### Written or played bar numbers
+
+The chart's toolbar on the song page has a Bar numbers menu
+(`BarNumbersChoice`, `src/lib/state/barNumbers.svelte.ts`): **As
+written** (each written bar counted once, what a printed chart and a
+band use; the default) or **As played** (repeats, endings and jumps
+counted out). Played is for lining the chart up with the player beside
+it, which counts bars from the recording's own bar grid: where the two
+disagree, the chart does not reflect the arrangement. The choice is this
+browser's (`stemshovel.song.bar-numbers`), like the spelling.
+
+- The server always draws written numbers. A chart drawn on the server
+  is drawn in one mode, and changing between the two needs the chart's
+  text, so `ChartHtml` sets `bar-numbers="played"` on the element and
+  hands it the text, the road numerals and the Key menu already take.
+  The editor's preview (`ChartPreview`) carries the attribute too.
+- The engraved Score always prints written numbers, so the menu shows
+  only with a grid (the read view's Grid, or the editor's preview).
+- A row played more than once shows each pass (`1 · 5`, `9 … 37` for four
+  or more); after an open repeat (`x ...`) the numbers are approximate
+  (`~11`). A pickup is bar 0 in played numbers.
+- Not on the set-list show page, the home page's demo, drafts or history:
+  none sits beside a player's bar count.
 
 ### The 0.25 bump (2026-11-26)
 
@@ -1240,7 +1452,7 @@ New with the bump:
 
 - **The engraver.** `renderScoreChartHtml` writes `verovio-url`,
   `verovio-integrity` and `verovio-wasm-integrity` on the `<barmark-score>`
-  opening tag: `@barmark/engraver` 0.1.1, barmark's build of the same
+  opening tag: `@barmark/engraver` (0.1.1 then, 0.1.2 since the 0.26 bump), barmark's build of the same
   Verovio 6.4.1 at about 3 MB where stock is about 7 MB, served from our
   own origin at `/engraver/<version>/` (`static/engraver/`, the copy
   `bun run engraver` makes from the dev dependency and commits, the way
