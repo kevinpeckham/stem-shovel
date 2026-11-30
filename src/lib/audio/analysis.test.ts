@@ -278,6 +278,109 @@ describe("key", () => {
 	});
 });
 
+describe("what is not a note has no say in the key", { timeout: 60_000 }, () => {
+	/** White noise, the same from run to run. */
+	function noise(seconds: number, level: number, rate = SR, seed = 7): Float32Array {
+		let s = seed;
+		const data = new Float32Array(seconds * rate);
+		for (let i = 0; i < data.length; i++)
+			data[i] = (((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1) * level;
+		return data;
+	}
+	/**
+	 * A I–IV–V–vi progression from `root`, two seconds a chord, each chord
+	 * sounding only the first `duty` of its time and decaying, as a strummed
+	 * or plucked part does; `under` is added over the whole length (a hum, a
+	 * noise floor).
+	 */
+	function song(root: number, duty: number, under: (data: Float32Array) => void, seconds = 60) {
+		const data = new Float32Array(seconds * SR);
+		const chords = [
+			[0, 4, 7],
+			[5, 9, 12],
+			[7, 11, 14],
+			[-3, 0, 4],
+		].map((c) => c.map((step) => root + step));
+		for (let c = 0; c * 2 < seconds; c++) {
+			const from = c * 2 * SR;
+			const to = from + Math.floor(2 * SR * duty);
+			for (const m of [...chords[c % 4]!, chords[c % 4]![0]! - 12]) {
+				const f = 440 * 2 ** ((m - 69) / 12);
+				for (const [h, g] of [
+					[1, 0.1],
+					[2, 0.05],
+					[3, 0.03],
+				] as const)
+					for (let i = from; i < to; i++)
+						data[i] +=
+							g * Math.sin((2 * Math.PI * f * h * i) / SR) * Math.exp((-3 * (i - from)) / SR);
+			}
+		}
+		under(data);
+		return fakeAudioBuffer([data], SR);
+	}
+	/** Mains hum at `mains` Hz with its harmonics, `db` under full scale. */
+	const hum = (mains: number, db: number) => (data: Float32Array) => {
+		const level = 10 ** (db / 20);
+		for (const [h, g] of [1, 0.7, 0.5, 0.3, 0.25, 0.15, 0.1, 0.1].entries())
+			for (let i = 0; i < data.length; i++)
+				data[i] += level * g * Math.sin((2 * Math.PI * mains * (h + 1) * i) / SR);
+	};
+	/** The key an upload would set: the best path through ten-second windows. */
+	const uploadKey = (buffer: AudioBuffer) =>
+		detectKeys(
+			extractKeySegments(
+				buffer,
+				Array.from({ length: Math.floor(buffer.duration / 10) }, (_, i) => i * 10),
+			),
+		).map((k) => k.value);
+
+	test.each([32_000, 44_100, 48_000])(
+		"noise leans to no pitch class at %i Hz (it leaned to B: the top of the band owned the most bins)",
+		(rate) => {
+			const { chroma } = extractFeatures(fakeAudioBuffer([noise(30, 0.1, rate)], rate));
+			const [low, high] = [Math.min(...chroma), Math.max(...chroma)];
+			// What is left is the grain of the lowest bins (a semitone there is one bin or two); it was 1.8 to 1.95, rising class by class to B.
+			expect(high / low).toBeLessThan(1.4);
+		},
+	);
+
+	test("noise that falls off with frequency (a room, a kit) does not pile onto the band's lowest notes", () => {
+		// Brown noise: white, summed with a leak.
+		const white = noise(30, 0.02);
+		const brown = new Float32Array(white.length);
+		for (let i = 1; i < brown.length; i++) brown[i] = 0.995 * brown[i - 1]! + white[i]!;
+		const { chroma } = extractFeatures(fakeAudioBuffer([brown], SR));
+		const mean = chroma.reduce((a, b) => a + b, 0) / 12;
+		// A, B♭ and B: the bottom of the band, and where unweighted bins put the most.
+		for (const c of [9, 10, 11]) expect(chroma[c]! / mean).toBeLessThan(1.15);
+	});
+
+	test("mains hum in the rests does not make the key B (60 Hz and its harmonics sit on B and F♯)", () => {
+		// 60 Hz hum 50 dB under full scale, under a part in G that sounds half the time.
+		const g = song(67, 0.5, hum(60, -50));
+		expect(uploadKey(g)).toEqual(["G major"]);
+		expect(analyse(extractFeatures(g)).key.value).toBe("G major");
+		// … and under one in C that sounds a quarter of the time.
+		const c = song(60, 0.25, hum(60, -50));
+		expect(uploadKey(c)).toEqual(["C major"]);
+		expect(analyse(extractFeatures(c)).key.value).toBe("C major");
+	});
+
+	test("a noise floor in the rests does not vote either", () => {
+		const floor = noise(60, 0.001);
+		const e = song(63, 0.25, (data) => {
+			for (let i = 0; i < data.length; i++) data[i] += floor[i]!;
+		});
+		expect(uploadKey(e)).toEqual(["E♭ major"]);
+	});
+
+	test("the same part with nothing under it reads the same (the gate takes nothing from the music)", () => {
+		expect(uploadKey(song(67, 0.5, () => {}))).toEqual(["G major"]);
+		expect(uploadKey(song(60, 0.25, () => {}))).toEqual(["C major"]);
+	});
+});
+
 describe("several keys", { timeout: 30_000 }, () => {
 	/** Two chords one after the other in one buffer: C major for the first half, then E♭ major. */
 	function twoChords(): AudioBuffer {
