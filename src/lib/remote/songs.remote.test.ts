@@ -211,6 +211,16 @@ describe("editor-gated functions", () => {
 			outcome: [],
 		},
 		{
+			name: "fillChanges",
+			fn: songs.fillChanges,
+			input: { id: SONG, changes: [{ kind: "key", start: 0, value: "G" }] },
+			arrange: () =>
+				data.fillSongChanges.mockResolvedValue({ ok: true, filled: true, changes: [] }),
+			dataFn: "fillSongChanges",
+			args: [ACCOUNT, SONG, [{ kind: "key", start: 0, value: "G" }], null],
+			outcome: { filled: true },
+		},
+		{
 			name: "removeStemMidi",
 			fn: songs.removeStemMidi,
 			input: { id: STEM },

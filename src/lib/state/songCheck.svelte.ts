@@ -22,10 +22,12 @@ import {
 import {
 	askAiAboutSong,
 	chartBarsOf,
+	fillChanges,
 	saveChanges,
 	saveChartTiming,
 } from "#lib/remote/songs.remote.js";
 import type { AiAnswer } from "#lib/server/aiDetect.js";
+import { showsSong, type SongTarget } from "#lib/utils/showsSong.js";
 import { notify } from "#lib/state/notifications.svelte.js";
 import type { SongChanges } from "#lib/state/songChanges.svelte.js";
 import { alignedPlacements } from "#lib/utils/alignedPlacements.js";
@@ -201,10 +203,36 @@ export class SongCheck {
 	}
 
 	/** Where a save goes: the song, and the arrangement shown (its own settings on an alternate). */
-	#target() {
+	#target(): SongTarget {
 		const { id, arrangementId = null } = this.#opts.song();
 		return { id, arrangementId };
 	}
+
+	/**
+	 * Whether the page still shows the song (and arrangement) something was
+	 * begun on. The song page's component is kept from one song to the next,
+	 * and an upload, a scan or the AI's check outlives the visit: without
+	 * this, an answer for one song was saved to whichever song was on screen
+	 * when it came (a user's report, 2026-11-30: stems uploaded to one new
+	 * song, the next opened while they went up, and the key landed there).
+	 */
+	#shows(target: SongTarget): boolean {
+		return showsSong(() => this.#opts.song(), target);
+	}
+
+	/** The song the results held are for. */
+	#resultsFor: string | null = null;
+
+	/** From the page's afterNavigate: what was read for one song is dropped when the page shows another. */
+	followSong = () => {
+		const { id } = this.#opts.song();
+		if (this.#resultsFor !== null && this.#resultsFor !== id) {
+			this.scanResult = null;
+			this.aiAnswer = null;
+			this.aiError = null;
+		}
+		this.#resultsFor = id;
+	};
 
 	/** "The stems agree with your 224 bpm (heard as 112, counted in eighths)." */
 	agreementText(ladder: ScanLadder, d: Detection): string {
@@ -324,8 +352,11 @@ export class SongCheck {
 	/** The detector on the player's buffers: set at once on a song without settings, else offered. */
 	async #scan(engine: StemEngine) {
 		// Yield first so the button repaints; the analysis blocks the thread for a moment.
+		const target = this.#target();
 		await new Promise((r) => setTimeout(r, 30));
 		const buffers = await engine.decodedBuffers();
+		// The page moved to another song while the stems decoded: this scan was the other one's.
+		if (!this.#shows(target)) return;
 		const combined = combineFeatures(buffers.map((b) => extractFeatures(b)));
 		if (!combined) return;
 		// On a song with no settings the stems' grid is saved as read; the finer-bar rule (v0.258.0) came out after Study 40 found the detector's ×2 rung the wrong octave as often as the right one.
@@ -344,7 +375,8 @@ export class SongCheck {
 		// On the declared tempo's ladder the tempo agrees: offer only what differs (docs/tempo-grid-plan.md). Read before a first fill saves the rows.
 		const offer = scanOffer(detection, values, this.#opts.song().changes);
 		if (fresh) {
-			await saveChanges({ ...this.#target(), changes: values });
+			await saveChanges({ ...target, changes: values });
+			if (!this.#shows(target)) return;
 			await this.#opts.onsaved();
 			this.#opts.changes.reset();
 			notify("Tempo, key and time signature set from the stems");
@@ -376,7 +408,7 @@ export class SongCheck {
 	 * or time signature yet gets them as its first changes; one that has them
 	 * only hears the detection, so nothing typed is overwritten.
 	 */
-	applyDetection = async (d: Detection, keys: KeyChange[] = []) => {
+	applyDetection = async (d: Detection, keys: KeyChange[] = [], uploadedTo?: SongTarget) => {
 		// The keys through the song where it moves (every ten seconds of the batch), else the one key the whole batch gave.
 		const keyChanges = keys.length
 			? keys
@@ -386,6 +418,8 @@ export class SongCheck {
 		const changes = scanChanges(d, keyChanges);
 		if (changes.length === 0) return;
 		const summary = describe(changes);
+		if (uploadedTo && !this.#shows(uploadedTo))
+			return this.#applyElsewhere(uploadedTo, summary, changes);
 		const song = this.#opts.song();
 		if (song.changes.length > 0) {
 			notify(keptNotice(summary, scanOffer(d, changes, song.changes).ladder), {
@@ -393,17 +427,20 @@ export class SongCheck {
 			});
 			return;
 		}
+		const target = this.#target();
 		try {
-			await saveChanges({ ...this.#target(), changes });
+			await saveChanges({ ...target, changes });
 			await this.#opts.onsaved();
-			this.#opts.changes.reset();
+			// The page may have left while it saved: the rows and the chart's check are the page's, the notice is the song's.
+			const here = this.#shows(target);
+			if (here) this.#opts.changes.reset();
 			notify(
 				`Detected ${withAlternates(summary, d)} — set as the song's tempo, key and time signature. Change them in settings.`,
 				{
 					timeout: 12_000,
 				},
 			);
-			void this.checkWithScore();
+			if (here) void this.checkWithScore();
 		} catch (e) {
 			notify(`Detected ${summary}, but it could not be saved: ${errorMessage(e)}`, {
 				kind: "error",
@@ -412,15 +449,34 @@ export class SongCheck {
 	};
 
 	/**
+	 * An upload's detection for a song the page has left: the server sets it
+	 * as that song's tempo, key and time signature if it still has none (the
+	 * page holds another song's rows now, so it cannot tell), and the notice
+	 * says which song it was about.
+	 */
+	async #applyElsewhere(target: SongTarget, summary: string, changes: SongChange[]) {
+		const where = `Detected ${summary} for the song you uploaded to`;
+		try {
+			const { filled } = await fillChanges({ ...target, changes });
+			if (filled)
+				notify(`${where} — set as its tempo, key and time signature`, { timeout: 12_000 });
+			else notify(`${where}; its own settings are kept`, { kind: "info" });
+		} catch (e) {
+			notify(`${where}, but it could not be saved: ${errorMessage(e)}`, { kind: "error" });
+		}
+	}
+
+	/**
 	 * The song-check: the model's answer, its key and tempo changes then placed by aligning
 	 * the chart to the stems when it can (stem-bench Study 12). The alignment never breaks the
 	 * check: when it cannot run or fails, the model's placement stays. An Effect whose error
 	 * is the AI call's rejection as it came (a 409 while the mix renders), so it can be retried.
 	 */
-	#checkSong(): Effect.Effect<PlacedAnswer, unknown> {
+	#checkSong(target: SongTarget): Effect.Effect<PlacedAnswer, unknown> {
 		return Effect.gen({ self: this }, function* () {
-			const answer = yield* attempt(() => askAiAboutSong({ id: this.#opts.song().id }));
-			if (!this.#opts.hasScore()) return answer;
+			const answer = yield* attempt(() => askAiAboutSong({ id: target.id }));
+			// The chart is aligned to the player's stems: only while the page still shows this song.
+			if (!this.#opts.hasScore() || !this.#shows(target)) return answer;
 			return yield* attempt(() => this.#placed(answer)).pipe(Effect.orElseSucceed(() => answer));
 		});
 	}
@@ -432,17 +488,19 @@ export class SongCheck {
 	}
 
 	/** The song-check once, as a promise for the button handlers (it rejects with the AI call's error). */
-	#checkOnce = () => Effect.runPromise(this.#checkSong());
+	#checkOnce = (target: SongTarget) => Effect.runPromise(this.#checkSong(target));
 
 	/** "Ask AI to check": "Use these" puts the answer into the rows and saves them. */
 	askAi = async () => {
 		this.#aiAuto = false;
 		this.aiBusy = true;
 		this.aiError = null;
+		const target = this.#target();
 		try {
-			this.aiAnswer = await this.#checkOnce();
+			const answer = await this.#checkOnce(target);
+			if (this.#shows(target)) this.aiAnswer = answer;
 		} catch (e) {
-			this.aiError = errorMessage(e);
+			if (this.#shows(target)) this.aiError = errorMessage(e);
 		} finally {
 			this.aiBusy = false;
 		}
@@ -459,8 +517,11 @@ export class SongCheck {
 		this.#aiAuto = true;
 		this.aiBusy = true;
 		this.aiError = null;
+		const target = this.#target();
 		try {
-			const answer = await this.#checkOnce();
+			const answer = await this.#checkOnce(target);
+			// The page moved to another song while the model read: answered, for a song no longer shown.
+			if (!this.#shows(target)) return true;
 			this.aiAnswer = answer;
 			this.#opts.showTab();
 			if (answer.warnings?.length)
@@ -477,6 +538,8 @@ export class SongCheck {
 				});
 			return true;
 		} catch (e) {
+			// On another song by now: nothing to say here, and its stems are not the ones to scan instead.
+			if (!this.#shows(target)) return true;
 			const status = (e as { status?: unknown }).status;
 			notify(
 				status === 409
@@ -505,16 +568,19 @@ export class SongCheck {
 		this.#aiAuto = true;
 		this.aiBusy = true;
 		this.aiError = null;
+		const target = this.#target();
 		try {
-			await this.#checkOnceMixed();
+			await this.#checkOnceMixed(target);
 		} catch (e) {
 			const status = (e as { status?: unknown }).status;
+			this.#aiAuto = false;
+			// The page shows another song by now: its notices are not this one's.
+			if (!this.#shows(target)) return;
 			if (status === 409) {
 				notify("The mix is still rendering; use Ask AI to check once it is ready", {
 					kind: "info",
 				});
 			} else this.aiError = errorMessage(e);
-			this.#aiAuto = false;
 		} finally {
 			this.aiBusy = false;
 		}
@@ -526,16 +592,20 @@ export class SongCheck {
 	 * in all; any other error, or the last 409, rejects as it came. Its answer
 	 * then used at once.
 	 */
-	async #checkOnceMixed() {
-		this.aiAnswer = await Effect.runPromise(
-			this.#checkSong().pipe(
+	async #checkOnceMixed(target: SongTarget) {
+		const answer = await Effect.runPromise(
+			this.#checkSong(target).pipe(
 				Effect.retry({
 					schedule: Schedule.spaced(MIX_WAIT_MS),
 					times: MIX_WAIT_TRIES - 1,
-					while: mixPending,
+					// Not for a song the page has left.
+					while: (e) => mixPending(e) && this.#shows(target),
 				}),
 			),
 		);
+		// The wait for the mix can run minutes: the answer is the song's it was asked about, and only shown there.
+		if (!this.#shows(target)) return;
+		this.aiAnswer = answer;
 		this.#opts.showTab();
 		this.aiBusy = false;
 		await this.useAiAnswer();

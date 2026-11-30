@@ -32,6 +32,7 @@ const {
 	updateArrangement,
 	updateArrangementSpan,
 	updateSongChanges,
+	fillSongChanges,
 } = await import("./data");
 
 /**
@@ -642,6 +643,32 @@ describe("settings of its own", () => {
 		expect((await updateSongChanges("a1", "s1", next)).ok).toBe(true);
 		expect(songRow().changes).toEqual(next);
 		expect(arr1Row().changes).toBeNull();
+	});
+
+	test("fillSongChanges writes only where the song has no changes yet (an upload's detection that arrives after the page moved on)", async () => {
+		const heard = [{ kind: "key" as const, start: 0, value: "G" }];
+		withSettings();
+		// The song has a tempo and a time signature: nothing is written, and its own come back.
+		expect(await fillSongChanges("a1", "s1", heard)).toEqual({
+			ok: true,
+			filled: false,
+			changes: songSettings.changes,
+		});
+		expect(songRow().changes).toEqual(songSettings.changes);
+		withAlternates({
+			song: [{ ...s1, changes: [], startAt: null, endAt: null }, s2],
+			songArrangement: [arr("arr1", 0, { changes: null, startAt: null, endAt: null })],
+		});
+		expect(await fillSongChanges("a1", "s1", heard)).toEqual({
+			ok: true,
+			filled: true,
+			changes: heard,
+		});
+		expect(songRow().changes).toEqual(heard);
+		expect(await fillSongChanges("a1", "nope", heard)).toEqual({
+			ok: false,
+			error: "Song not found.",
+		});
 	});
 
 	test("Use as start of bar 1 on an alternate copies the song's changes, sets its tempo and start; the song row is untouched", async () => {

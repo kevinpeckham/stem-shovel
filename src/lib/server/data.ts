@@ -2052,6 +2052,26 @@ export async function updateSongChanges(
 }
 
 /**
+ * `updateSongChanges`, but only on a song (or an alternate) that has no
+ * tempo, key or time signature yet: what an upload's detection uses when it
+ * arrives after the page has moved to another song, and so no longer holds
+ * the rows of the song the stems went to. `filled` false, with the changes
+ * it keeps, when it had some.
+ */
+export async function fillSongChanges(
+	accountId: string,
+	songId: string,
+	input: SongChange[],
+	arrangementId: string | null = null,
+): Promise<{ ok: true; filled: boolean; changes: SongChange[] } | { ok: false; error: string }> {
+	const current = await songSettingsOf(accountId, songId, arrangementId);
+	if (!current) return { ok: false, error: "Song not found." };
+	if (current.changes.length > 0) return { ok: true, filled: false, changes: current.changes };
+	const result = await updateSongChanges(accountId, songId, input, {}, arrangementId);
+	return result.ok ? { ...result, filled: true } : result;
+}
+
+/**
  * The chartless placement made the grid ("Use as start of bar 1"): the start
  * of bar 1 becomes `startAt` and the first tempo `bpm` (a tempo at the start
  * when there is none), in one write, on the song or on one of its alternates

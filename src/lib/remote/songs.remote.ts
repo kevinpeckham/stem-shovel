@@ -56,6 +56,7 @@ import {
 	songSlugs,
 	updateSong as update,
 	updateSongChanges,
+	fillSongChanges,
 	updateSongSections,
 	createShareLink,
 	addSongCredit as addCredit,
@@ -296,6 +297,22 @@ export const saveChanges = command(
 		const result = await updateSongChanges(accountId, id, changes, {}, arrangementId);
 		if (!result.ok) error(400, result.error);
 		return result.changes;
+	},
+);
+
+/**
+ * `saveChanges` for a song that has no tempo, key or time signature yet,
+ * and a no-op (`filled` false) for one that has: an upload's detection for
+ * a song the page has since left (state/songCheck.svelte.ts).
+ */
+export const fillChanges = command(
+	SongChangesSaveSchema,
+	async ({ id, changes, arrangementId }) => {
+		const { locals } = getRequestEvent();
+		const { accountId } = await memberOf(locals, accountOfSong, id);
+		const result = await fillSongChanges(accountId, id, changes, arrangementId);
+		if (!result.ok) error(400, result.error);
+		return { filled: result.filled };
 	},
 );
 

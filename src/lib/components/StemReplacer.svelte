@@ -25,6 +25,7 @@
 	import { stemContentType } from "#lib/utils/stemContentType.js";
 	import { errorMessage } from "#lib/utils/errorMessage.js";
 	import { postJson, type Reservation, uploadStemFile } from "#lib/upload.js";
+	import { showsSong, type SongTarget } from "#lib/utils/showsSong.js";
 
 	/**
 	 * "Replace Stems": pick the new set of files for a song. Each file is
@@ -44,7 +45,7 @@
 		notice?: string | null;
 		onuploaded?: () => void;
 		/** What the batch sounds like: tempo, meter and key, and the keys through the song where it moves (docs/audio-engine.md, "Several keys"). */
-		onanalysis?: (detection: Detection, keys: KeyChange[]) => void;
+		onanalysis?: (detection: Detection, keys: KeyChange[], uploadedTo: SongTarget) => void;
 		/** Rendered as an item inside a menu instead of a button. */
 		menu?: boolean;
 	}
@@ -108,6 +109,13 @@
 		].filter(Boolean);
 		if (!confirm(`Replace the stems of this song?\n\n${lines.join("\n")}`)) return;
 
+		// The batch is this song's from here on: the props follow the page, which can show another song before it is through (StemUploader.svelte).
+		const song: SongTarget = { id: songId, arrangementId };
+		const analysis = onanalysis;
+		/** The page's follow-up (the version offer), on this song's page only. */
+		const tellPage = () => {
+			if (showsSong(() => ({ id: songId, arrangementId }), song)) onuploaded?.();
+		};
 		notice = null;
 		busy = true;
 		jobs = plan.map(({ file }) => ({ file, percent: 0, status: "queued" }));
@@ -128,8 +136,8 @@
 									sizeBytes: job.file.size,
 								})
 							: postJson<Reservation>("/api/stems", {
-									songId,
-									arrangementId,
+									songId: song.id,
+									arrangementId: song.arrangementId,
 									filename: job.file.name,
 									sizeBytes: job.file.size,
 								}),
@@ -138,7 +146,7 @@
 						onProgress: (p) => (job.percent = p),
 						onDecoding: () => (job.status = "decoding"),
 						onDecoded: (buffer) => {
-							if (onanalysis) {
+							if (analysis) {
 								features.push(extractFeatures(buffer));
 								keySegments.push(extractKeySegments(buffer, keyWindows(buffer.duration)));
 							}
@@ -164,11 +172,11 @@
 		}
 		busy = false;
 		const combined = combineFeatures(features);
-		if (combined && onanalysis)
-			onanalysis(analyse(combined), detectKeys(combineKeySegments(keySegments)));
+		if (combined && analysis)
+			analysis(analyse(combined), detectKeys(combineKeySegments(keySegments)), song);
 		if (failed === 0) jobs = [];
 		await refreshAll();
-		if (failed < plan.length) onuploaded?.();
+		if (failed < plan.length) tellPage();
 	}
 </script>
 
