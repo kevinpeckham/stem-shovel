@@ -6,6 +6,10 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import Transport from "./Transport.svelte";
 
+// The editor's rows save through a remote function; nothing here saves.
+vi.mock("#lib/remote/songs.remote.js", () => ({ saveChanges: vi.fn(async () => {}) }));
+vi.mock("#lib/state/notifications.svelte.js", () => ({ notify: vi.fn() }));
+
 const grid = barGrid(
 	[
 		{ kind: "tempo", start: 0, value: "120" },
@@ -66,5 +70,33 @@ describe("Transport", () => {
 		expect(seek).toHaveBeenCalledWith(0);
 		await user.click(screen.getByRole("button", { name: "Play" }));
 		expect(toggle).toHaveBeenCalled();
+	});
+	test("a listener reads the key, the tempo and the time signature as text", () => {
+		const changes = [
+			{ kind: "tempo" as const, start: 0, value: "120" },
+			{ kind: "meter" as const, start: 0, value: "4/4" },
+			{ kind: "key" as const, start: 0, value: "E" },
+		];
+		render(Transport, { props: { engine: fakeEngine({ position: 0 }), changes } });
+		expect(screen.getByText("120 bpm")).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /^Tempo:/ })).toBeNull();
+	});
+	test("for who may edit the song, each of the three is a button onto its changes; one the song lacks offers to set it", async () => {
+		const { SongChanges } = await import("#lib/state/songChanges.svelte.js");
+		const changes = [
+			{ kind: "tempo" as const, start: 0, value: "120" },
+			{ kind: "meter" as const, start: 0, value: "4/4" },
+		];
+		const editor = new SongChanges({
+			song: () => ({ id: "song1", changes }),
+			posCtx: () => ({ fps: 25, grid: null }),
+			onsaved: async () => {},
+		});
+		render(Transport, { props: { engine: fakeEngine({ position: 0 }), changes, editor } });
+		expect(screen.getByRole("button", { name: /^Tempo: 120 bpm\./ })).toHaveTextContent("120 bpm");
+		expect(screen.getByRole("button", { name: /^Time signature: 4\/4\./ })).toHaveTextContent(
+			"4/4",
+		);
+		expect(screen.getByRole("button", { name: /^Key: not set\./ })).toHaveTextContent("Set key");
 	});
 });

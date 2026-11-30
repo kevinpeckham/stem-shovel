@@ -972,6 +972,7 @@
 				midiViews={midi.views}
 				sections={data.song.sections}
 				changes={data.song.changes}
+				changeEditor={data.canEdit ? changes : null}
 				startAt={data.song.startAt}
 				endAt={data.song.endAt}
 				timing={data.song.chartTiming}

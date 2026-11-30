@@ -63,6 +63,11 @@ export class SongChanges {
 		return readoutMode(!!this.#opts.posCtx().grid);
 	}
 
+	/** An empty position field's hint in that format (a component that only renders the rows reads it here, and so imports this class as a type alone, without the remote functions it saves through). */
+	get positionPlaceholder(): string {
+		return POSITION_PLACEHOLDER[this.mode];
+	}
+
 	// Editors show full precision (milliseconds, beat fractions) so a row that
 	// is saved unedited keeps its exact seconds; see rowSeconds.
 	editPos = (seconds: number): string =>
@@ -92,15 +97,22 @@ export class SongChanges {
 		}));
 	};
 
-	/** "Add change": a tempo row, at the start when it is the first. */
-	add = () => {
+	/**
+	 * "Add change": a row of `kind` (a tempo row from the settings' button).
+	 * The first of its kind starts the song, wherever the playhead is: a
+	 * song's tempo is the tempo at 0:00. A later one is at `at` seconds
+	 * when a place is given (the player's overlays add at the playhead),
+	 * else empty.
+	 */
+	add = (kind: SongChangeKind = "tempo", at?: number) => {
+		const first = !this.rows.some((r) => r.kind === kind);
 		this.rows = [
 			...this.rows,
 			{
-				time: this.rows.length ? "" : this.editPos(0),
+				time: first ? this.editPos(0) : at !== undefined ? this.editPos(at) : "",
 				shown: "",
 				seconds: null,
-				kind: "tempo",
+				kind,
 				value: "",
 				unit: "bottom",
 			},
@@ -145,15 +157,15 @@ export class SongChanges {
 			: { kind: row.kind, start, value };
 	};
 
-	/** Check every row and save them as the song's changes; the first bad row's message otherwise. */
-	save = async () => {
+	/** Check every row and save them as the song's changes; the first bad row's message otherwise. True when they were saved. */
+	save = async (): Promise<boolean> => {
 		this.error = null;
 		const parsed: SongChange[] = [];
 		for (const row of this.rows) {
 			const change = this.#parseRow(row);
 			if (typeof change === "string") {
 				this.error = change;
-				return;
+				return false;
 			}
 			parsed.push(change);
 		}
@@ -165,8 +177,10 @@ export class SongChanges {
 			await this.#opts.onsaved();
 			this.reset();
 			notify("Tempo, key and time signature saved");
+			return true;
 		} catch (e) {
 			this.error = errorMessage(e);
+			return false;
 		} finally {
 			this.saving = false;
 		}

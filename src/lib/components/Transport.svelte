@@ -9,6 +9,8 @@
 	import { COUNT_IN_CHOICES, type StemClick } from "#lib/audio/stemClick.svelte.js";
 	import Knob from "#lib/components/Knob.svelte";
 	import ComboBox from "#lib/components/ComboBox.svelte";
+	import TransportChangeMenu from "#lib/components/TransportChangeMenu.svelte";
+	import type { SongChanges } from "#lib/state/songChanges.svelte.js";
 
 	interface Props {
 		engine: StemEngine;
@@ -23,6 +25,8 @@
 		keyboard?: boolean;
 		/** The click in time with the stems (stemClick.svelte.ts); its button shows only with a grid (a tempo and a time signature). */
 		click?: StemClick | null;
+		/** The song's tempo, key and time signature rows, for who may edit them: the three readouts then open their changes to edit. Null (a listener, a demo) leaves them as text. */
+		editor?: SongChanges | null;
 	}
 
 	let {
@@ -33,7 +37,9 @@
 		changes = [],
 		keyboard = true,
 		click = null,
+		editor = null,
 	}: Props = $props();
+	const playhead = () => engine.position;
 	const clickLevelText = (v: number) => `${Math.round(v * 100)}%`;
 	const COUNT_IN_OPTIONS = COUNT_IN_CHOICES.map((n) => ({
 		value: String(n),
@@ -153,9 +159,18 @@
 
 		<!-- metadata -->
 		<div class="opacity-85 text-12px grid grid-cols-[auto_1fr] gap-x-2 gap-y-1">
-			<div class="col-span-2">{key}</div>
-			<div>{tempo}</div>
-			<div>{meter}</div>
+			{#if editor}
+				<!-- Each readout opens its kind's changes to edit (TransportChangeMenu), for who may edit the song. -->
+				<div class="col-span-2">
+					<TransportChangeMenu kind="key" label={key} changes={editor} at={playhead} />
+				</div>
+				<div><TransportChangeMenu kind="tempo" label={tempo} changes={editor} at={playhead} /></div>
+				<div><TransportChangeMenu kind="meter" label={meter} changes={editor} at={playhead} /></div>
+			{:else}
+				<div class="col-span-2">{key}</div>
+				<div>{tempo}</div>
+				<div>{meter}</div>
+			{/if}
 		</div>
 	</div>
 

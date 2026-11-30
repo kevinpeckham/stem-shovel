@@ -8,6 +8,18 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **Tempo, key and time signature from the stem player's transport**
+  (Kevin, 2026-11-30). For who may edit a song, the transport's tempo,
+  key and time signature are buttons: each opens that kind's changes as
+  the rows the settings have, to edit, remove and add to (a new change
+  starts at the playhead), and saves from there. A song that has none
+  reads "Set tempo" (or key, or time signature). The rows are one
+  component now, `SongChangeRows`, in the settings and in the overlays
+  (docs/stem-engine.md, "Tempo, key and time signature from the
+  transport").
+
 ## [0.276.0] - 2026-11-30
 
 ### Added

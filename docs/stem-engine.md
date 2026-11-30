@@ -354,3 +354,28 @@ no connection at all, and it is not built.
   a size where OPFS gains nothing; the Idea Recorder's takes join only
   as part of this same cache if wanted. The looper and the Idea Recorder
   are unchanged.
+
+## Tempo, key and time signature from the transport (2026-11-30)
+
+Kevin: update the bpm from the stem player's transport, then the same for
+the time signature and the key. For who may edit the song, each of the
+transport's three readouts (the key, the tempo and the time signature in
+force at the playhead) is a button (`TransportChangeMenu`, a
+`ContextMenu` with one custom item) that opens that kind's changes as
+rows to edit, remove and add to, the same rows the settings' Tempo & key
+tab has: `SongChangeRows`, lifted out of that tab, shows every change
+there and one `kind` here, without the choice of kind. A readout the
+song has no value for reads "Set key" (or tempo, or time signature). A
+listener, a share link and the demos keep the readouts as text
+(`Transport`'s `editor` is null; the song page passes its `SongChanges`
+through `StemPlayer`'s `changeEditor` only when `data.canEdit`).
+
+The rows are the page's one `SongChanges`, so Save writes the song's
+changes whole, the other kinds as they stand, and on an alternate
+arrangement they are that arrangement's own. Opening an overlay starts
+from the song's rows (`reset`); `save` answers whether it saved, so the
+overlay closes on a save and stays open with the reason otherwise. Add
+puts a change at the playhead (`add(kind, at)`), except the first of a
+kind, which starts the song wherever the playhead is: a song's tempo is
+the tempo at 0:00. Not done: opening the same overlay from the
+timeline's tempo, key and time signature lanes.

@@ -17,13 +17,13 @@
 	import { chordChart, type ChordSegment } from "#lib/audio/chords.js";
 	import type { StemEngine } from "#lib/audio/engine.svelte.js";
 	import { barGrid, barSecondsAt, type BarGrid } from "#lib/audio/measures.js";
-	import { SONG_CHANGE_KINDS, SONG_CHANGE_LABELS } from "#lib/constants/songChanges.js";
+	import SongChangeRows from "#lib/components/SongChangeRows.svelte";
 	import { MAIN_ONLY } from "#lib/constants/arrangements.js";
 	import ArrangementSettingsLine from "#lib/components/ArrangementSettingsLine.svelte";
 	import ArrangementSpanForm from "#lib/components/ArrangementSpanForm.svelte";
 	import type { SongCheck } from "#lib/state/songCheck.svelte.js";
 	import type { SongChordDraft } from "#lib/state/songChordDraft.svelte.js";
-	import { POSITION_PLACEHOLDER, type SongChanges } from "#lib/state/songChanges.svelte.js";
+	import type { SongChanges } from "#lib/state/songChanges.svelte.js";
 	import { chordsByBarSummary } from "#lib/utils/chordsByBarSummary.js";
 	import type { PlacedAnswer } from "#lib/utils/placeAnswerByAlignment.js";
 	import type { SongChange } from "#lib/val/SongChangeSchema.js";
@@ -277,7 +277,7 @@
 					{check.aiBusy ? "Listening…" : "Ask AI to check"}
 				</button>
 			{/if}
-			<button class="button button-xs" type="button" onclick={changes.add}>
+			<button class="button button-xs" type="button" onclick={() => changes.add()}>
 				<span class="i-ph-plus" aria-hidden="true"></span>
 				Add change
 			</button>
@@ -407,60 +407,7 @@
 
 <!-- The rows: time, kind, value and Remove. -->
 {#snippet rowsEditor()}
-	<div class="mt-3 grid gap-2">
-		{#each changes.rows as row, i (i)}
-			{@const units = changes.unitLabels(row)}
-			<!-- Two lines on a phone (time + kind, value + unit + remove), one from sm up. -->
-			<div
-				class="mb-2 grid grid-cols-[6rem_1fr_auto] items-center gap-2 sm:mb-0 sm:grid-cols-[6rem_9rem_1fr_auto]"
-			>
-				<input
-					class="field font-mono text-sm"
-					placeholder={POSITION_PLACEHOLDER[changes.mode]}
-					bind:value={row.time}
-					aria-label="Change time"
-				/>
-				<select
-					class="field col-span-2 text-sm sm:col-span-1"
-					bind:value={row.kind}
-					aria-label="What changes"
-				>
-					{#each SONG_CHANGE_KINDS as kind (kind)}
-						<option value={kind}>{SONG_CHANGE_LABELS[kind]}</option>
-					{/each}
-				</select>
-				<div class="col-span-2 flex gap-2 sm:col-span-1">
-					<input
-						class="field min-w-0 flex-1 font-mono text-sm"
-						placeholder={row.kind === "tempo" ? "120" : row.kind === "key" ? "F#m" : "4/4"}
-						list={row.kind === "meter" ? "time-signatures" : undefined}
-						autocomplete="off"
-						bind:value={row.value}
-						aria-label="Value"
-					/>
-					{#if units}<select
-							class="field w-auto flex-none text-sm"
-							bind:value={row.unit}
-							aria-label="Tempo unit"
-						>
-							<option value="bottom">{units.bottom}</option>
-							<option value="dotted">{units.dotted}</option>
-						</select>{/if}
-				</div>
-				<button
-					class="link-dim text-xs justify-self-start"
-					type="button"
-					onclick={() => changes.remove(i)}>Remove</button
-				>
-			</div>
-		{/each}
-	</div>
-	{#if changes.unitHint}<p class="mt-1 text-sm text-dim">{changes.unitHint}</p>{/if}
-	<datalist id="time-signatures">
-		{#each ["4/4", "3/4", "6/8", "2/4", "5/4", "7/8", "12/8"] as ts (ts)}
-			<option value={ts}></option>
-		{/each}
-	</datalist>
+	<div class="mt-3"><SongChangeRows {changes} /></div>
 {/snippet}
 
 <!-- Detect chords, and Cancel while it or a draft runs. -->

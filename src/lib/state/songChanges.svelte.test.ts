@@ -53,6 +53,35 @@ describe("SongChanges", () => {
 		expect(sc.rows.map((r) => r.time)).toEqual([""]);
 	});
 
+	test("a change added from the player: of the kind asked for, at the playhead; the first of its kind always starts the song", () => {
+		const { sc } = make([{ kind: "tempo", start: 0, value: "120" }]);
+		sc.reset();
+		sc.add("tempo", 12.5);
+		expect(sc.editPos(12.5)).toBe("00:12:12.40");
+		expect(sc.rows.at(-1)).toMatchObject({ kind: "tempo", time: "00:12:12.40", value: "" });
+		sc.add("key");
+		expect(sc.rows.at(-1)).toMatchObject({ kind: "key", time: "00:00:00.00", value: "" });
+		sc.add("key");
+		expect(sc.rows.at(-1)).toMatchObject({ kind: "key", time: "", value: "" });
+		// A song's first time signature is the song's, wherever the playhead happens to be.
+		sc.add("meter", 42);
+		expect(sc.rows.at(-1)).toMatchObject({ kind: "meter", time: "00:00:00.00" });
+		// The playhead at the very start is a place too.
+		sc.add("meter", 0);
+		expect(sc.rows.at(-1)).toMatchObject({ kind: "meter", time: "00:00:00.00" });
+	});
+
+	test("save answers whether it saved, so an overlay knows to close", async () => {
+		const { sc } = make([{ kind: "tempo", start: 0, value: "120" }]);
+		sc.reset();
+		await expect(sc.save()).resolves.toBe(true);
+		sc.rows[0]!.value = "fast";
+		await expect(sc.save()).resolves.toBe(false);
+		saveChanges.mockRejectedValueOnce(new Error("offline"));
+		sc.rows[0]!.value = "100";
+		await expect(sc.save()).resolves.toBe(false);
+	});
+
 	test("a row that is not a position or not a value is named and nothing is saved", async () => {
 		const { sc } = make([]);
 		sc.rows = [{ time: "soon", shown: "", seconds: null, kind: "tempo", value: "120" }];

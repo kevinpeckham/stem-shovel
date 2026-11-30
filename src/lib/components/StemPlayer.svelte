@@ -27,6 +27,7 @@
 	import { formatPosition } from "#lib/audio/measures.js";
 	import { songGrid } from "#lib/utils/barGridOfTiming.js";
 	import type { TimingMap } from "@barmark/sync";
+	import type { SongChanges } from "#lib/state/songChanges.svelte.js";
 	import { readoutMode } from "#lib/audio/readout.svelte.js";
 	import { onMount, tick } from "svelte";
 	import { dev } from "$app/env";
@@ -57,6 +58,8 @@
 		/** Song structure; the timeline row shows when there is a section or a change worth a lane (timelineKinds). */
 		sections?: SongSection[];
 		changes?: SongChange[];
+		/** The song's tempo, key and time signature rows, for who may edit them: the transport's three readouts then open their changes to edit (TransportChangeMenu). */
+		changeEditor?: SongChanges | null;
 		/** Bar 1 and the song's end, seconds (null = 0 / the last stem). */
 		startAt?: number | null;
 		endAt?: number | null;
@@ -94,6 +97,7 @@
 		headerExtras,
 		sections = [],
 		changes = [],
+		changeEditor = null,
 		startAt = null,
 		endAt = null,
 		timing = null,
@@ -374,7 +378,7 @@
 			</p>
 		{/if}
 		<div class="rounded-md border border-current/40 bg-blue/5 px-4 py-3 mb-5">
-			<Transport {engine} {changes} {grid} {endAt} {fps} {keyboard} {click} />
+			<Transport {engine} {changes} {grid} {endAt} {fps} {keyboard} {click} editor={changeEditor} />
 			{#if onaddsection}
 				<div class="mt-2 flex justify-end">
 					<button
