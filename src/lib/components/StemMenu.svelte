@@ -43,21 +43,27 @@
 	<!-- The menu as a ContextMenu (a native popover on the top layer, anchored to the button), so the next
 	     row never covers it (Kevin); the body is one snippet item, as the Studio's track effects are. -->
 	{#snippet stemMenuBody()}
-		<div class="w-64 max-w-[calc(100vw-1.5rem)] px-1 text-sm">
-			{@render downloads(row)}
-			{#if canEdit}
-				{@render midiItems(row)}
-				<button
-					class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
-					type="button"
-					onclick={() => actions.rename(stem.id, stem.label)}
-				>
-					<span class="i-ph-pencil-simple mr-2" aria-hidden="true"></span>Rename
-				</button>
-				{@render tintGroup()}
-				{@render fileItems()}
-			{/if}
-			{#if job?.error}<p class="px-3 py-1 text-xs text-red-400">{job.error}</p>{/if}
+		<!-- Three sections, a rule between them (Kevin, 2026-11-30): what the stem is, what can be done with it, its tint. -->
+		<div
+			class="w-64 max-w-[calc(100vw-1.5rem)] px-1 text-sm [&>section+section]:(mt-2 border-t border-current/15 pt-2)"
+		>
+			<section aria-label="{stem.label}: file">{@render about(row)}</section>
+			<section aria-label="{stem.label}: actions">
+				{@render downloads(row)}
+				{#if canEdit}
+					{@render midiItems(row)}
+					<button
+						class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
+						type="button"
+						onclick={() => actions.rename(stem.id, stem.label)}
+					>
+						<span class="i-ph-pencil-simple mr-2" aria-hidden="true"></span>Rename
+					</button>
+					{@render fileItems()}
+				{/if}
+				{#if job?.error}<p class="px-3 py-1 text-xs text-red-400">{job.error}</p>{/if}
+			</section>
+			{#if canEdit}<section>{@render tintGroup()}</section>{/if}
 		</div>
 	{/snippet}
 	<ContextMenu
@@ -72,13 +78,16 @@
 	/>
 {/if}
 
-{#snippet downloads(row: StemMenuRow)}
+{#snippet about(row: StemMenuRow)}
 	<!-- The whole file name, on as many lines as it needs: a long one cut short said too little. -->
 	<div class="break-words px-3 py-1.5 text-xs text-dim">
 		{row.filename} · {formatBytes(row.sizeBytes)}{row.sampleRate
 			? ` · ${formatKhz(row.sampleRate)} kHz`
 			: ""}
 	</div>
+{/snippet}
+
+{#snippet downloads(row: StemMenuRow)}
 	<button
 		class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 		type="button"
@@ -138,7 +147,8 @@
 {#snippet tintGroup()}
 	<!-- The row's tint (constants/stemTints.ts): the palette as swatches, none first; shared with the song. -->
 	<div class="px-3 py-1.5" role="group" aria-label="{stem.label}: tint">
-		<div class="mb-1 text-xs text-dim">Tint</div>
+		<!-- Named for a screen reader; the swatches say it to the eye. -->
+		<div class="sr-only">Tint</div>
 		<!-- One row, never wrapped: no tint and the eight presets, spread across the menu (Kevin, 2026-11-30). -->
 		<div class="flex justify-between gap-1">
 			<button

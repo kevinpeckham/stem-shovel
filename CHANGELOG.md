@@ -26,6 +26,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
   (FINDINGS.md); the drum tutorial's bar, written to stick, does too now.
 - **The stem menu's tints sit on one row**: no tint and the eight
   presets, spread across the menu. A custom color is in the backlog.
+- **The stem menu in three sections**, a rule between them: the file,
+  the actions, the tints. The "Tint" label is for screen readers only.
 
 ### Fixed
 
