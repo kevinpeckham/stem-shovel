@@ -22,6 +22,8 @@ ignoreRegExpList:
   - "/https?:\\/\\/\\S+/g" # urls
 words:
   - unpitched
+  - DBFS
+  - DBTP
   - muscriptor
   - CRNN
   - Kyutai

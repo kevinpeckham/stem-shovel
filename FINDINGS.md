@@ -7,6 +7,20 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## One SARIF result without a location fails the whole code-scanning upload (2026-11-30)
+
+GitHub's code scanning answers "locationFromSarifResult: expected at
+least one location" and marks the upload failed when any result in the
+file has no `locations`, and `upload-sarif` then fails the job. Fallow
+3.43.1 writes its clone groups (`fallow/code-duplication`) with a rule
+and a message and nothing else, so the Fallow workflow failed on any
+pull request whose changed files held a clone group, whatever the pull
+request changed (PR #24, whose own checks passed). The verdict step was
+advisory; the upload was not. `scripts/fold-sarif.ts` now folds the
+runs and leaves located-less results out, saying how many in the job's
+log (`foldSarifRuns`). The duplicates still show in `bunx fallow` and in
+a local `fallow audit`.
+
 ## A missing column reads as its own name, not as an error (2026-11-30)
 
 SQLite takes a double-quoted name that matches no column as a string

@@ -42,6 +42,11 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ### Technical
 
+- **The Fallow check no longer fails on its own report**: code scanning
+  refused the upload whenever the audit listed a clone group, which has
+  no file location, and that failed the job on pull requests that
+  changed nothing of the kind (#24). `scripts/fold-sarif.ts` folds the
+  runs and leaves such results out (FINDINGS.md).
 - **v0.275.0 reached production before its migration**: the home,
   project and song pages answered 500 for about ten minutes on
   2026-11-30 until migration 0126 was applied (FINDINGS.md, "A missing
