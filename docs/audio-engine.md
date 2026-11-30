@@ -1152,6 +1152,62 @@ Kevin's machine, like `db:status`). The packages pin each other exactly
 since a caret range would not reach a minor), so they are bumped
 together, with exact pins in package.json.
 
+### The 0.26 bump (2026-11-30)
+
+barmark 0.26.0, `@barmark/render` 0.22.1, `@barmark/score` 0.10.1,
+`@barmark/listen` 0.2.3, `@barmark/sync` 0.4.4, `@barmark/musicxml`
+0.9.4, `@barmark/midi` 0.4.1 and `@barmark/engraver` 0.1.2.
+`db:chart-check` read dev's charts the same before and after (no
+errors). What changed for the app:
+
+- **Played bar numbers** (render 0.22; issue #23): the grid can number
+  its rows in play order, which the song page's Bar numbers menu offers
+  (below, "Written or played bar numbers").
+- **Bar-number fixes the app gets for nothing**: a bar after a jump
+  inside its row drew an earlier bar's chord (render 0.22.0); a later row
+  whose first bar no pass plays could be numbered off (0.22.1); and the
+  engraved score's measure numbers are now the grid's written numbers
+  after a replayed section, where they counted on (score 0.10.0).
+- **The parser no longer takes quadratic time** on empty headings,
+  sections after a Coda and lines that play nothing (0.25.1). No chart
+  reads differently. 0.26.0 adds `firstWritten` to each bar line, which
+  render and score read; the app does not read it itself.
+- **The engraver is 0.1.2**, so `static/engraver/` was recopied
+  (`bun run engraver`): the module's banner and digest changed, the
+  `.wasm` did not. Since score 0.9 the element's own fallback copy is
+  this lighter build too (stock Verovio after it), and the package asks
+  for `worker: { format: "es" }`, which vite.config.ts already sets.
+- **The dev server needs a restart after a barmark bump**: it keeps the
+  packages it loaded for server rendering, so the chart was still drawn
+  with the old engraver's address (a 404, then the fallback) until
+  `stem-shovel-dev` was restarted.
+- **listen, sync, musicxml and midi** only raise their barmark
+  requirement.
+
+#### Written or played bar numbers
+
+The chart's toolbar on the song page has a Bar numbers menu
+(`BarNumbersChoice`, `src/lib/state/barNumbers.svelte.ts`): **As
+written** (each written bar counted once, what a printed chart and a
+band use; the default) or **As played** (repeats, endings and jumps
+counted out). Played is for lining the chart up with the player beside
+it, which counts bars from the recording's own bar grid: where the two
+disagree, the chart does not reflect the arrangement. The choice is this
+browser's (`stemshovel.song.bar-numbers`), like the spelling.
+
+- The server always draws written numbers. A chart drawn on the server
+  is drawn in one mode, and changing between the two needs the chart's
+  text, so `ChartHtml` sets `bar-numbers="played"` on the element and
+  hands it the text, the road numerals and the Key menu already take.
+  The editor's preview (`ChartPreview`) carries the attribute too.
+- The engraved Score always prints written numbers, so the menu shows
+  only with a grid (the read view's Grid, or the editor's preview).
+- A row played more than once shows each pass (`1 · 5`, `9 … 37` for four
+  or more); after an open repeat (`x ...`) the numbers are approximate
+  (`~11`). A pickup is bar 0 in played numbers.
+- Not on the set-list show page, the home page's demo, drafts or history:
+  none sits beside a player's bar count.
+
 ### The 0.25 bump (2026-11-26)
 
 barmark 0.25.0, `@barmark/render` 0.21.1, `@barmark/score` 0.8.0,
@@ -1240,7 +1296,7 @@ New with the bump:
 
 - **The engraver.** `renderScoreChartHtml` writes `verovio-url`,
   `verovio-integrity` and `verovio-wasm-integrity` on the `<barmark-score>`
-  opening tag: `@barmark/engraver` 0.1.1, barmark's build of the same
+  opening tag: `@barmark/engraver` (0.1.1 then, 0.1.2 since the 0.26 bump), barmark's build of the same
   Verovio 6.4.1 at about 3 MB where stock is about 7 MB, served from our
   own origin at `/engraver/<version>/` (`static/engraver/`, the copy
   `bun run engraver` makes from the dev dependency and commits, the way

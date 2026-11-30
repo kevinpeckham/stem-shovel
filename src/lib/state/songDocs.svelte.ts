@@ -3,6 +3,7 @@ import type ContextMenu from "#lib/components/ContextMenu.svelte";
 import type SongDocPanel from "#lib/components/SongDocPanel.svelte";
 import { MAIN_ONLY } from "#lib/constants/arrangements.js";
 import { saveDoc, setChartColumns } from "#lib/remote/songs.remote.js";
+import { BarNumbersChoice } from "#lib/state/barNumbers.svelte.js";
 import { ChartKeyChoice } from "#lib/state/chartKey.svelte.js";
 import { ChordDialectChoice, type ChordDialect } from "#lib/state/chordDialect.svelte.js";
 import { notify } from "#lib/state/notifications.svelte.js";
@@ -119,6 +120,8 @@ export class SongDocs {
 	#spelling = new ChordDialectChoice();
 	/** The Chords view's key (a viewing choice: the chart text stays as written), this browser's choice per song. */
 	#key: ChartKeyChoice;
+	/** The grid's bar numbers, written or as played (the toolbar's Bar numbers menu), this browser's choice. */
+	readonly barNumbers = new BarNumbersChoice();
 	#restore: Exclude<PanelMode, "minimised"> = "docked";
 	#opts: SongDocsOptions;
 
@@ -175,6 +178,7 @@ export class SongDocs {
 		this.mono = loadDocMono();
 		this.#spelling.load();
 		this.#key.load();
+		this.barNumbers.load();
 		try {
 			const mode = localStorage.getItem(DOCS_MODE_KEY);
 			if (mode === "docked" || mode === "floating" || mode === "minimised") this.mode = mode;

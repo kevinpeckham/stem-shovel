@@ -17,12 +17,14 @@
 		label?: string;
 		/** The Chords view's spelling: each chord as its degree, or null for chord names. */
 		numerals?: "nashville" | "roman" | null;
+		/** The grid's bar numbers: `played` counts in play order (the element's `bar-numbers`), null for written. */
+		barNumbers?: "played" | null;
 		/** The chart's background in place of the look's translucent paper (`--barmark-paper`). */
 		paper?: string | null;
 		/** The song's column sizing (`song.chartColumns`): `row` is the element's `columns` attribute, as the saved chart carries it. */
 		columns?: ChartColumns;
 	}
-	let { text, label, numerals = null, paper = null, columns }: Props = $props();
+	let { text, label, numerals = null, barNumbers = null, paper = null, columns }: Props = $props();
 
 	const LONG = 10_000;
 	const MAX = 50_000;
@@ -77,6 +79,7 @@
 			theme="dark"
 			rehearsal-letters
 			columns={columns === "row" ? "row" : undefined}
+			bar-numbers={barNumbers ?? undefined}
 		></barmark-chart>
 	{/if}
 </div>

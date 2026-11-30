@@ -21,6 +21,13 @@
 	 * transposition) is drawn in place of `markdown` the same way. Never set,
 	 * nothing loads and the server's HTML stays as it is.
 	 *
+	 * `barNumbers: "played"` (the toolbar's Bar numbers menu) is the element's
+	 * `bar-numbers` attribute, and takes the same road: a chart drawn on the
+	 * server is drawn in one mode (written), and changing between the two
+	 * needs the chart's text (`@barmark/render` 0.22), so the element is
+	 * given it. The score element's grid follows the attribute; its engraved
+	 * score always prints written numbers.
+	 *
 	 * The song's own chart comes as `<barmark-score>` (`renderScoreChartHtml`):
 	 * the same grid with a Grid / Score switch, which is inert until the
 	 * element upgrades, so its module always loads after the re-parse. That
@@ -46,6 +53,8 @@
 		/** The chart text, which the element redraws from when spelled as numerals. */
 		markdown?: string;
 		numerals?: "nashville" | "roman" | null;
+		/** The grid's bar numbers: `played` counts in play order, null for written (the default, as the server drew it). */
+		barNumbers?: "played" | null;
 		/** The chart to draw instead of `markdown`: the Key menu's transposition, null in the original key. */
 		text?: string | null;
 		/** The chart's background in place of the look's paper (`--barmark-paper`); null for the look's own. */
@@ -59,6 +68,7 @@
 		html,
 		markdown,
 		numerals = null,
+		barNumbers = null,
 		text: textProp = null,
 		paper = null,
 		view = "grid",
@@ -125,9 +135,10 @@
 
 	const draw = (html: string) => (node: HTMLElement) => {
 		const dialect = numerals;
+		const played = barNumbers === "played";
 		const moved = !!textProp && textProp !== markdown;
 		const text = textProp ?? markdown ?? "";
-		const redraw = !!dialect || moved || drawn;
+		const redraw = !!dialect || played || moved || drawn;
 		let live = true;
 		void tick().then(async () => {
 			reparse(node, html);
@@ -140,6 +151,9 @@
 			}
 			if (!redraw || !live || !element) return;
 			element.numerals = dialect;
+			// Before the text, so the element draws once, in the mode asked for.
+			if (played) element.setAttribute("bar-numbers", "played");
+			else element.removeAttribute("bar-numbers");
 			element.text = text;
 			drawn = true;
 		});

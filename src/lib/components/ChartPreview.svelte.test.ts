@@ -66,6 +66,14 @@ describe("ChartPreview", () => {
 		expect(chartOf(container)?.numerals).toBeNull();
 	});
 
+	test("played bar numbers are the element's bar-numbers attribute; none for written", async () => {
+		const { container, rerender } = render(ChartPreview, { text: "| D |", barNumbers: "played" });
+		expect(chartOf(container)?.getAttribute("bar-numbers")).toBe("played");
+		await rerender({ barNumbers: null });
+		await tick();
+		expect(chartOf(container)?.hasAttribute("bar-numbers")).toBe(false);
+	});
+
 	test("a long chart draws at once, then waits for typing to pause", async () => {
 		const long = "| D |\n".repeat(2_000); // 12,000 characters
 		const { container, rerender } = render(ChartPreview, { text: long });

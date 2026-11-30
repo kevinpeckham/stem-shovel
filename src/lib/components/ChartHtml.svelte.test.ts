@@ -160,6 +160,46 @@ describe("ChartHtml", () => {
 	});
 });
 
+describe("ChartHtml's bar numbers", () => {
+	test("played numbers mark the element and hand it the chart text to redraw; back to written redraws without the mark", async () => {
+		const { container, rerender } = render(ChartHtml, {
+			html: CHART,
+			markdown: "|: D | A :|\n| G |",
+			barNumbers: "played",
+		});
+		await settle();
+		const chart = container.querySelector("barmark-chart") as ChartElement;
+		expect(loaded.element).toBe(true);
+		expect(chart.getAttribute("bar-numbers")).toBe("played");
+		expect(chart.text).toBe("|: D | A :|\n| G |");
+		expect(chart.numerals).toBeNull();
+		await rerender({ barNumbers: null });
+		await settle();
+		expect(chart.hasAttribute("bar-numbers")).toBe(false);
+		expect(chart.text).toBe("|: D | A :|\n| G |");
+	});
+
+	test("played numbers go to the <barmark-score> too, whose grid follows them", async () => {
+		const { container } = render(ChartHtml, {
+			html: SCORE,
+			markdown: "|: D | A :|",
+			barNumbers: "played",
+		});
+		await settle();
+		const score = container.querySelector("barmark-score") as ChartElement;
+		expect(score.getAttribute("bar-numbers")).toBe("played");
+		expect(score.text).toBe("|: D | A :|");
+	});
+
+	test("written numbers (the default) leave the server's chart as it is", async () => {
+		const { container } = render(ChartHtml, { html: CHART, markdown: "| D |" });
+		await settle();
+		const chart = container.querySelector("barmark-chart") as ChartElement;
+		expect(chart.hasAttribute("bar-numbers")).toBe(false);
+		expect(chart.text).toBeUndefined();
+	});
+});
+
 describe("ChartHtml's Grid / Score", () => {
 	test("the view lands on the <barmark-score> as its attribute, and a change follows it", async () => {
 		const { container, rerender } = render(ChartHtml, { html: SCORE });

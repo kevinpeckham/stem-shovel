@@ -8,6 +8,37 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **Written or played bar numbers on the chart** (Kevin, 2026-11-28;
+  issue #23). The chart's toolbar on the song page has a Bar numbers
+  menu: As written (each written bar counted once, the default) or As
+  played (repeats, endings and jumps counted out, `@barmark/render`
+  0.22's `barNumbers: "played"`), for lining the chart up with the
+  player's bar count. The choice is remembered per browser. The server
+  still draws written numbers; `ChartHtml` marks the element
+  `bar-numbers="played"` and hands it the chart's text to redraw, as
+  numerals and the Key menu do, and the editor's preview follows. The
+  menu is hidden on the engraved Score, which always prints written
+  numbers, and is its icon alone in a narrow panel
+  (docs/audio-engine.md "Written or played bar numbers").
+
+### Fixed
+
+- **Bar numbers and chords around jumps and replays** (from barmark): a
+  bar after a jump inside its row drew an earlier bar's chord; a row
+  whose first bar no pass plays could be numbered off; and the engraved
+  score's measure numbers after a replayed section now match the grid's.
+
+### Technical
+
+- **barmark 0.26.0**, `@barmark/render` 0.22.1, `@barmark/score` 0.10.1,
+  `@barmark/listen` 0.2.3, `@barmark/sync` 0.4.4, `@barmark/musicxml`
+  0.9.4, `@barmark/midi` 0.4.1 and `@barmark/engraver` 0.1.2
+  (`static/engraver/0.1.2/`, recopied). The parser's quadratic cases are
+  gone (0.25.1); no chart reads differently, and `db:chart-check` read
+  dev's charts the same before and after. No migration.
+
 ## [0.273.0] - 2026-11-29
 
 ### Technical

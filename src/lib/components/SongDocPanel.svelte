@@ -47,6 +47,8 @@
 		chartDefaults?: { tempo: number | null; meter: string | null };
 		/** The chart's spelling (the Chords view's menu): Nashville or Roman numerals, or null for chord names. */
 		numerals?: "nashville" | "roman" | null;
+		/** The grid's bar numbers (the toolbar's Bar numbers menu): `played` counts repeats and jumps out, null for written. */
+		barNumbers?: "played" | null;
 		/** The chart drawn in another key (the Chords view's Key menu), null in the original key; the editor's preview stays in the original. */
 		chartText?: string | null;
 		/** The chart's background in place of the look's paper (`--barmark-paper`); null for the look's own. */
@@ -78,6 +80,7 @@
 		onlocalsave,
 		chartDefaults,
 		numerals = null,
+		barNumbers = null,
 		chartText = null,
 		chartPaper = null,
 		scoreFile = null,
@@ -187,6 +190,7 @@
 				text={editor?.markdownCurrent ?? markdown}
 				label="Chart preview"
 				{numerals}
+				{barNumbers}
 				paper={chartPaper}
 				columns={chartColumns}
 			/>
@@ -277,6 +281,7 @@
 						{html}
 						{markdown}
 						{numerals}
+						{barNumbers}
 						text={chartText}
 						paper={chartPaper}
 						view={chartView}

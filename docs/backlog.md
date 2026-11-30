@@ -31,11 +31,6 @@ Everything else is added by hand.
   Open when picked up: which model and where it runs, lines timed to the
   chart's bars, and that it is a draft a member reviews, never saved
   unattended.
-- **Written or played bar numbers on a chart** (Kevin, 2026-11-28; issue
-  #23). A switch beside the stem player between the chart's written bar
-  numbers and numbers in play order, which `@barmark/render` 0.22.0
-  draws. Charts are drawn on the server, so the switch draws the chart
-  again. A pickup is bar 0 in played numbers and bar 1 in the timing map.
 
 ## Offered, not asked for
 
