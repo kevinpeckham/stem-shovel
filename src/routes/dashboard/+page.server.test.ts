@@ -836,6 +836,40 @@ describe("dashboard load: the person's own things", () => {
 		expect((await run([])).seenAt).toBe(last);
 	});
 
+	it("a super admin on someone else's account is not shown their own ideas there: ideas are a person's, and there the person is the admin", async () => {
+		const acting = member(OTHER_ACCOUNT, "owner", { actingAs: true });
+		data.recentUserIdeas.mockImplementation(async (_user: string, kind: string) => [
+			{ id: `${kind} 1`, title: `A ${kind}`, createdAt: day(3) },
+		]);
+		const r = await run([member(ACCOUNT), acting], fakeUser(), `?account=${acting.slug}`);
+		expect(data.recentUserIdeas).not.toHaveBeenCalled();
+		expect([r.ideas, r.loops, r.multitracks]).toEqual([[], [], []]);
+		expect(r.personal).toBe(false);
+		// Their own account narrowed to is still theirs.
+		const own = member(ACCOUNT, "admin");
+		const mine = await run([own], fakeUser(), `?account=${own.slug}`);
+		expect(mine.personal).toBe(true);
+		expect(mine.ideas).toHaveLength(1);
+	});
+
+	it("a viewed user's ideas, loops and multitracks are listed without links: the tools would open the admin's own", async () => {
+		data.recentUserIdeas.mockImplementation(async (_user: string, kind: string) => [
+			{ id: `${kind} 1`, title: `A ${kind}`, createdAt: day(3) },
+		]);
+		const TARGET = fakeId("user-target");
+		data.userById.mockResolvedValue({ id: TARGET, name: "Tess", email: "tess@example.com" });
+		data.membershipsOfUser.mockResolvedValue([]);
+		const r = await run(
+			[],
+			fakeUser(fakeId("user-admin"), { isSuperAdmin: true }),
+			`?user=${TARGET}`,
+		);
+		expect(r.personal).toBe(true);
+		expect(r.ideas).toEqual([{ id: "idea 1", title: "A idea", href: "", when: day(3) }]);
+		expect(r.loops[0]).toMatchObject({ id: "loop 1", href: "" });
+		expect(r.multitracks[0]).toMatchObject({ id: "song 1", href: "" });
+	});
+
 	it("ideas, loops and multitracks link into their tools", async () => {
 		data.recentUserIdeas.mockImplementation(async (_user: string, kind: string) => [
 			{ id: `${kind} 1`, title: `A ${kind}`, createdAt: day(3) },

@@ -53,6 +53,24 @@
 	let pinned = $state<DashboardEntry[]>(data.pinned);
 	let pins = $derived(new SvelteSet(pinned.map((p) => `${p.pin!.kind}:${p.pin!.id}`)));
 	/** Viewing another user's dashboard: the pins are theirs, so no pin buttons (the Pinned section still lists them). */
+	/** The Record and All links of the ideas, loops and multitracks open the viewer's own tools: none on another user's dashboard. */
+	const TOOL_LINKS = {
+		ideas: {
+			action: { label: "Record an idea", href: "/idea-recorder" },
+			all: { label: "All ideas", href: "/idea-recorder" },
+		},
+		multitracks: {
+			action: { label: "Record a multitrack", href: "/multitrack-recorder" },
+			all: { label: "All multitracks", href: "/multitrack-recorder" },
+		},
+		loops: {
+			action: { label: "Record a loop", href: "/looper" },
+			all: { label: "All loops", href: "/looper" },
+		},
+	};
+	let toolLinks = $derived(
+		data.viewing?.kind === "user" ? { ideas: {}, multitracks: {}, loops: {} } : TOOL_LINKS,
+	);
 	let pinProps = $derived(data.viewing?.kind === "user" ? {} : { pins, onpin: togglePin });
 	async function togglePin(entry: DashboardEntry, on: boolean) {
 		if (!entry.pin) return;
@@ -237,36 +255,36 @@
 					{...pinProps}
 				/>
 			{/if}
-			<DashboardIdeas
-				id="dashboard-ideas"
-				heading="Your Ideas"
-				tip="Ideas are quick recordings from the Lark Idea Recorder: a riff, a melody or a verse caught before it is a song. They are yours, not an account's."
-				ideas={data.ideas}
-				empty="No ideas yet."
-				action={{ label: "Record an idea", href: "/idea-recorder" }}
-				all={{ label: "All ideas", href: "/idea-recorder" }}
-				search="Search ideas"
-			/>
-			<DashboardIdeas
-				id="dashboard-multitracks"
-				heading="Your Multitrack Recordings"
-				tip="Multitrack recordings are made in the Dawn Multitrack Studio, each instrument on its own track, ready to mix."
-				ideas={data.multitracks}
-				empty="No multitrack recordings yet."
-				action={{ label: "Record a multitrack", href: "/multitrack-recorder" }}
-				all={{ label: "All multitracks", href: "/multitrack-recorder" }}
-				search="Search multitracks"
-			/>
-			<DashboardIdeas
-				id="dashboard-loops"
-				heading="Your Loops"
-				tip="Loops are recordings from the Whirl Looper: layers played over a repeating stretch of bars."
-				ideas={data.loops}
-				empty="No loops yet."
-				action={{ label: "Record a loop", href: "/looper" }}
-				all={{ label: "All loops", href: "/looper" }}
-				search="Search loops"
-			/>
+			<!-- A person's own, not an account's: left out on a super admin's acting view of an account, where the person would be the admin. -->
+			{#if data.personal}
+				<DashboardIdeas
+					id="dashboard-ideas"
+					{...toolLinks.ideas}
+					heading="Your Ideas"
+					tip="Ideas are quick recordings from the Lark Idea Recorder: a riff, a melody or a verse caught before it is a song. They are yours, not an account's."
+					ideas={data.ideas}
+					empty="No ideas yet."
+					search="Search ideas"
+				/>
+				<DashboardIdeas
+					id="dashboard-multitracks"
+					{...toolLinks.multitracks}
+					heading="Your Multitrack Recordings"
+					tip="Multitrack recordings are made in the Dawn Multitrack Studio, each instrument on its own track, ready to mix."
+					ideas={data.multitracks}
+					empty="No multitrack recordings yet."
+					search="Search multitracks"
+				/>
+				<DashboardIdeas
+					id="dashboard-loops"
+					{...toolLinks.loops}
+					heading="Your Loops"
+					tip="Loops are recordings from the Whirl Looper: layers played over a repeating stretch of bars."
+					ideas={data.loops}
+					empty="No loops yet."
+					search="Search loops"
+				/>
+			{/if}
 		</div>
 
 		<aside aria-label="Dashboard sidebar" class="grid gap-6 lg:col-start-2 lg:row-start-2">

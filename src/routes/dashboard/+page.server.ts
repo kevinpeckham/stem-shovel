@@ -524,6 +524,13 @@ function seenAtFor({
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const who = await whoseDashboard(locals, url);
 	const { id, memberships, viewing } = who;
+	// Ideas, loops and multitracks are a person's, not an account's. On a super admin's acting view of an account that person is the admin, so theirs are left out.
+	const personal = !who.acting;
+	const ideasOf = (kind: "idea" | "loop" | "song") =>
+		personal ? recentUserIdeas(id, kind, DASHBOARD_LIST_CAP) : [];
+	// A viewed user's are listed without links: the tools they would open are the admin's own.
+	const linked = !who.target;
+	const toolHref = (href: (id: string) => string) => (linked ? href : () => "");
 	const since = new Date(Date.now() - DASHBOARD_ACTIVITY_DAYS * DAY);
 	// Today by UTC (the server knows no viewer's zone): in an evening in the Americas the date has already turned, so that day's events leave the list a few hours early.
 	const today = new Date().toISOString().slice(0, 10);
@@ -540,9 +547,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		invitations,
 	] = await Promise.all([
 		listInbox(id),
-		recentUserIdeas(id, "idea", DASHBOARD_LIST_CAP),
-		recentUserIdeas(id, "loop", DASHBOARD_LIST_CAP),
-		recentUserIdeas(id, "song", DASHBOARD_LIST_CAP),
+		ideasOf("idea"),
+		ideasOf("loop"),
+		ideasOf("song"),
 		Promise.all(memberships.map((m) => dashboardAccount(m, id, since))),
 		userIdeaNudges(id),
 		listDashboardPins(id),
@@ -583,11 +590,18 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		sessions: sessionEntries(tiles),
 		setLists: setListEntries(tiles),
 		shows: showEntries(tiles, today),
-		ideas: ideaEntries(ideaRows, () => "/idea-recorder"),
-		loops: ideaEntries(loopRows, () => "/looper"),
+		personal,
+		ideas: ideaEntries(
+			ideaRows,
+			toolHref(() => "/idea-recorder"),
+		),
+		loops: ideaEntries(
+			loopRows,
+			toolHref(() => "/looper"),
+		),
 		multitracks: ideaEntries(
 			multitrackRows,
-			(id) => `/multitrack-recorder?song=${encodeURIComponent(id)}`,
+			toolHref((id) => `/multitrack-recorder?song=${encodeURIComponent(id)}`),
 		),
 	};
 };

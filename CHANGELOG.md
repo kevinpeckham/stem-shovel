@@ -20,6 +20,20 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
   (docs/stem-engine.md, "Tempo, key and time signature from the
   transport").
 
+### Fixed
+
+- **A super admin saw their own ideas on someone else's dashboard**
+  (Kevin, 2026-11-30). Two cases. On an account's dashboard opened from
+  /admin/accounts (`?account=`, acting), "Your Ideas", "Your Multitrack
+  Recordings" and "Your Loops" listed the admin's own, since ideas are a
+  person's and there the person is the admin: those sections are left
+  out of an acting view. On a user's dashboard (`?user=`) the lists were
+  the user's, but each row and the Record and All links opened the
+  admin's own Idea Recorder, Dawn or Looper: the rows are now listed
+  without links and those links are gone there.
+- **Home page demo: ⌘-click on the Comments row opens the comment menu**
+  (#24, from a bug report), as it does on a stem's waveform.
+
 ## [0.276.0] - 2026-11-30
 
 ### Added

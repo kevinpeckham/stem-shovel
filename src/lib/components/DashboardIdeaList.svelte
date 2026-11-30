@@ -53,7 +53,10 @@
 							title="New since your last visit"
 						></span>
 					{/if}
-					<a class="link" href={idea.href}>{idea.title || "Untitled"}</a>
+					<!-- No link for what the viewer cannot open (a user's own ideas on a super admin's view of their dashboard). -->
+					{#if idea.href}<a class="link" href={idea.href}>{idea.title || "Untitled"}</a>{:else}<span
+							>{idea.title || "Untitled"}</span
+						>{/if}
 					{#if idea.meta}
 						<div class="text-12px opacity-70">{idea.meta}</div>
 					{/if}
