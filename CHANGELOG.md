@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.275.0] - 2026-11-30
+
 ### Added
 
 - **A song's key is read from its chords** (Kevin, 2026-11-30, after the

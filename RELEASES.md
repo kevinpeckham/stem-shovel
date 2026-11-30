@@ -4,6 +4,23 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.275.0] - 2026-11-30
+
+### Changed
+
+- **A new song's key is checked against its chords.** When you upload
+  stems the key is still set right away from what the stems sound
+  like. A minute or so later, once the song's chords have been read
+  from its mix, the key is read again from those chords and corrected
+  if they say otherwise. This fixes songs whose singer or lead part
+  rests on one note, which could come out in the wrong key. A key you
+  have typed or changed yourself is never replaced, and a song marked
+  "Do not use AI" keeps the key from its stems. Reload the song's page
+  to see a corrected key.
+- **Scan stems reads the key from the chords** when the song's chords
+  have been read, and says so: "The chords suggest …". It is the way to
+  re-check the key of a song uploaded before this release.
+
 ## [0.274.0] - 2026-11-30
 
 ### Added
