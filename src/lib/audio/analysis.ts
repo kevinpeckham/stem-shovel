@@ -6,6 +6,7 @@
  * against the Krumhansl-Kessler key templates. Features are extracted per
  * stem and summed, so a batch of stems is analyzed as one mix.
  */
+import { DETECTOR_NOTE_NAMES } from "#lib/constants/chordsKey.js";
 import { TEMPO_LADDER_RUNGS } from "#lib/utils/tempoLadderMatch.js";
 
 export interface Features {
@@ -44,7 +45,7 @@ const FRAME = 2048;
 const HOP = 256;
 /** Chroma needs finer bins than onsets: 8192 at 32 kHz is 3.9 Hz, under a semitone from 110 Hz up. */
 const CHROMA_FRAME = 8192;
-const NOTE_NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+const NOTE_NAMES = DETECTOR_NOTE_NAMES;
 /**
  * The chroma bands: each starts at the lower edge of an A and runs a whole
  * number of octaves, so every pitch class owns the same number of semitones
