@@ -8,6 +8,17 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **A notice when a new version is out** (Kevin, 2026-11-30). A tab
+  already moved to a new release at its next navigation; a tab that
+  stays on one page, or only rewrites its URL for a choice on that page,
+  never did. Once the tab knows a newer release is out, the notification
+  stack shows "A new version of Stem Shovel is ready. Reload"
+  (`NewVersionNotice`). Dismissed, it returns when the tab is come back
+  to. Nothing reloads by itself (docs/environment.md, "A new release
+  reaches every tab").
+
 ### Technical
 
 - **v0.275.0 reached production before its migration**: the home,
