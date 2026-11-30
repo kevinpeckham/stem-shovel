@@ -8,6 +8,25 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **A tip on each transport overlay** (Kevin, 2026-11-30): the tempo,
+  key and time signature overlays carry an info tip saying what a row
+  is, how that kind is written, and what Add, Remove and Save do.
+
+### Fixed
+
+- **The stem row's menu was cut off, and its items looked indented**
+  (Kevin, 2026-11-30). It opened to the left of its button, which sits
+  at the player's left edge, so the browser squeezed it to the 160 px
+  there and clipped the rest: a long file name, the last tint, any right
+  padding. It opens to the right now, a little wider, and a long file
+  name wraps instead of being cut. Its icons had never shown: an icon in
+  a `block` row is an inline box with no width (FINDINGS.md), so each
+  label sat a margin in from the lines without one. The rows are flex
+  now, in this menu, the Uploads and Downloads menus, the mix and
+  sessions pages' menus and the demo's.
+
 ## [0.277.0] - 2026-11-30
 
 ### Added

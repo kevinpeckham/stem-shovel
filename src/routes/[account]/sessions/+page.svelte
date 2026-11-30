@@ -1351,7 +1351,7 @@
 			{titleOf(menuAt.recording)} · {formatTime(menuAt.seconds, 1)}
 		</div>
 		<button
-			class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10"
+			class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 			type="button"
 			role="menuitem"
 			onclick={() => {
@@ -1365,7 +1365,7 @@
 		</button>
 		{#if data.user}
 			<button
-				class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10"
+				class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 				type="button"
 				role="menuitem"
 				onclick={() => {

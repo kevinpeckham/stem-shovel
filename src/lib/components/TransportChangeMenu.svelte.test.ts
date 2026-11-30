@@ -106,6 +106,17 @@ describe("TransportChangeMenu", () => {
 		expect((screen.getByLabelText("Change time") as HTMLInputElement).value).toBe("00:00:00.00");
 	});
 
+	test("each overlay carries a tip on how to use it, with how that kind is written", async () => {
+		const { user } = setup("key", "E");
+		await user.click(screen.getByRole("button", { name: /^Key:/ }));
+		const tip = screen.getByRole("button", { name: "About editing the key" });
+		expect(tip).toBeInTheDocument();
+		expect(document.body.textContent).toContain(
+			"Type a key as a chart writes it, such as E, F#m or Bb.",
+		);
+		expect(document.body.textContent).toContain("Add for a new one where the playhead is");
+	});
+
 	test("the time signature's overlay is named for it", async () => {
 		const { user } = setup("meter", "4/4");
 		await user.click(

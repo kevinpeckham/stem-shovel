@@ -43,12 +43,12 @@
 	<!-- The menu as a ContextMenu (a native popover on the top layer, anchored to the button), so the next
 	     row never covers it (Kevin); the body is one snippet item, as the Studio's track effects are. -->
 	{#snippet stemMenuBody()}
-		<div class="w-56 px-1 text-sm">
+		<div class="w-64 max-w-[calc(100vw-1.5rem)] px-1 text-sm">
 			{@render downloads(row)}
 			{#if canEdit}
 				{@render midiItems(row)}
 				<button
-					class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10"
+					class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 					type="button"
 					onclick={() => actions.rename(stem.id, stem.label)}
 				>
@@ -66,20 +66,21 @@
 		clearButtonBaseClasses={true}
 		buttonClasses="device-fader-menu-button-sm"
 		iconClass="i-ph-dots-three-bold"
-		position="bottom left"
+		position="bottom right"
 		popoverClasses="!max-h-[calc(100vh-2rem)] overflow-y-auto"
 		items={[{ id: "stem", kind: "snippet", snippet: stemMenuBody }]}
 	/>
 {/if}
 
 {#snippet downloads(row: StemMenuRow)}
-	<div class="truncate px-3 py-1.5 text-xs text-dim">
+	<!-- The whole file name, on as many lines as it needs: a long one cut short said too little. -->
+	<div class="break-words px-3 py-1.5 text-xs text-dim">
 		{row.filename} · {formatBytes(row.sizeBytes)}{row.sampleRate
 			? ` · ${formatKhz(row.sampleRate)} kHz`
 			: ""}
 	</div>
 	<button
-		class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10"
+		class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 		type="button"
 		onclick={() => saveAs(row.url, row.filename)}
 	>
@@ -87,7 +88,7 @@
 	</button>
 	{#if row.midiUrl && row.midiFilename}
 		<button
-			class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10"
+			class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 			type="button"
 			onclick={() => saveAs(row.midiUrl ?? "", row.midiFilename ?? "stem.mid")}
 		>
@@ -97,7 +98,9 @@
 {/snippet}
 
 {#snippet midiItems(row: StemMenuRow)}
-	<label class="block w-full cursor-pointer rounded px-3 py-1.5 text-left hover:bg-white/10">
+	<label
+		class="flex w-full items-center cursor-pointer rounded px-3 py-1.5 text-left hover:bg-white/10"
+	>
 		<span class="i-ph-file-plus mr-2" aria-hidden="true"></span>{midi && !midi.error
 			? `Uploading MIDI ${Math.round(midi.percent)}%`
 			: row.midiUrl
@@ -120,7 +123,7 @@
 		>
 			<input {...dropMidi.fields.id.as("hidden", stem.id)} />
 			<button
-				class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10"
+				class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 				disabled={!!dropMidi.pending}
 			>
 				<span class="i-ph-file-x mr-2" aria-hidden="true"></span>{dropMidi.pending
@@ -165,7 +168,9 @@
 {/snippet}
 
 {#snippet fileItems()}
-	<label class="block w-full cursor-pointer rounded px-3 py-1.5 text-left hover:bg-white/10">
+	<label
+		class="flex w-full items-center cursor-pointer rounded px-3 py-1.5 text-left hover:bg-white/10"
+	>
 		<span class="i-ph-upload-simple mr-2" aria-hidden="true"></span>{job
 			? job.stage === "uploading"
 				? `Uploading ${Math.round(job.percent)}%`
@@ -187,7 +192,7 @@
 	>
 		<input {...remove.fields.id.as("hidden", stem.id)} />
 		<button
-			class="block w-full rounded px-3 py-1.5 text-left text-red-400 hover:bg-white/10"
+			class="flex w-full items-center rounded px-3 py-1.5 text-left text-red-400 hover:bg-white/10"
 			disabled={!!remove.pending}
 		>
 			<span class="i-ph-trash mr-2" aria-hidden="true"></span>{remove.pending

@@ -246,7 +246,7 @@
 					{row.filename} · {formatBytes(row.sizeBytes)}
 				</div>
 				<button
-					class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10"
+					class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 					type="button"
 					onclick={() => saveAs(row.url, row.filename)}
 				>
@@ -254,7 +254,7 @@
 				</button>
 				{#if row.midiUrl && row.midiFilename}
 					<button
-						class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10"
+						class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 						type="button"
 						onclick={() => saveAs(row.midiUrl ?? "", row.midiFilename ?? "stem.mid")}
 					>

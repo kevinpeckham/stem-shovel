@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ContextMenu from "#lib/components/ContextMenu.svelte";
+	import InfoTip from "#lib/components/InfoTip.svelte";
 	import SongChangeRows from "#lib/components/SongChangeRows.svelte";
 	import { SONG_CHANGE_LABELS, type SongChangeKind } from "#lib/constants/songChanges.js";
 	import type { SongChanges } from "#lib/state/songChanges.svelte.js";
@@ -29,7 +30,16 @@
 		at: () => number;
 	} = $props();
 
+	/** How to write a value of each kind, for the overlay's tip. */
+	const HOW_TO_WRITE: Record<SongChangeKind, string> = {
+		tempo: "Type a tempo in beats a minute, such as 120.",
+		key: "Type a key as a chart writes it, such as E, F#m or Bb.",
+		meter: "Type a time signature, such as 4/4 or 6/8.",
+	};
 	const title = $derived(SONG_CHANGE_LABELS[kind]);
+	const tip = $derived(
+		`Each row is a ${SONG_CHANGE_LABELS[kind].toLowerCase()} and the position it starts from; the first one is the song's own. ${HOW_TO_WRITE[kind]} Change a row's position to move it, Remove to drop it, or Add for a new one where the playhead is. Save applies the changes to the song for everyone.`,
+	);
 	const name = $derived(title.toLowerCase());
 
 	let open = $state<"open" | "closed">("closed");
@@ -59,7 +69,10 @@
 
 {#snippet editor()}
 	<div class="grid gap-3 px-3 text-15px">
-		<h3 class="text-15px font-700">{title}</h3>
+		<h3 class="flex items-center gap-2 text-15px font-700">
+			{title}
+			<InfoTip text={tip} label="About editing the {name}" class="text-16px" />
+		</h3>
 		<SongChangeRows {changes} {kind} />
 		{#if changes.error}<p class="text-sm text-red-300" role="alert">{changes.error}</p>{/if}
 		<div class="flex flex-wrap items-center gap-2">

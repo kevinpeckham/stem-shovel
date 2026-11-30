@@ -214,7 +214,7 @@
 				/>
 			{/if}
 			<label
-				class="block w-full cursor-pointer rounded px-3 py-1.5 text-left hover:bg-white/10 {demos.busy
+				class="flex w-full items-center cursor-pointer rounded px-3 py-1.5 text-left hover:bg-white/10 {demos.busy
 					? 'opacity-50 pointer-events-none'
 					: ''}"
 				title="Phone memos, rough takes, the original idea ({DEMO_FORMAT_LIST})"
@@ -231,7 +231,7 @@
 				/>
 			</label>
 			<button
-				class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10 {mixBusy
+				class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10 {mixBusy
 					? 'opacity-50 pointer-events-none'
 					: ''}"
 				type="button"
@@ -243,7 +243,7 @@
 				{mixBusy ? "Uploading…" : "Upload Mix"}
 			</button>
 			<button
-				class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10"
+				class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 				type="button"
 				role="menuitem"
 				title="PDFs, images, audio scraps, text, MIDI: one or more files"
@@ -253,7 +253,7 @@
 				Upload attachments
 			</button>
 			<button
-				class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10"
+				class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 				type="button"
 				role="menuitem"
 				title="MusicXML notation, as Dorico and the rest export it; engraved on the Chart tab"
@@ -308,7 +308,7 @@
 		>
 			{#if ready.length > 0}
 				<button
-					class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10 disabled:opacity-50"
+					class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10 disabled:opacity-50"
 					type="button"
 					role="menuitem"
 					disabled={!!downloads.zipping}
@@ -319,7 +319,7 @@
 					{downloads.zipping ?? "Download Stems"}
 				</button>
 				<button
-					class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10 disabled:opacity-50"
+					class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10 disabled:opacity-50"
 					type="button"
 					role="menuitem"
 					disabled={!!downloads.mixing || onAlternate}
@@ -330,7 +330,7 @@
 					{downloads.mixing === "original" ? "Rendering…" : "Original Stem Mix (MP3)"}
 				</button>
 				<button
-					class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10 disabled:opacity-50"
+					class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10 disabled:opacity-50"
 					type="button"
 					role="menuitem"
 					disabled={!!downloads.mixing}
@@ -342,7 +342,7 @@
 				</button>
 				{#if canEdit}
 					<button
-						class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10 disabled:opacity-50"
+						class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10 disabled:opacity-50"
 						type="button"
 						role="menuitem"
 						disabled={downloads.openingInDawn || onAlternate}
@@ -357,7 +357,7 @@
 			{@render documentationMenu()}
 			{#if readyDemos.length > 0}
 				<button
-					class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10"
+					class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 					type="button"
 					role="menuitem"
 					onclick={onshowdemos}
@@ -375,7 +375,7 @@
 {#snippet documentationMenu()}
 	{#if docs.lyrics || docs.chart || docs.notes}
 		<button
-			class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10"
+			class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 			type="button"
 			role="menuitem"
 			title="The lyrics, chart and notes as one PDF, with the notation after them"
@@ -392,7 +392,7 @@
 	{/if}
 	{#if docs.chart}
 		<button
-			class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10"
+			class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 			type="button"
 			role="menuitem"
 			title="The chord chart as a MusicXML file for MuseScore, Dorico, Sibelius or Finale"
@@ -407,7 +407,7 @@
 			Chart as MusicXML
 		</button>
 		<button
-			class="block w-full rounded px-3 py-1.5 text-left hover:bg-white/10"
+			class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 			type="button"
 			role="menuitem"
 			title="The chord chart as a Standard MIDI File: the harmony as block chords, for a DAW or notation program"

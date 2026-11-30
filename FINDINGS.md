@@ -7,6 +7,24 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A UnoCSS icon in a block row has no width (2026-11-30)
+
+`presetIcons` here sets an icon's size, mask and color but not its
+`display`, so `<span class="i-ph-trash mr-2">` is an inline box, and
+`width: 1em` does nothing on an inline box: the icon is not drawn and
+only its margin shows. Inside a flex or grid parent the span is
+blockified and appears, which is why most icons in the app work and why
+this went unseen: the stem row's menu, the Uploads and Downloads menus
+and a few others put icons in `block w-full … text-left` rows, where
+they were invisible and the labels looked indented beside the rows
+without an icon. Put an icon in a flex row (`flex items-center`), or
+give it `inline-block`. A probe that lists every `[class*="i-ph-"]`
+whose computed display is `inline` finds them
+(`.screenshots/inline-icons.mjs`, not committed). Separately, a
+`ContextMenu` with `position="bottom left"` opens leftward: on a trigger
+near the left edge the browser shrinks the popover to the space there
+and clips its content.
+
 ## One SARIF result without a location fails the whole code-scanning upload (2026-11-30)
 
 GitHub's code scanning answers "locationFromSarifResult: expected at
