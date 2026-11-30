@@ -1,7 +1,9 @@
 <script lang="ts">
 	import CommentTimeline from "#lib/components/CommentTimeline.svelte";
 	import ContextMenu from "#lib/components/ContextMenu.svelte";
+	import PointerMenu from "#lib/components/PointerMenu.svelte";
 	import StemPlayer from "#lib/components/StemPlayer.svelte";
+	import type { ComponentProps } from "svelte";
 	import type { DemoComment } from "#lib/constants/demoComments.js";
 	import type { StemEngine } from "#lib/audio/engine.svelte.js";
 	import type { StemState } from "#lib/audio/types.js";
@@ -75,6 +77,22 @@
 	let song = $derived(view.song);
 	let stemRows = $derived(new Map(song.stems.map((s) => [s.id, s])));
 	let engine = $state<StemEngine | null>(null);
+	/** Where the Comments row was ⌘-clicked, Ctrl-clicked or right-clicked: the menu at the pointer, as a stem's waveform has. */
+	let timelineAt = $state<{ seconds: number; x: number; y: number } | null>(null);
+	function timelineItems(seconds: number): ComponentProps<typeof PointerMenu>["items"] {
+		return [
+			{
+				label: "Seek here",
+				iconClass: "i-ph-skip-forward",
+				action: () => engine?.seek(seconds),
+			},
+			{
+				label: "Comment here",
+				iconClass: "i-ph-hands-clapping-bold",
+				action: () => openComment(formatTime(seconds, 0)),
+			},
+		];
+	}
 </script>
 
 <div class="grid gap-3">
@@ -121,7 +139,18 @@
 
 {#snippet afterRows()}
 	{#if engine}
-		<CommentTimeline {engine} comments={located} card={commentCard} canComment />
+		<CommentTimeline
+			{engine}
+			comments={located}
+			card={commentCard}
+			canComment
+			oncontext={(seconds, x, y) => (timelineAt = { seconds, x, y })}
+		/>
+		<PointerMenu
+			at={timelineAt}
+			items={timelineAt ? timelineItems(timelineAt.seconds) : []}
+			ariaLabel="Actions at this spot in the song"
+		/>
 	{/if}
 {/snippet}
 
