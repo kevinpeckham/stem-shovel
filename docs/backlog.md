@@ -55,3 +55,37 @@ Noticed while working and put to Kevin; he has not said yes to any.
 - **Versions for an idea's notes and chart.** They keep none.
 
 ## From feature requests
+
+- **Trim Silence** (request `mCqEb2wevsdgYOVM4ts9A`, filed 2026-09-19, approved 2026-09-19): Auto trim excess silence at the beginning an end of Idea recordings. Leaving a normal amount for a typical recording.
+- **Standalone Synth** (request `pvQkUOrj7GUek1Bo80h1k`, filed 2026-11-06, approved 2026-11-13): A new instrument that is a playable synth with keyboard and modular synth inspired controls, presets, etc.
+- **Notifications on Project page** (request `J13m6JWtUSrTmdFRvaNMy`, filed 2026-10-30, approved 2026-10-30): Integrate notifications and / or latest activity in to Project page so users can see latest activity and notifications across songs.
+- **DBFS, DBTP and LUFS** (request `Gl3V9rOh0P5pMXT3tub5c`, filed 2026-10-30, approved 2026-10-30): Being able to toggle meter into different views e.g. DBFS, DBTP, LUFS -- optionally show more than one meter at a time.
+- **Open Graph Support** (request `Hcz7NOYGUtaAOHDVleP0_`, filed 2026-10-30, approved 2026-10-30): Add Open Graph metadata to home page and any public-facing pages especially share-link pages so they appear properly in social media posts. Consider using automated screenshots to support.
+- **Option to show Guitar or Piano Chord shapes in Palette** (request `ijmsQ7EmtkFOpftEg2RA_`, filed 2026-10-28, approved 2026-10-28): Option to show guitar or piano chord shapes instead of staff in the center display in Palette
+- **BandCamp Integration** (request `ITQ0FzBSooaZzyrENlrlC`, filed 2026-10-28, approved 2026-10-28): At minimum a link from an Artist profile page; would be nice to actually connect individual project songs to their final purchase location when they are available.
+- **Public Artist Profile page** (request `QpaCWqZbMF5Jq4Go-bpLz`, filed 2026-10-28, approved 2026-10-28): A page where the public can learn about a band.
+- **Name Chords on Piano** (request `V8KL9jopR9ej4ew3Xi3Uw`, filed 2026-10-23, approved 2026-10-28): When a chord is played on the piano, it should show the chord name.
+- **Make the staff larger on the Piano** (request `GegD1w6Hhnc05QRIb-UM_`, filed 2026-10-23, approved 2026-10-28): The notes are hard to read on the Piano display, make the staff larger.
+- **Chord Finder** (request `yjnB0XAr_ZgEYGrhIPG8N`, filed 2026-10-23, approved 2026-10-28): Add a chord finder experience to the app
+- **Convert PDF Engravings to MusicXML** (request `8Hi0BtviGbuqBSv3zVH08`, filed 2026-10-23, approved 2026-10-28): Be able to convert uploaded PDFs of musical notation to MusicXML format.
+- **Enable loop play for stem player** (request `45l9g4wfaR_TwAkg7BCep`, filed 2026-10-17, approved 2026-10-17): Support looping playback for song sections or custom highlighted sections in chord player
+- **Click track for Stem Player** (request `hjflwEIKC-4W_iBoSegHd`, filed 2026-10-17, approved 2026-10-17): Integrate the metronome with the stem player
+- **Loop play** (request `2Wpc2igIyRpsQu5Kw2eSJ`, filed 2026-10-16, approved 2026-10-16): Be able to select a portion of the timeline to play in a repeating loop in the Stem player and in the multitrack recorder.
+- **Adjust gain at clip level** (request `vlwr9MrzkLpbgm0glCiwo`, filed 2026-10-16, approved 2026-10-16): Hold alt and drag a clip up and down to adjust gain.
+- **Control Input Source on Guitar Tuner** (request `luPSDSo446axV9aOxNMlW`, filed 2026-10-16, approved 2026-10-16): Be able to manually select input source for guitar tuner. Automatically set source to practice amp if practice amp is on especially on a pages like studio, stem player, and idea recorder where contex…
+- **Key detection should allow for multiple keys within a song** (request `7O5o4E4v636hyDj5RoqLT`, filed 2026-10-08, approved 2026-10-09): https\[:\]//www\[.\]stemshovel.com/countermoon/projects/exile-and-endtimes/9-caught-you-thinking has a few different keys. The chart shows what I mean. I'd like it if I could override the detected key with s…
+- **Chord Finder** (request `t_slh0MoHc7zDc4z97cF6`, filed 2026-10-07, approved 2026-10-09): Might be handy to have a chord finder built into the piano, a quick reference for how to play a given chord.
+- **Forward in-song mixing decisions to the project-view player** (request `bgtyG1L-BeXjpN0SNdo5N`, filed 2026-09-30, approved 2026-10-01): I added a bunch of stems to a song that, without selective attenuation, result in buried lead vocals. On the song page, fader choices seem to be auto-saved, but they don't affect playback in the proj…
+- **Visual Clipping Flags** (request `bjqizD1DbVxKdyBBfTWmI`, filed 2026-09-29, approved 2026-10-01): When mass-exporting, particularly with something like a mix group, particularly when you're resetting levels to make the most robust stems rather than stems that sit at a mixed level, it's easy to cl…
+- **Make default text in the section dialog usable as an entry** (request `sZ9T_woQnb7sWWtv83-Zw`, filed 2026-09-28, approved 2026-10-01): I figured this out, but when I was first using the section dialog, it threw me. The entry comes up and "Intro" is filled in as the section name \(but it's default text\). I try to save, either with the…
+- **Add a real time add-section button** (request `9LXb39suF5Kr_sK9xSkH8`, filed 2026-09-28, approved 2026-10-01): Like, the song is playing, and you click the button and the create section dialog opens with the time position at which you clicked the button already filled in.
+- **Piano** (request `2COuyM7syrjW4kT_faA5r`, filed 2026-09-27, approved 2026-09-28): Keyboard playable piano / synth instrument. And perhaps also midi controller for connected instrument.
+- **Project management** (request `jHP4gvsR-XsUGI4DzZdcA`, filed 2026-09-27, approved 2026-09-28): Deadlines, to-dos, important dates inside Projects
+- **DAW Synching** (request `02eHik5faDG6HTWKqHtQC`, filed 2026-09-27, approved 2026-09-28): DAW source file storage an synching
+- **Speech to Text** (request `oV13iA4t1RinZRW_uqWmc`, filed 2026-09-25, approved 2026-09-26): Speech to text for notes
+- **Ability to Favorite Takes** (request `JToZf97uweO3WS1SclOq5`, filed 2026-09-24, approved 2026-09-26): Be able to indicate which takes are your favorite with stars or other symbol in ideas.
+- **Stems Extractor** (request `SZRZctSmYdTk5sfyYSeoz`, filed 2026-09-19, approved 2026-09-19): Split a stereo or mono recording into a set of stems. Optionally quantize first.
+- **Demo Quantizer** (request `XDQy9c00r36fV1rfBMoAC`, filed 2026-09-19, approved 2026-09-19): Quantize a demo so it can easily be placed in a DAW with a fixed BPM.
+- **Public Song Search** (request `959ad1ljr6FVxRJ5LqwfR`, filed 2026-09-19, approved 2026-09-19): For public songs, provide a page for searching / browsing them. Should be able to play MP3 mixes from them on the page. Support the search experience with tagging for public songs and projects.
+- **Sign-in options** (request `NXw86TCe0gBJhKlUV2197`, filed 2026-09-19, approved 2026-09-19): Support magic link sign-in and Passkey sign in.
+- **Musicology Analysis** (request `FjwjUfzReHriWUvTnxETU`, filed 2026-09-19, approved 2026-09-19): Leverage an LLM to write an early-Pandora style musicology analysis of a song.
