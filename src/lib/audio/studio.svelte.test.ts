@@ -695,3 +695,151 @@ describe("studio.addSectionMarkers", () => {
 		expect(studio.notice).toBe("A song holds at most 64 markers; 2 sections were not added.");
 	});
 });
+
+/**
+ * What the page shows while a song's audio comes in (a user's report,
+ * 2026-10-30: the loading state was easy to miss): how many sources are
+ * still to come out of the batch's total, and that Play, pressed
+ * meanwhile, is waiting for them rather than dead.
+ */
+describe("studio load progress", () => {
+	const ids = ["a", "b", "c", "d", "e"].map((x) => `src_loading00000000000${x}`);
+	const sourceOf = (id: string) => ({
+		id,
+		kind: "take",
+		takeNumber: 1,
+		trackLabel: id,
+		url: `https://blob.example/${id}.wav`,
+		filename: `${id}.wav`,
+		codec: null,
+		sampleRate: 48000,
+		channels: 1,
+		durationSeconds: 1,
+		sizeBytes: 1,
+		peaks: [0.5],
+		createdAt: new Date(0),
+	});
+	const song = (count: number) => ({
+		current: {
+			...arrangement(),
+			loop: null,
+			tracks: [track("t1")],
+			clips: ids.slice(0, count).map((id, i) => ({ ...clip(`k${i}`, "t1", i, 1), sourceId: id })),
+			markers: [],
+			tempoChanges: [],
+		},
+		sources: ids.slice(0, count).map(sourceOf),
+	});
+	/** Each fetch waits here until the test lets it answer. */
+	let gates: (() => void)[] = [];
+	const fetchSpy = vi.fn(
+		() => new Promise<Response>((r) => gates.push(() => r(new Response(new ArrayBuffer(8))))),
+	);
+	const decoded = async () =>
+		new FakeAudioBuffer({ numberOfChannels: 1, length: 48000, sampleRate: 48000 });
+	const settle = async () => {
+		for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
+	};
+	const release = async (n = gates.length) => {
+		for (const open of gates.splice(0, n)) open();
+		await settle();
+	};
+	beforeEach(() => {
+		gates = [];
+		fetchSpy.mockClear();
+		disk.read.mockReset().mockResolvedValue(null);
+		vi.stubGlobal("fetch", fetchSpy);
+		vi.stubGlobal("AudioBuffer", FakeAudioBuffer);
+		vi.stubGlobal("AudioContext", function () {
+			const ctx = fakeContext() as Record<string, unknown>;
+			ctx.decodeAudioData = decoded;
+			return ctx;
+		});
+		vi.stubGlobal("OfflineAudioContext", function () {
+			return { decodeAudioData: decoded };
+		});
+		for (const node of ["AudioWorkletNode", "GainNode", "ConstantSourceNode", "OscillatorNode"])
+			vi.stubGlobal(node, function () {
+				return stub();
+			});
+		vi.stubGlobal("requestAnimationFrame", () => 0);
+		vi.stubGlobal("cancelAnimationFrame", () => {});
+		clock.now = 0;
+	});
+	afterEach(async () => {
+		studio.stop();
+		await release();
+		vi.unstubAllGlobals();
+	});
+
+	it("counts what is still to come out of the load's total, and clears both when the last is in", async () => {
+		const loading = studio.load(song(5) as never);
+		await settle();
+		expect([studio.decoding, studio.decodingTotal]).toEqual([5, 5]);
+		await release(2);
+		expect([studio.decoding, studio.decodingTotal]).toEqual([3, 5]);
+		await release();
+		await release();
+		await loading;
+		expect([studio.decoding, studio.decodingTotal]).toEqual([0, 0]);
+		expect(ids.map((id) => studio.sources[id]?.status)).toEqual(Array(5).fill("ready"));
+	});
+
+	it("Play pressed while the audio loads waits for it, says so, and fetches nothing twice", async () => {
+		const loading = studio.load(song(5) as never);
+		await settle();
+		const playing = studio.play();
+		await settle();
+		expect(studio.waiting).toBe(true);
+		expect(studio.running).toBe(false);
+		// The two the load had not reached start now; the three under way are not asked for again.
+		expect(fetchSpy).toHaveBeenCalledTimes(5);
+		expect([studio.decoding, studio.decodingTotal]).toEqual([5, 5]);
+		await release();
+		await Promise.all([loading, playing]);
+		expect(studio.waiting).toBe(false);
+		expect(studio.running).toBe(true);
+		expect(fetchSpy).toHaveBeenCalledTimes(5);
+	});
+
+	it("Play pressed again while it waits calls the start off: nothing plays when the audio is in", async () => {
+		const loading = studio.load(song(3) as never);
+		await settle();
+		const playing = studio.play();
+		await settle();
+		expect(studio.waiting).toBe(true);
+		studio.toggle();
+		expect(studio.waiting).toBe(false);
+		await release();
+		await Promise.all([loading, playing]);
+		expect(studio.running).toBe(false);
+	});
+
+	it("a second Play while one waits does not start the song twice", async () => {
+		const loading = studio.load(song(3) as never);
+		await settle();
+		const first = studio.play();
+		const second = studio.play();
+		await settle();
+		await release();
+		await Promise.all([loading, first, second]);
+		expect(studio.running).toBe(true);
+		expect(studio.diagnostics().clipsQueued).toBeLessThanOrEqual(3);
+	});
+
+	it("a source asked for while others load joins the count", async () => {
+		const withSpare = song(2);
+		const loading = studio.load({
+			...withSpare,
+			sources: [...withSpare.sources, sourceOf(ids[4]!)],
+		} as never);
+		await settle();
+		expect([studio.decoding, studio.decodingTotal]).toEqual([2, 2]);
+		const asked = studio.ensureSource(ids[4]!);
+		await settle();
+		expect([studio.decoding, studio.decodingTotal]).toEqual([3, 3]);
+		await release();
+		await Promise.all([loading, asked]);
+		expect([studio.decoding, studio.decodingTotal]).toEqual([0, 0]);
+	});
+});

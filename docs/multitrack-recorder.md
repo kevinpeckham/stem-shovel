@@ -1125,6 +1125,42 @@ a song is open, and a copy keeps the stems' own revision apart. A direct
 Blob-to-Blob copy (the SDK's `copy`) would spare the function the bytes;
 left for when stems grow.
 
+### Loading, said on the page (2026-11-30)
+
+A user's report (2026-10-30): the only sign that a song's stems were
+loading was in the menu, and nothing on the page said the tracks were
+not ready to play. Three places said too little: the song page's **Open
+stems in Dawn** changed only its own menu item (and the menu closes at a
+click elsewhere); Dawn's **Load the song's stems** changed only its
+button's label, in a side panel; and once the new song opened, a faint
+"· loading 5…" on the status line was all that said its audio was still
+coming, with the clips drawn dim and Play apparently dead.
+
+- **While the stems are copied** (the server's import): the song page
+  holds a notice, "Loading the song's stems into Dawn…", until Dawn
+  opens ("5 stems opened in Dawn"; it becomes the error if the copy
+  fails). In Dawn, `StudioLoadProgress` on the device's screen names the
+  song over a bar that moves, and a scrim covers the arrangement, which
+  is about to be replaced; the transport stays clear.
+- **While the audio comes in**: the same place on the screen shows
+  "Loading audio · 3 of 8 ready" over a bar that fills, from the engine's
+  `decoding` and `decodingTotal` (the load's sources and any asked for
+  since; both back to 0 with the last). A clip whose source is not in
+  yet says "· loading" beside its name, as a failed one says "· not
+  loaded". This covers every way a song opens, not only an import.
+- **Play is not disabled.** It already waited for the audio and started
+  by itself; that wait is now `studio.waiting`: the button turns into a
+  spinner, the screen says "Play starts when the rest is in", and
+  pressing it again (or Stop) calls the start off. A second press no
+  longer starts the song twice.
+- **Dawn's "5 stems loaded" notice** comes when their audio is in, not
+  when the song opens with nothing playable yet, and says how many could
+  not be loaded (`stemsLoadedText`).
+- **One fetch a source.** The load's workers go through `ensureSource`,
+  so a source Play asks for while the load is under way is fetched once;
+  before, each one still in flight was fetched and decoded a second
+  time, and the count went wrong with it.
+
 ## Key, and the changes both ways (2026-10-20)
 
 Kevin: key, time signature and tempo by section in Dawn, as in the stem

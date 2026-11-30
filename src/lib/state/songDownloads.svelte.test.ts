@@ -135,6 +135,39 @@ describe("SongDownloads", () => {
 		expect(downloads.openingInDawn).toBe(false);
 	});
 
+	test("Open in Dawn says so on the page while the stems are copied, not only in the menu that started it (a user's report, 2026-10-30)", async () => {
+		const { downloads } = setup();
+		let finish: (made: { ideaId: string; tracks: number; left: number }) => void = () => {};
+		importSongStems.mockReturnValueOnce(new Promise((r) => (finish = r)));
+		const opening = downloads.openInDawn();
+		// The menu may have closed by now; the notice stays until the copy is done.
+		expect(notify).toHaveBeenLastCalledWith("Loading the song's stems into Dawn…", {
+			id: "open-in-dawn",
+			kind: "info",
+			timeout: null,
+			dismissable: false,
+		});
+		expect(goto).not.toHaveBeenCalled();
+		finish({ ideaId: "idea1", tracks: 5, left: 0 });
+		await opening;
+		// In Dawn the screen takes over ("Loading audio · 0 of 5 ready"): the notice says what arrived, not that it is loaded.
+		expect(notify).toHaveBeenLastCalledWith("5 stems opened in Dawn", {
+			id: "open-in-dawn",
+			kind: "success",
+		});
+	});
+
+	test("Open in Dawn that fails turns the same notice into the error", async () => {
+		const { downloads } = setup();
+		importSongStems.mockRejectedValueOnce(new Error("Network down"));
+		await downloads.openInDawn();
+		expect(notify).toHaveBeenLastCalledWith("Could not load the stems into Dawn: Network down", {
+			id: "open-in-dawn",
+			kind: "error",
+		});
+		expect(goto).not.toHaveBeenCalled();
+	});
+
 	test("saving the default mix sends the rounded levels and the mutes after a confirmation", async () => {
 		vi.stubGlobal(
 			"confirm",

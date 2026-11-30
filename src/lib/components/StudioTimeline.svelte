@@ -996,6 +996,11 @@
 	}
 
 	/** A warped clip's badge: its one stretch as "×1.14", or "warped" when its segments differ. */
+	/** What a clip says of its audio beside its name: on its way in (drawn dim until then), or not to be had. */
+	const CLIP_SOURCE_NOTE: Partial<Record<string, string>> = {
+		decoding: " · loading",
+		failed: " · not loaded",
+	};
 	function warpText(clip: StudioClip): string {
 		const ratio = clip.warp ? warpUniformRatio(clip.warp) : null;
 		return ratio === null ? "warped" : `×${ratio.toFixed(2)}`;
@@ -1727,9 +1732,7 @@
 										? ` · ${takes} takes`
 										: ""}{source?.pending
 										? " · saving…"
-										: source?.status === "failed"
-											? " · not loaded"
-											: ""}
+										: (CLIP_SOURCE_NOTE[source?.status ?? "ready"] ?? "")}
 								</span>
 							</div>
 						{/each}

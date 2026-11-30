@@ -290,6 +290,13 @@ const at = (clientX: number, clientY = 0, more: PointerEventInit = {}) => ({
 });
 
 describe("StudioTimeline", () => {
+	test("a clip whose audio is still coming in says so, where a loaded one says nothing", () => {
+		fake.sources.s1 = source("s1", { status: "decoding" });
+		render(StudioTimeline);
+		expect(clipEl("c1")).toHaveTextContent("Take 1 · loading");
+		expect(clipEl("c3")).toHaveTextContent("Verse · not loaded");
+	});
+
 	test("renders the grid corner, a header per track and a clip per clip with its badges", () => {
 		render(StudioTimeline);
 		expect(screen.getByText("120 bpm · 4/4")).toBeInTheDocument();

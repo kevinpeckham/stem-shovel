@@ -416,8 +416,16 @@ class StudioEngine {
 	notice = $state<string | null>(null);
 	/** Decoded audio held, in bytes, for the readout. */
 	memoryBytes = $state(0);
-	/** How many sources are still decoding. */
+	/** How many sources are still to come in: queued by a load, or fetched and decoding. */
 	decoding = $state(0);
+	/** Out of how many: the load's sources and any asked for since, back to 0 once the last is in. The page's "3 of 8 ready". */
+	decodingTotal = $state(0);
+	/** Play or Record was pressed and is waiting for the song's audio to come in; it starts by itself, and Stop (or Play again) calls it off. */
+	waiting = $state(false);
+	/** The sources counted in `decoding`. */
+	#pending = new Set<string>();
+	/** Which wait a start belongs to: Stop moves it on, so a start that was waiting finds it is no longer wanted. */
+	#waitToken = 0;
 	/** How many warped renderings are under way (docs/multitrack-recorder.md "Warping a clip"). */
 	warping = $state(0);
 	/** The recording pass under way began here on the timeline. */
@@ -711,7 +719,8 @@ class StudioEngine {
 		this.#recount();
 		// Decode in order, a few at a time.
 		const queue = song.sources.filter((s) => needed.has(s.id));
-		this.decoding = queue.length;
+		this.#pending = new Set(queue.map((s) => s.id));
+		this.decoding = this.decodingTotal = this.#pending.size;
 		const generation = ++this.#loadGeneration;
 		const worker = async () => {
 			for (;;) {
@@ -720,17 +729,37 @@ class StudioEngine {
 				try {
 					// On disk and free to stream: ready without a decode (D8).
 					if (await this.#streamsWithoutDecode(s.id)) continue;
-					const { buffer, fetched } = await this.#sourceBuffer(s.id, s.url);
-					this.#holdLoaded(s.id, buffer, fetched);
+					// Through ensureSource, so a source Play asked for meanwhile is fetched once, not twice.
+					const buffer = await this.ensureSource(s.id);
+					if (
+						!buffer &&
+						generation === this.#loadGeneration &&
+						this.sources[s.id]?.status === "decoding"
+					)
+						this.sources[s.id]!.status = "failed";
 				} catch {
 					if (this.sources[s.id]) this.sources[s.id].status = "failed";
 				} finally {
-					if (generation === this.#loadGeneration) this.decoding--;
+					if (generation === this.#loadGeneration) this.#countIn(s.id);
 					this.#recount();
 				}
 			}
 		};
 		await Promise.all(Array.from({ length: LOAD_CONCURRENCY }, worker));
+	}
+	/** A source on its way joins the count (once: a load's queue has counted its own). */
+	#countPending(sourceId: string) {
+		if (this.#pending.has(sourceId)) return;
+		if (this.#pending.size === 0) this.decodingTotal = 0;
+		this.#pending.add(sourceId);
+		this.decoding = this.#pending.size;
+		this.decodingTotal++;
+	}
+	/** A source is in (or failed): one fewer to come, and the total forgotten with the last. */
+	#countIn(sourceId: string) {
+		if (!this.#pending.delete(sourceId)) return;
+		this.decoding = this.#pending.size;
+		if (this.decoding === 0) this.decodingTotal = 0;
 	}
 	/**
 	 * A loaded source held and marked ready, a fetched one copied to disk
@@ -915,17 +944,23 @@ class StudioEngine {
 		const entry = this.sources[sourceId];
 		if (!entry || (!url && !this.#blobs.has(sourceId) && !entry.onDisk)) return null;
 		entry.status = "decoding";
-		this.decoding++;
+		this.#countPending(sourceId);
+		// A song loaded over this one starts its own count and its own fetches: this job must not finish theirs.
+		const generation = this.#loadGeneration;
 		const job = (async () => {
 			try {
 				const { buffer, fetched } = await this.#sourceBuffer(sourceId, url ?? "");
+				if (generation !== this.#loadGeneration) return null;
 				return this.#holdLoaded(sourceId, buffer, fetched) ? buffer : null;
 			} catch {
-				if (this.sources[sourceId]) this.sources[sourceId].status = "failed";
+				if (generation === this.#loadGeneration && this.sources[sourceId])
+					this.sources[sourceId].status = "failed";
 				return null;
 			} finally {
-				this.decoding--;
-				this.#loading.delete(sourceId);
+				if (generation === this.#loadGeneration) {
+					this.#countIn(sourceId);
+					this.#loading.delete(sourceId);
+				}
 				this.#recount();
 			}
 		})();
@@ -3269,9 +3304,7 @@ class StudioEngine {
 	// ── Transport ──────────────────────────────────────────────────────────
 	/** Play from the playhead (or `from`), after a count-in when `countIn` asks for one. */
 	async play(opts: { from?: number; countIn?: boolean; ahead?: number } = {}): Promise<void> {
-		if (this.running) return;
-		await this.open();
-		await this.ensureReferenced();
+		if (!(await this.#whenAudioIsIn())) return;
 		const ctx = this.#ctx!;
 		claimPlayback(this.#transport);
 		// The instruments MIDI clips play through must be awake before their first note is due.
@@ -3655,8 +3688,34 @@ class StudioEngine {
 		this.#halt();
 		this.position = at;
 	}
-	/** Stop: back to where play began (a DAW's stop), or to `at`. */
+	/**
+	 * The context open and every source the arrangement plays ready, before
+	 * a start; `waiting` says so meanwhile. False when nothing is to start:
+	 * the song already runs, another start is waiting, or this one was
+	 * called off while it waited (Stop, or Play again).
+	 */
+	async #whenAudioIsIn(): Promise<boolean> {
+		if (this.running || this.waiting) return false;
+		const token = ++this.#waitToken;
+		this.waiting = true;
+		try {
+			await this.open();
+			await this.ensureReferenced();
+		} finally {
+			if (token === this.#waitToken) this.waiting = false;
+		}
+		return token === this.#waitToken;
+	}
+	/** Calls off a start that is waiting for the audio; false when none was. */
+	#cancelWait(): boolean {
+		if (!this.waiting) return false;
+		this.#waitToken++;
+		this.waiting = false;
+		return true;
+	}
+	/** Stop: back to where play began (a DAW's stop), or to `at`. A start still waiting for the audio is called off. */
 	stop(at?: number) {
+		if (this.#cancelWait()) return;
 		if (!this.running) return;
 		this.#halt();
 		this.position = at ?? this.#stopAt;
@@ -3682,7 +3741,7 @@ class StudioEngine {
 		this.#settleAllAutomation();
 	}
 	toggle() {
-		if (this.running) this.stop();
+		if (this.running || this.waiting) this.stop();
 		else void this.play();
 	}
 	seek(seconds: number) {
@@ -3711,9 +3770,7 @@ class StudioEngine {
 	 * skipped. Stop ends every take at once.
 	 */
 	async record(): Promise<boolean> {
-		if (this.running) return false;
-		await this.open();
-		await this.ensureReferenced();
+		if (!(await this.#whenAudioIsIn())) return false;
 		const ctx = this.#ctx!;
 		const armed = this.armedTracks.filter((t) => t.input && this.inputOpen(t.input.source));
 		if (armed.length === 0) {

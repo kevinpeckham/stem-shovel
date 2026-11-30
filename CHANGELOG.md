@@ -19,6 +19,27 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
   to. Nothing reloads by itself (docs/environment.md, "A new release
   reaches every tab").
 
+### Changed
+
+- **Dawn says on the page that a song is loading** (a user's report,
+  2026-10-30). Opening a song's stems in Dawn showed only a menu item's
+  label, and then a faint count on the status line. Now the song page
+  holds a notice while the stems are copied; Dawn's screen shows "Loading
+  audio · 3 of 8 ready" over a bar that fills, each clip not in yet says
+  "· loading", and an arrangement about to be replaced sits under a
+  scrim. Play pressed meanwhile shows that it is waiting (a spinner, and
+  "Play starts when the rest is in"), and pressing it again calls the
+  start off (docs/multitrack-recorder.md, "Loading, said on the page").
+
+### Fixed
+
+- **Dawn fetched a source twice when Play was pressed during a load**:
+  every source still on its way was fetched and decoded again for the
+  start. The load and the start now share one fetch a source. A second
+  press of Play while the first waited could also start the song twice.
+- **"5 stems loaded" came before any of them could play**: Dawn's notice
+  now waits for their audio and says how many could not be loaded.
+
 ### Technical
 
 - **v0.275.0 reached production before its migration**: the home,
