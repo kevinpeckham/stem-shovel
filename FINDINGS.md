@@ -7,6 +7,24 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A part that sits on the fifth reads as the fifth's key (2026-11-30)
+
+Profile matching (Krumhansl-Kessler here, and any table like it) scores
+a key by how much each pitch class sounds, so a voice that holds the
+fifth over the key's own chords makes the fifth the loudest class and
+its key the best match: a song in E on E, B, A, G♯m and F♯m with a
+vocal resting on B reads as B major. The singer's partials help (a sung
+B carries F♯ and D♯, B major's triad), but the note alone is enough,
+and the chords lean the same way: B is in three of the five. Not
+out-of-tune singing and not hum: the reporter's files measured in tune
+and clean. No weighting of
+the stems fixes it either (weighing a stem by how many classes it
+spreads over favors the drums, the most level of all), and a stronger
+cost on key changes that removes that song's false changes also removes
+Mop Heart's real one. Chords decide what pitch-class counts cannot: A
+major is not in B major. From the reporter's two stems, run through the
+old and new detector (`.screenshots/` scripts, not committed).
+
 ## A component's props follow the page after it is gone (2026-11-30)
 
 In an async function of a component (or of a class the page built with

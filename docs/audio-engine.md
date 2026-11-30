@@ -470,8 +470,19 @@ than one and a display that names them all.
   smallest, the grain of the lowest bins; it was 1.8 to 1.95, rising
   class by class to B). Drums alone still read as some key (F minor on
   MMKK's kit): summed with pitched stems a level chroma moves nothing,
-  since the correlation ignores a constant. Not confirmed against the
-  reporting user's own files.
+  since the correlation ignores a constant. Confirmed afterwards on
+  the reporter's own two stems (a guitar and a vocal, a song in E on E,
+  B, A, G♯m and F♯m): B major on the detector as it was, E major on
+  this one. The files have no hum and are in tune (the vocal 9 cents
+  sharp at its median): the vocal sits on B, the key's fifth, and gave
+  the old band's lean to B a second push. What is left on that song is
+  the profile's own limit: the starting key is E by a narrow margin, the
+  verses (G♯m and F♯m alone) are reported as a change to A♭ minor, and
+  one chorus as B major. A part that holds the fifth beside a part
+  playing the key's chords still reads as the fifth's key in a synthetic
+  test, on the old detector and this one alike; the chord model's runs
+  name the key where the profile cannot (docs/backlog.md, "The key from
+  the detected chords").
 - **An upload belongs to the song it was started on (2026-11-30).** The
   same report's other cause. The song page's component is kept from one
   song to the next, and the props of a component that is gone still
