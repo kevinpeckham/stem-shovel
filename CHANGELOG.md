@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.277.0] - 2026-11-30
+
 ### Added
 
 - **Tempo, key and time signature from the stem player's transport**

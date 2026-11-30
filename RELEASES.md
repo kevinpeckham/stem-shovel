@@ -4,6 +4,23 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.277.0] - 2026-11-30
+
+### Added
+
+- **Change the tempo, key and time signature from the player.** On a
+  song you can edit, the tempo, key and time signature shown beside the
+  transport are now buttons. Each opens its changes as a short list:
+  edit one, remove one, or add one where the playhead is, then Save.
+  It is the same list as in the song's settings, without the trip
+  there. A song that has no tempo, key or time signature yet shows
+  "Set tempo" (or key, or time signature) instead.
+
+### Fixed
+
+- **Home page demo**: ⌘-click (or right-click) on the Comments row now
+  opens the menu to seek or comment there, as it does on a stem.
+
 ## [0.276.0] - 2026-11-30
 
 ### Added
