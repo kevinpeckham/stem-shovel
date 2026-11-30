@@ -544,7 +544,8 @@ committed to the open pull request labeled `report-backlog` or to a new
 
 **The email and the ledger.** One digest a run, sent through Resend from
 `no-reply@<RESEND_MAIL_DOMAIN>` to `TRIAGE_NOTIFY_EMAIL` (dev environment
-only) when the run produced a record, a backlog line or a failure: what
+only; redacted like a secret but left out of Varlock's leak guard, since
+a page that lists members shows the same address on purpose) when the run produced a record, a backlog line or a failure: what
 needs Kevin's direction (with the report's words, the page, the diagnosis
 and the question), the pull requests opened, fixes proposed but not opened
 and why, no action, the backlog, failures, and how many open bug reports
