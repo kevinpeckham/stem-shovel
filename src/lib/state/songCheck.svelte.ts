@@ -22,6 +22,7 @@ import {
 import {
 	askAiAboutSong,
 	chartBarsOf,
+	chordsKey,
 	fillChanges,
 	saveChanges,
 	saveChartTiming,
@@ -91,6 +92,8 @@ interface ScanResult {
 	alternates: string;
 	current: string;
 	applied: boolean;
+	/** Where the keys came from: the song's chords when they are read and sure (docs/audio-engine.md, "The key from the chords"), else the stems' pitch content. */
+	keyFrom: "stems" | "chords";
 }
 
 /** After an upload the mix renders in the background; the check waits for it this long. */
@@ -152,6 +155,7 @@ function scanResultOf(
 	offer: ScanOffer,
 	applied: boolean,
 	current: SongChange[],
+	keyFrom: ScanResult["keyFrom"],
 ): ScanResult {
 	const kinds = new Set(offer.values.map((r) => r.kind));
 	return {
@@ -163,6 +167,7 @@ function scanResultOf(
 		alternates: kinds.has("tempo") ? tempoAlternatesText(detection.tempo) : "",
 		current: applied ? "" : describe(current.filter((c) => kinds.has(c.kind))),
 		applied,
+		keyFrom,
 	};
 }
 
@@ -364,9 +369,14 @@ export class SongCheck {
 		const detection = analyse(combined);
 		// The key per section (or half minute), so a song that moves through keys gets each where it begins (docs/audio-engine.md, "Several keys").
 		const boundaries = this.#keyBoundaries();
-		const keys = detectKeys(
+		const heard = detectKeys(
 			combineKeySegments(buffers.map((b) => extractKeySegments(b, boundaries))),
 		);
+		// The chords name a key where the stems' pitch content cannot (a part resting on the fifth): theirs when they are read and sure.
+		const fromChords = await this.#chordsKeys(target);
+		if (!this.#shows(target)) return;
+		const keys = fromChords ?? heard;
+		const keyFrom = fromChords ? "chords" : "stems";
 		const values = scanChanges(detection, keys);
 		if (values.length === 0) {
 			notify("Nothing could be detected from these stems", { kind: "info" });
@@ -375,13 +385,41 @@ export class SongCheck {
 		// On the declared tempo's ladder the tempo agrees: offer only what differs (docs/tempo-grid-plan.md). Read before a first fill saves the rows.
 		const offer = scanOffer(detection, values, this.#opts.song().changes);
 		if (fresh) {
-			await saveChanges({ ...target, changes: values });
+			await saveChanges({ ...target, changes: values, fromStems: true });
 			if (!this.#shows(target)) return;
 			await this.#opts.onsaved();
 			this.#opts.changes.reset();
-			notify("Tempo, key and time signature set from the stems");
+			notify(
+				keyFrom === "chords"
+					? "Tempo and time signature set from the stems, the key from the chords"
+					: "Tempo, key and time signature set from the stems",
+			);
 		}
-		this.scanResult = scanResultOf(detection, keys, offer, fresh, this.#opts.song().changes);
+		this.scanResult = scanResultOf(
+			detection,
+			keys,
+			offer,
+			fresh,
+			this.#opts.song().changes,
+			keyFrom,
+		);
+	}
+
+	/**
+	 * The song's keys as its chords give them, for a scan: null when the
+	 * chords are not read for the current mix, the read is unsure, the
+	 * request fails (the stems' own key stands), or the scan is an
+	 * alternate arrangement's (the chords are read from Main's mix).
+	 */
+	async #chordsKeys(target: SongTarget): Promise<KeyChange[] | null> {
+		if (target.arrangementId !== null) return null;
+		try {
+			const read = await chordsKey({ id: target.id });
+			if (!read?.sure || read.keys.length === 0) return null;
+			return read.keys.map((k) => ({ ...k, confidence: 1 }));
+		} catch {
+			return null;
+		}
 	}
 
 	replaceFromScan = async () => {
@@ -396,7 +434,13 @@ export class SongCheck {
 			await saveChanges({ ...this.#target(), changes: [...kept, ...values] });
 			await this.#opts.onsaved();
 			this.#opts.changes.reset();
-			notify(`${kindsText(values)} replaced from the stems`);
+			const chords = this.scanResult.keyFrom === "chords" && replaced.includes("key");
+			const from = !chords
+				? "the stems"
+				: replaced.length === 1
+					? "the chords"
+					: "the stems and the chords";
+			notify(`${kindsText(values)} replaced from ${from}`);
 			this.scanResult = { ...this.scanResult, applied: true };
 		} catch (e) {
 			notify(errorMessage(e), { kind: "error" });
@@ -429,7 +473,8 @@ export class SongCheck {
 		}
 		const target = this.#target();
 		try {
-			await saveChanges({ ...target, changes });
+			// Nobody reviewed this: the key is the app's own, and the chords' read may take its place.
+			await saveChanges({ ...target, changes, fromStems: true });
 			await this.#opts.onsaved();
 			// The page may have left while it saved: the rows and the chart's check are the page's, the notice is the song's.
 			const here = this.#shows(target);
@@ -457,7 +502,7 @@ export class SongCheck {
 	async #applyElsewhere(target: SongTarget, summary: string, changes: SongChange[]) {
 		const where = `Detected ${summary} for the song you uploaded to`;
 		try {
-			const { filled } = await fillChanges({ ...target, changes });
+			const { filled } = await fillChanges({ ...target, changes, fromStems: true });
 			if (filled)
 				notify(`${where} — set as its tempo, key and time signature`, { timeout: 12_000 });
 			else notify(`${where}; its own settings are kept`, { kind: "info" });

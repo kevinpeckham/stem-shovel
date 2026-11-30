@@ -18,7 +18,11 @@ vi.mock("#lib/server/blob.js", () => ({
 
 const {
 	chordReadStatesAdmin,
+	replaceSongKey,
 	setSongChords,
+	setSongKeyChords,
+	setSongKeySet,
+	songForChordsKey,
 	songDetectionsFor,
 	songForChords,
 	songsWantingChordsAdmin,
@@ -173,5 +177,64 @@ describe("chordReadStatesAdmin", () => {
 	});
 	it("no ids, no query", async () => {
 		expect(await chordReadStatesAdmin([])).toEqual([]);
+	});
+});
+
+describe("the key from the chords", () => {
+	const tempo = { kind: "tempo" as const, start: 0, value: "110" };
+	const inB = [{ kind: "key" as const, start: 0, value: "B" }, tempo];
+	const inE = [{ kind: "key" as const, start: 0, value: "E" }, tempo];
+	const byChords = { source: "chords" as const, keys: [{ start: 0, value: "E" }] };
+	const seed = (extra: Record<string, unknown> = {}) =>
+		fake.reset({
+			project: [{ id: "p1", accountId: "a1", name: "P", slug: "p", noAi: true }],
+			song: [songOf("s1", 1, { changes: inB, keySet: null, keyChords: null, ...extra })],
+		});
+	const row = () => songRow("s1");
+
+	it("songForChordsKey reads the runs with their mix, the changes, what the app set, and both no-AI flags", async () => {
+		seed({ chordsJson: RUNS, chordsKey: "k1" });
+		expect(await songForChordsKey("s1")).toMatchObject({
+			id: "s1",
+			accountId: "a1",
+			noAi: false,
+			project: { noAi: true },
+			changes: inB,
+			keySet: null,
+			keyChords: null,
+			chordsJson: RUNS,
+			chordsKey: "k1",
+			mixKey: "k1",
+		});
+	});
+
+	it("replaceSongKey writes the new changes and what the app set, only onto the changes it was decided against", async () => {
+		seed();
+		// A copy, as a row read earlier is: the comparison is by content.
+		expect(await replaceSongKey("s1", structuredClone(inB), inE, byChords)).toBe(true);
+		expect(row()).toMatchObject({ changes: inE, keySet: byChords });
+		// The song's changes are no longer what the caller read: nothing is written.
+		const typed = [{ kind: "key" as const, start: 0, value: "D" }, tempo];
+		expect(await replaceSongKey("s1", inB, typed, byChords)).toBe(false);
+		expect(row().changes).toEqual(inE);
+	});
+
+	it("setSongKeyChords keeps the read; setSongKeySet records what the app set, within the account", async () => {
+		seed();
+		const read = {
+			mix: "k1",
+			rule: { keys: [{ start: 0, value: "E major" }], margin: 0.2 },
+			ai: null,
+			keys: [{ start: 0, value: "E major" }],
+			source: "chords" as const,
+			sure: true,
+		};
+		await setSongKeyChords("s1", read);
+		expect(row().keyChords).toEqual(read);
+		const byStems = { source: "stems" as const, keys: [{ start: 0, value: "B" }] };
+		await setSongKeySet("other", "s1", byStems);
+		expect(row().keySet).toBeNull();
+		await setSongKeySet("a1", "s1", byStems);
+		expect(row().keySet).toEqual(byStems);
 	});
 });

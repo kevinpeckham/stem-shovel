@@ -27,6 +27,10 @@ import { musicXmlFromMxl } from "#lib/utils/musicXmlFromMxl.js";
 import { musicXmlSummary } from "#lib/utils/musicXmlSummary.js";
 import { parseReconciledChords } from "#lib/utils/parseReconciledChords.js";
 import { reconcileChordsMessage } from "#lib/utils/reconcileChordsMessage.js";
+import { KEY_FROM_CHORDS_SYSTEM } from "#lib/constants/chordsKey.js";
+import type { ChordminiRuns } from "#lib/utils/chordminiRuns.js";
+import { keyFromChordsMessage } from "#lib/utils/keyFromChordsMessage.js";
+import { parseChordsKeyAnswer } from "#lib/utils/parseChordsKeyAnswer.js";
 
 /**
  * The song-check: a model reads the song's chart beside its rendered mix
@@ -889,7 +893,7 @@ ${examples ? `THIS BAND'S CHARTS, FOR STYLE:\n${examples}` : "No example charts 
  * the transport fails, the failure logged to `ai_request` and thrown.
  */
 async function generateLogged(
-	log: { kind: string; model: string; userId: string; songId: string; prompt: string },
+	log: { kind: string; model: string; userId: string | null; songId: string; prompt: string },
 	started: number,
 	request: Parameters<typeof generateText>[0],
 ): Promise<{ text: string; usage: { inputTokens?: number; outputTokens?: number } }> {
@@ -960,6 +964,52 @@ export async function reconcileChordsWithAi(
 		...log,
 		response: text,
 		parsed: answer.chords ? { chords: answer.chords } : null,
+		error: answer.error,
+		durationMs: Date.now() - started,
+		inputTokens: usage.inputTokens ?? null,
+		outputTokens: usage.outputTokens ?? null,
+	});
+	return answer;
+}
+
+/** The model that reads a key from the chord list: the cheap text model, as the song check's. */
+export const KEY_FROM_CHORDS_MODEL = MODEL;
+
+/**
+ * The song's key read from the chord model's runs by the model, asked
+ * where the rule (`keyFromChords`) is unsure (docs/audio-engine.md, "The
+ * key from the chords"). Text only: the chord list in, keys and where each
+ * begins out. The rule's own answer is not sent, since a handed key is
+ * echoed (stem-bench Study 4). An answer that does not parse comes back as
+ * `{ keys: null, error }`; only a transport failure throws, after it is
+ * logged. Logged as `key-from-chords`; `userId` is null from the chords
+ * job, which no member started.
+ */
+export async function keyFromChordsWithAi(
+	chords: ChordminiRuns,
+	who: { userId: string | null; songId: string },
+): Promise<{ keys: { start: number; value: string }[] | null; error: string | null }> {
+	if (!ENV.AI_GATEWAY_API_KEY) throw new Error("AI_GATEWAY_API_KEY is not configured");
+	const gateway = createGateway({ apiKey: ENV.AI_GATEWAY_API_KEY });
+	const question = keyFromChordsMessage(chords);
+	const started = Date.now();
+	const log = {
+		kind: "key-from-chords",
+		model: KEY_FROM_CHORDS_MODEL,
+		userId: who.userId,
+		songId: who.songId,
+		prompt: `SYSTEM:\n${KEY_FROM_CHORDS_SYSTEM}\n\nUSER:\n${question}`,
+	};
+	const { text, usage } = await generateLogged(log, started, {
+		model: gateway(KEY_FROM_CHORDS_MODEL),
+		system: KEY_FROM_CHORDS_SYSTEM,
+		prompt: question,
+	});
+	const answer = parseChordsKeyAnswer(text, chords.frames * chords.frameSec);
+	await logAiRequest({
+		...log,
+		response: text,
+		parsed: answer.keys ? { keys: answer.keys } : null,
 		error: answer.error,
 		durationMs: Date.now() - started,
 		inputTokens: usage.inputTokens ?? null,

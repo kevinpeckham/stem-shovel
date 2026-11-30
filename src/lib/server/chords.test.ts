@@ -27,8 +27,10 @@ const h = vi.hoisted(() => ({
 	},
 	infer: { chordminiLogits: vi.fn() },
 	beatThis: { beatThisLogits: vi.fn() },
+	key: { applyChordsKey: vi.fn(async () => "replaced") },
 }));
 vi.mock("#lib/server/data.js", () => h.data);
+vi.mock("#lib/server/chordsKey.js", () => h.key);
 vi.mock("#lib/server/blob.js", () => ({}));
 vi.mock("./chordmini/infer.js", () => h.infer);
 vi.mock("./beatThis/infer.js", () => h.beatThis);
@@ -85,6 +87,7 @@ const chordsDirs = async () => (await readdir(tmpdir())).filter((d) => d.startsW
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	h.key.applyChordsKey.mockResolvedValue("replaced");
 	h.data.claimSongChords.mockResolvedValue(true);
 	h.data.songForChords.mockResolvedValue(SONG);
 	// Class 0 (C:min) for the first half of the frames, class 169 (N) after.
@@ -147,6 +150,21 @@ describe("ensureSongChords", () => {
 		expect(h.data.releaseSongChords).not.toHaveBeenCalled();
 		expect(await chordsDirs()).toEqual(before);
 	});
+	test("once the chords are stored, the key is read from them", async () => {
+		const exit = await run();
+		expect(Exit.isSuccess(exit)).toBe(true);
+		expect(h.key.applyChordsKey).toHaveBeenCalledWith("song-1");
+		expect(h.data.setSongChords.mock.invocationCallOrder[0]).toBeLessThan(
+			h.key.applyChordsKey.mock.invocationCallOrder[0]!,
+		);
+	});
+	test("a key step that fails does not cost the song its chords: the job still succeeds, the claim stays cleared", async () => {
+		h.key.applyChordsKey.mockRejectedValue(new Error("gateway down"));
+		const exit = await run();
+		expect(Exit.isSuccess(exit)).toBe(true);
+		expect(h.data.setSongChords).toHaveBeenCalledTimes(1);
+		expect(h.data.releaseSongChords).not.toHaveBeenCalled();
+	});
 	test("a failed model run releases the claim, removes the temp dir and fails with it", async () => {
 		h.infer.chordminiLogits.mockRejectedValue(new Error("wasm died"));
 		const before = await chordsDirs();
@@ -156,6 +174,7 @@ describe("ensureSongChords", () => {
 		expect(h.data.releaseSongChords).toHaveBeenCalledWith("song-1");
 		expect(h.data.setSongChords).not.toHaveBeenCalled();
 		expect(h.beatThis.beatThisLogits).not.toHaveBeenCalled();
+		expect(h.key.applyChordsKey).not.toHaveBeenCalled();
 		expect(await chordsDirs()).toEqual(before);
 	});
 	test("a failed tracker stores empty beats and still stores the chords", async () => {

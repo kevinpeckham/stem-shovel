@@ -13,8 +13,14 @@ vi.mock("ai", () => ({ generateText: vi.fn() }));
 
 const { logAiRequest } = await import("#lib/server/data.js");
 const { generateText } = await import("ai");
-const { chartCacheKey, draftBarLines, draftChartWithAi, readChartWithAi, reconcileChordsWithAi } =
-	await import("./aiDetect");
+const {
+	chartCacheKey,
+	draftBarLines,
+	draftChartWithAi,
+	keyFromChordsWithAi,
+	readChartWithAi,
+	reconcileChordsWithAi,
+} = await import("./aiDetect");
 
 const log = vi.mocked(logAiRequest);
 const generate = vi.mocked(generateText);
@@ -228,5 +234,62 @@ describe("draftChartWithAi", () => {
 				usage: {},
 			} as never);
 		await expect(draftChartWithAi(draftInput, who)).resolves.toMatchObject({ chart: "| D | G |" });
+	});
+});
+
+describe("keyFromChordsWithAi", () => {
+	/** Twenty seconds: E for eight, then B, at half a second a frame. */
+	const chords = {
+		version: "test",
+		frameSec: 0.5,
+		frames: 40,
+		runs: [
+			{ start: 0, end: 16, label: "E", chord: "E" },
+			{ start: 16, end: 40, label: "B", chord: "B" },
+		],
+	};
+	it("a good answer: the keys as the detectors name them, on the cheap text model, logged as key-from-chords", async () => {
+		answers('The E chord is home.\n{"keys":[{"start":0,"key":"E major"}]}');
+		await expect(keyFromChordsWithAi(chords, { userId: null, songId: "s1" })).resolves.toEqual({
+			keys: [{ start: 0, value: "E major" }],
+			error: null,
+		});
+		const request = generate.mock.calls[0][0] as unknown as Record<string, unknown>;
+		expect(request.model).toEqual({ model: "google/gemini-3-flash" });
+		expect(String(request.system)).toMatch(/^You are a careful music theorist\./);
+		expect(String(request.prompt)).toContain(
+			"The recording is 20.0 seconds long.\n0.0 E 8.0\n8.0 B 12.0",
+		);
+		// The rule's own answer is not handed over: a handed key is echoed (stem-bench Study 4).
+		expect(String(request.prompt)).not.toMatch(/major|minor/);
+		expect(log).toHaveBeenCalledWith(
+			expect.objectContaining({
+				kind: "key-from-chords",
+				model: "google/gemini-3-flash",
+				userId: null,
+				songId: "s1",
+				parsed: { keys: [{ start: 0, value: "E major" }] },
+				error: null,
+				inputTokens: 100,
+				outputTokens: 20,
+			}),
+		);
+	});
+	it("an answer that is not a key is no keys and the reason, logged, not a throw", async () => {
+		answers('{"keys":[{"start":0,"key":"E mixolydian"}]}');
+		await expect(keyFromChordsWithAi(chords, who)).resolves.toEqual({
+			keys: null,
+			error: 'not a major or minor key: "E mixolydian"',
+		});
+		expect(log).toHaveBeenCalledWith(
+			expect.objectContaining({ kind: "key-from-chords", parsed: null }),
+		);
+	});
+	it("a transport failure is logged and thrown", async () => {
+		generate.mockRejectedValue(new Error("gateway down"));
+		await expect(keyFromChordsWithAi(chords, who)).rejects.toThrow("gateway down");
+		expect(log).toHaveBeenCalledWith(
+			expect.objectContaining({ kind: "key-from-chords", error: "gateway down" }),
+		);
 	});
 });

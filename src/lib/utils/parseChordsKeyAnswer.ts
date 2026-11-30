@@ -16,32 +16,47 @@ export function parseChordsKeyAnswer(
 	durationSeconds: number,
 ): { keys: { start: number; value: string }[] | null; error: string | null } {
 	const refuse = (error: string) => ({ keys: null, error });
-	const json = text.match(/\{[\s\S]*\}/)?.[0];
-	if (!json) return refuse("no JSON in the answer");
-	let value: unknown;
-	try {
-		value = JSON.parse(json);
-	} catch {
-		return refuse("JSON parse failed");
-	}
-	const entries = (value as { keys?: unknown } | null)?.keys;
-	if (!Array.isArray(entries) || entries.length === 0) return refuse("no keys in the answer");
-	if (entries.length > CHORDS_KEY_MAX) return refuse(`more than ${CHORDS_KEY_MAX} keys`);
+	const entries = keysIn(text);
+	if (typeof entries === "string") return refuse(entries);
 	const keys: { start: number; value: string }[] = [];
-	for (const entry of entries as { start?: unknown; key?: unknown }[]) {
-		if (typeof entry?.start !== "number" || !Number.isFinite(entry.start) || entry.start < 0)
-			return refuse("a key without a start time");
-		if (entry.start >= durationSeconds) return refuse("a key starts after the recording ends");
-		const m = /^([A-G])([#b♯♭]?)\s+(major|minor)$/i.exec(String(entry.key ?? "").trim());
-		if (!m) return refuse(`not a major or minor key: ${JSON.stringify(entry.key ?? null)}`);
-		const accidental = m[2] === "#" || m[2] === "♯" ? 1 : m[2] ? -1 : 0;
-		const tonic = (LETTERS[m[1]!.toUpperCase()]! + accidental + 12) % 12;
-		keys.push({
-			start: entry.start,
-			value: `${DETECTOR_NOTE_NAMES[tonic]} ${m[3]!.toLowerCase()}`,
-		});
+	for (const entry of entries) {
+		const key = keyOf(entry, durationSeconds);
+		if (typeof key === "string") return refuse(key);
+		keys.push(key);
 	}
 	keys.sort((a, b) => a.start - b.start);
 	keys[0]!.start = 0;
 	return { keys: keys.filter((k, i) => i === 0 || k.value !== keys[i - 1]!.value), error: null };
+}
+
+type Entry = { start?: unknown; key?: unknown } | null;
+
+/** The answer's `keys` array, or why there is none. */
+function keysIn(text: string): Entry[] | string {
+	const json = text.match(/\{[\s\S]*\}/)?.[0];
+	if (!json) return "no JSON in the answer";
+	let value: unknown;
+	try {
+		value = JSON.parse(json);
+	} catch {
+		return "JSON parse failed";
+	}
+	const entries = (value as { keys?: unknown } | null)?.keys;
+	if (!Array.isArray(entries) || entries.length === 0) return "no keys in the answer";
+	if (entries.length > CHORDS_KEY_MAX) return `more than ${CHORDS_KEY_MAX} keys`;
+	return entries as Entry[];
+}
+
+/** One entry as a key and where it begins, or why it is refused. */
+function keyOf(entry: Entry, durationSeconds: number): { start: number; value: string } | string {
+	const start = entry?.start;
+	if (typeof start !== "number" || !Number.isFinite(start) || start < 0)
+		return "a key without a start time";
+	if (start >= durationSeconds) return "a key starts after the recording ends";
+	const named = typeof entry?.key === "string" ? entry.key.trim() : "";
+	const m = /^([A-G])([#b♯♭]?)\s+(major|minor)$/i.exec(named);
+	if (!m) return `not a major or minor key: ${JSON.stringify(entry?.key ?? null)}`;
+	const accidental = m[2] === "#" || m[2] === "♯" ? 1 : m[2] ? -1 : 0;
+	const tonic = (LETTERS[m[1]!.toUpperCase()]! + accidental + 12) % 12;
+	return { start, value: `${DETECTOR_NOTE_NAMES[tonic]} ${m[3]!.toLowerCase()}` };
 }

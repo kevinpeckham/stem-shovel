@@ -31,6 +31,15 @@ const TONIC_BONUS = 0.5;
 /** What a change of key costs, in windows' worth of chords that fit only the new key: a change must be clear and last. */
 const CHANGE_COST = 1;
 
+/** The model's quality names by how they begin, with the triad each is counted as (anything else, a seventh or a sixth among them, is major). */
+const QUALITY_TRIADS: [string, Triad][] = [
+	["min", "min"],
+	["hdim", "dim"],
+	["dim", "dim"],
+	["aug", "aug"],
+	["sus", "sus"],
+];
+
 /** A model label's triad ("A:min7" is A minor, "D:7" is D major); null for N, X and what is not a chord. */
 function triadOf(label: string): { root: number; kind: Triad } | null {
 	const m = /^([A-G])([#b]*)(?::([a-z]+))?/.exec(label);
@@ -38,16 +47,15 @@ function triadOf(label: string): { root: number; kind: Triad } | null {
 	let root = LETTERS[m[1]!]!;
 	for (const accidental of m[2]!) root += accidental === "#" ? 1 : -1;
 	const quality = m[3] ?? "maj";
-	const kind: Triad = quality.startsWith("min")
-		? "min"
-		: quality.startsWith("dim") || quality.startsWith("hdim")
-			? "dim"
-			: quality.startsWith("aug")
-				? "aug"
-				: quality.startsWith("sus")
-					? "sus"
-					: "maj";
+	const kind = QUALITY_TRIADS.find(([prefix]) => quality.startsWith(prefix))?.[1] ?? "maj";
 	return { root: ((root % 12) + 12) % 12, kind };
+}
+
+/** Whether a triad belongs to a key: every tone in its scale, or the major V a minor key borrows. */
+function fitsKey(root: number, kind: Triad, tonic: number, minor: boolean): boolean {
+	if (minor && kind === "maj" && root === (tonic + 7) % 12) return true;
+	const scale = (minor ? MINOR_SCALE : MAJOR_SCALE).map((step) => (step + tonic) % 12);
+	return TRIADS[kind].every((interval) => scale.includes((root + interval) % 12));
 }
 
 /**
@@ -56,19 +64,12 @@ function triadOf(label: string): { root: number; kind: Triad } | null {
  * too), and the tonic triad half as much again.
  */
 function worthOf(root: number, kind: Triad): number[] {
-	const tones = TRIADS[kind].map((interval) => (root + interval) % 12);
-	const out: number[] = [];
-	for (let tonic = 0; tonic < 12; tonic++) {
-		for (const minor of [false, true]) {
-			const scale = (minor ? MINOR_SCALE : MAJOR_SCALE).map((step) => (step + tonic) % 12);
-			const fits =
-				tones.every((tone) => scale.includes(tone)) ||
-				(minor && kind === "maj" && root === (tonic + 7) % 12);
-			const isTonic = root === tonic && kind === (minor ? "min" : "maj");
-			out.push((fits ? 1 : 0) + (isTonic ? TONIC_BONUS : 0));
-		}
-	}
-	return out;
+	return Array.from({ length: 24 }, (_, key) => {
+		const tonic = key >> 1;
+		const minor = key % 2 === 1;
+		const isTonic = root === tonic && kind === (minor ? "min" : "maj");
+		return (fitsKey(root, kind, tonic, minor) ? 1 : 0) + (isTonic ? TONIC_BONUS : 0);
+	});
 }
 
 const keyName = (index: number) =>
@@ -87,23 +88,8 @@ const keyName = (index: number) =>
 export function keyFromChords(read: ChordminiRuns): ChordsKeyRead {
 	const duration = read.frames * read.frameSec;
 	const starts = keyWindows(duration);
-	const rows = starts.map(() => Array.from({ length: 24 }, () => 0));
-	const chordSeconds = starts.map(() => 0);
-	for (const run of read.runs) {
-		const triad = triadOf(run.label);
-		if (!triad) continue;
-		const worth = worthOf(triad.root, triad.kind);
-		const from = run.start * read.frameSec;
-		const to = run.end * read.frameSec;
-		for (let w = 0; w < starts.length; w++) {
-			const seconds = Math.min(to, starts[w + 1] ?? duration) - Math.max(from, starts[w]!);
-			if (seconds <= 0) continue;
-			chordSeconds[w]! += seconds;
-			for (let k = 0; k < 24; k++) rows[w]![k]! += worth[k]! * seconds;
-		}
-	}
-	const total = chordSeconds.reduce((a, b) => a + b, 0);
-	if (total <= 0) return { keys: [], margin: 0 };
+	const { rows, chordSeconds } = windowScores(read, starts, duration);
+	if (chordSeconds.every((seconds) => seconds <= 0)) return { keys: [], margin: 0 };
 	// A window's row as a share of a full window, so a window that is mostly silence says little.
 	const length = starts.length > 1 ? starts[1]! - starts[0]! : Math.max(duration, 1);
 	const path = bestPath(
@@ -120,6 +106,25 @@ export function keyFromChords(read: ChordminiRuns): ChordsKeyRead {
 		w = end;
 	}
 	return { keys, margin: Math.max(0, margin) };
+}
+
+/** Per window: the chord seconds that count for each of the 24 keys, and the chord seconds in all. */
+function windowScores(read: ChordminiRuns, starts: number[], duration: number) {
+	const rows = starts.map(() => Array.from({ length: 24 }, () => 0));
+	const chordSeconds = starts.map(() => 0);
+	for (const run of read.runs) {
+		const triad = triadOf(run.label);
+		if (!triad) continue;
+		const worth = worthOf(triad.root, triad.kind);
+		starts.forEach((start, w) => {
+			const to = Math.min(run.end * read.frameSec, starts[w + 1] ?? duration);
+			const seconds = to - Math.max(run.start * read.frameSec, start);
+			if (seconds <= 0) return;
+			chordSeconds[w]! += seconds;
+			for (let k = 0; k < 24; k++) rows[w]![k]! += worth[k]! * seconds;
+		});
+	}
+	return { rows, chordSeconds };
 }
 
 /** The best-scoring key per window when every change of key costs `cost` (Viterbi over the 24 keys). */

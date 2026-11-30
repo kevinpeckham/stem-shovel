@@ -4,7 +4,7 @@ import { background } from "#lib/server/background.js";
 import { notifySong } from "#lib/server/notifications.js";
 import { DraftStoppedError, draftStopNotice } from "#lib/utils/draftStopped.js";
 import { chartHash, checkTimingMap } from "@barmark/sync";
-import { SongChangesSaveSchema } from "#lib/val/SongChangeSchema.js";
+import { type SongChange, SongChangesSaveSchema } from "#lib/val/SongChangeSchema.js";
 import { ChartlessGridUseSchema } from "#lib/val/ChartlessGridUseSchema.js";
 import { ChartColumnsChangeSchema } from "#lib/val/ChartColumnsChangeSchema.js";
 import { SongSectionsSaveSchema } from "#lib/val/SongSectionSchema.js";
@@ -57,6 +57,7 @@ import {
 	updateSong as update,
 	updateSongChanges,
 	fillSongChanges,
+	setSongKeySet,
 	updateSongSections,
 	createShareLink,
 	addSongCredit as addCredit,
@@ -102,6 +103,8 @@ import { SongStageSetSchema } from "#lib/val/SongStageSchema.js";
 import { SongCreditAddSchema } from "#lib/val/ArtistSchema.js";
 import { HOUR, MINUTE, rateLimited } from "#lib/server/rateLimit.js";
 import { barChordsOfSegments } from "#lib/utils/barChordsOfSegments.js";
+import { keySetOf } from "#lib/utils/keySetOf.js";
+import { chordsKeyFor } from "#lib/server/chordsKey.js";
 import { error, invalid, redirect } from "@sveltejs/kit";
 
 /**
@@ -291,14 +294,46 @@ export const saveSections = command(SongSectionsSaveSchema, async ({ id, section
  */
 export const saveChanges = command(
 	SongChangesSaveSchema,
-	async ({ id, changes, arrangementId }) => {
+	async ({ id, changes, arrangementId, fromStems }) => {
 		const { locals } = getRequestEvent();
 		const { accountId } = await memberOf(locals, accountOfSong, id);
 		const result = await updateSongChanges(accountId, id, changes, {}, arrangementId);
 		if (!result.ok) error(400, result.error);
+		if (fromStems) await keySetByStems(accountId, id, arrangementId, result.changes);
 		return result.changes;
 	},
 );
+
+/**
+ * Records that the key among `changes` was set by the app from the stems
+ * (docs/audio-engine.md, "The key from the chords"). The song's own key
+ * only: the chords are read from Main's mix, so an alternate's settings are
+ * never replaced.
+ */
+async function keySetByStems(
+	accountId: string,
+	songId: string,
+	arrangementId: string | null | undefined,
+	changes: SongChange[],
+) {
+	if (arrangementId) return;
+	await setSongKeySet(accountId, songId, keySetOf("stems", changes));
+}
+
+/**
+ * The song's key as its chords give it, for Scan stems (chordsKey.ts): the
+ * keys named as the detectors name them, what read them, and whether the
+ * read is sure. Null when the song has no chords for its current mix, is
+ * marked "no AI", or the member has asked too often.
+ */
+export const chordsKey = command(IdSchema, async ({ id }) => {
+	const { locals } = getRequestEvent();
+	const user = requireUser(locals);
+	const { accountId } = await memberOf(locals, accountOfSong, id);
+	if (await rateLimited(`chords-key:${user.id}`, 30, HOUR)) return null;
+	const read = await chordsKeyFor(accountId, id, user.id);
+	return read ? { keys: read.keys, source: read.source, sure: read.sure } : null;
+});
 
 /**
  * `saveChanges` for a song that has no tempo, key or time signature yet,
@@ -307,11 +342,13 @@ export const saveChanges = command(
  */
 export const fillChanges = command(
 	SongChangesSaveSchema,
-	async ({ id, changes, arrangementId }) => {
+	async ({ id, changes, arrangementId, fromStems }) => {
 		const { locals } = getRequestEvent();
 		const { accountId } = await memberOf(locals, accountOfSong, id);
 		const result = await fillSongChanges(accountId, id, changes, arrangementId);
 		if (!result.ok) error(400, result.error);
+		if (fromStems && result.filled)
+			await keySetByStems(accountId, id, arrangementId, result.changes);
 		return { filled: result.filled };
 	},
 );

@@ -862,6 +862,86 @@ describe("side effects of the editor-gated functions", () => {
 	});
 });
 
+describe("a detection from the stems marks its key as the app's own", () => {
+	const heard = [
+		{ kind: "key" as const, start: 0, value: "B" },
+		{ kind: "tempo" as const, start: 0, value: "110" },
+	];
+	const byStems = { source: "stems", keys: [{ start: 0, value: "B" }] };
+	beforeEach(() => asEditorOf(ACCOUNT));
+
+	it("saveChanges with fromStems records the key rows it saved; a member's own save records nothing", async () => {
+		data.updateSongChanges.mockResolvedValue({ ok: true, changes: heard });
+		await call(songs.saveChanges, { id: SONG, changes: heard, fromStems: true });
+		expect(data.setSongKeySet).toHaveBeenCalledWith(ACCOUNT, SONG, byStems);
+		data.setSongKeySet.mockClear();
+		await call(songs.saveChanges, { id: SONG, changes: heard });
+		expect(data.setSongKeySet).not.toHaveBeenCalled();
+	});
+
+	it("an alternate arrangement's settings are never marked: the chords are Main's", async () => {
+		data.updateSongChanges.mockResolvedValue({ ok: true, changes: heard });
+		await call(songs.saveChanges, {
+			id: SONG,
+			changes: heard,
+			fromStems: true,
+			arrangementId: fakeId("arr-one"),
+		});
+		expect(data.setSongKeySet).not.toHaveBeenCalled();
+	});
+
+	it("fillChanges records the key only when it filled the song", async () => {
+		data.fillSongChanges.mockResolvedValue({ ok: true, filled: false, changes: [] });
+		await call(songs.fillChanges, { id: SONG, changes: heard, fromStems: true });
+		expect(data.setSongKeySet).not.toHaveBeenCalled();
+		data.fillSongChanges.mockResolvedValue({ ok: true, filled: true, changes: heard });
+		await call(songs.fillChanges, { id: SONG, changes: heard, fromStems: true });
+		expect(data.setSongKeySet).toHaveBeenCalledWith(ACCOUNT, SONG, byStems);
+	});
+});
+
+describe("chordsKey", () => {
+	const stored = {
+		mix: "mix-1",
+		rule: { keys: [{ start: 0, value: "E major" }], margin: 0.2 },
+		ai: null,
+		keys: [{ start: 0, value: "E major" }],
+		source: "chords",
+		sure: true,
+	};
+	const row = {
+		id: SONG,
+		accountId: ACCOUNT,
+		noAi: false,
+		project: { noAi: false },
+		changes: [],
+		keySet: null,
+		keyChords: stored,
+		chordsJson: { version: "v", frameSec: 0.5, frames: 0, runs: [] },
+		chordsKey: "mix-1",
+		mixKey: "mix-1",
+	};
+	it("a member gets the chords' key, what read it and whether it is sure", async () => {
+		asEditorOf(ACCOUNT);
+		data.songForChordsKey.mockResolvedValue(row);
+		await expect(call(songs.chordsKey, { id: SONG })).resolves.toEqual({
+			keys: [{ start: 0, value: "E major" }],
+			source: "chords",
+			sure: true,
+		});
+	});
+	it("null without chords for the mix, and past the hourly limit; 404 for an outsider", async () => {
+		asEditorOf(ACCOUNT);
+		data.songForChordsKey.mockResolvedValue({ ...row, chordsKey: "mix-0" });
+		await expect(call(songs.chordsKey, { id: SONG })).resolves.toBeNull();
+		data.songForChordsKey.mockResolvedValue(row);
+		rateLimited.mockResolvedValue(true);
+		await expect(call(songs.chordsKey, { id: SONG })).resolves.toBeNull();
+		asOutsider();
+		await expect(call(songs.chordsKey, { id: SONG })).rejects.toMatchObject(httpError(404));
+	});
+});
+
 describe("reconcileChords", () => {
 	const input = {
 		id: SONG,

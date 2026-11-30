@@ -29,6 +29,9 @@
 	import type { SongChange } from "#lib/val/SongChangeSchema.js";
 
 	type ScanResult = NonNullable<SongCheck["scanResult"]>;
+	/** What a scan read from, in the card's words: the key is the chords' when they are read and sure. */
+	const SCAN_SET_FROM = { stems: "the stems", chords: "the stems, the key from the chords" };
+	const SCAN_SUGGESTER = { stems: "The stems", chords: "The stems and the chords" };
 
 	/**
 	 * The song settings' Tempo & key tab: the scan, the chord detection and
@@ -338,15 +341,16 @@
 {#snippet scanCard(result: ScanResult)}
 	<p class="mt-2 rounded bg-white/5 px-3 py-2 text-sm">
 		{#if result.applied}
-			Set from the stems: <strong>{result.summary}</strong>{#if result.alternates}<span
-					class="ml-1 text-dim">({result.alternates})</span
+			Set from {SCAN_SET_FROM[result.keyFrom]}:
+			<strong>{result.summary}</strong>{#if result.alternates}<span class="ml-1 text-dim"
+					>({result.alternates})</span
 				>{/if}. Adjust below if the song knows better.
 		{:else}
 			{#if result.ladder}
 				{check.agreementText(result.ladder, result.detection)}
 			{/if}
 			{#if result.values.length > 0}
-				{result.ladder ? "They" : "The stems"} suggest
+				{result.ladder ? "They" : SCAN_SUGGESTER[result.keyFrom]} suggest
 				<strong>{result.summary}</strong>{#if result.alternates}<span class="ml-1 text-dim"
 						>({result.alternates})</span
 					>{/if}; the song has {result.current}. Replace?

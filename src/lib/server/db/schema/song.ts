@@ -111,6 +111,25 @@ export const song = table(
 			.$type<import("../../../utils/beatThisBeats").BeatThisBeats>(),
 		beatsKey: t.text("beats_key"),
 		/**
+		 * The key as the chord model's runs give it (utils/keyFromChords.ts,
+		 * and the model where the rule is unsure; docs/audio-engine.md, "The
+		 * key from the chords"), with the mix it was read from. Written by
+		 * the chords job after the runs, and by Scan stems for a song read
+		 * before this existed.
+		 */
+		keyChords: t
+			.text("key_chords", { mode: "json" })
+			.$type<import("../../../utils/songKeyReads").ChordsKey>(),
+		/**
+		 * The key rows the app itself last set (an upload's detection, then
+		 * the chords' key in its place). While `changes` still holds exactly
+		 * these, nobody has typed a key and a better read may replace it;
+		 * null for a song whose key the app never set.
+		 */
+		keySet: t
+			.text("key_set", { mode: "json" })
+			.$type<import("../../../utils/songKeyReads").KeySetByApp>(),
+		/**
 		 * The chart's timing map (@barmark/sync's "barmark-timing" v1;
 		 * docs/audio-engine.md, "The timing map"): when each played bar of
 		 * `chartMarkdown` starts in the mix, from the detections' bar grid the

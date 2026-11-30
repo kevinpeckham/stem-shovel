@@ -13,6 +13,7 @@ import { chartHash } from "@barmark/sync";
 const remote = vi.hoisted(() => ({
 	askAiAboutSong: vi.fn(),
 	chartBarsOf: vi.fn(),
+	chordsKey: vi.fn(),
 	fillChanges: vi.fn(),
 	saveChanges: vi.fn(),
 	saveChartTiming: vi.fn(),
@@ -35,7 +36,33 @@ const ANSWER: AiAnswer = {
 	notes: "",
 };
 
-function make(changes: SongChange[] = [], hasScore = true, arrangementId: string | null = null) {
+/**
+ * Twenty seconds of a C major triad struck twice a second, as the player's
+ * decoded stem: enough for the stems' detector to hear a tempo and C major.
+ */
+function stemInC(): AudioBuffer {
+	const sr = 32000;
+	const data = new Float32Array(20 * sr);
+	for (let i = 0; i < data.length; i++) {
+		const sinceStrike = (i % (sr / 2)) / sr;
+		for (const hz of [261.63, 329.63, 392])
+			data[i]! += 0.2 * Math.sin((2 * Math.PI * hz * i) / sr) * Math.exp(-6 * sinceStrike);
+	}
+	return {
+		sampleRate: sr,
+		length: data.length,
+		numberOfChannels: 1,
+		duration: data.length / sr,
+		getChannelData: () => data,
+	} as unknown as AudioBuffer;
+}
+
+function make(
+	changes: SongChange[] = [],
+	hasScore = true,
+	arrangementId: string | null = null,
+	buffers: AudioBuffer[] = [],
+) {
 	let song = { id: "song1", arrangementId, changes, sections: [], startAt: null };
 	/** The page moves to another song: its component, and so this check, is kept. */
 	const moveTo = (id: string, has: SongChange[] = []) => {
@@ -55,7 +82,11 @@ function make(changes: SongChange[] = [], hasScore = true, arrangementId: string
 	const check = new SongCheck({
 		song: () => song,
 		engine: () =>
-			({ status: "ready", duration: 60, decodedBuffers: async () => [] }) as unknown as StemEngine,
+			({
+				status: "ready",
+				duration: 60,
+				decodedBuffers: async () => buffers,
+			}) as unknown as StemEngine,
 		aiAvailable: () => true,
 		hasScore: () => hasScore,
 		changes: rows,
@@ -69,6 +100,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	remote.askAiAboutSong.mockResolvedValue(ANSWER);
 	remote.chartBarsOf.mockResolvedValue({ bars: null, reason: "none" });
+	remote.chordsKey.mockResolvedValue(null);
 	remote.saveChanges.mockResolvedValue(undefined);
 	remote.fillChanges.mockResolvedValue({ filled: true });
 	remote.saveChartTiming.mockResolvedValue({ saved: true });
@@ -157,6 +189,7 @@ describe("SongCheck", () => {
 			alternates: "",
 			current: "90 bpm · G",
 			applied: false,
+			keyFrom: "stems",
 		};
 		await check.replaceFromScan();
 		expect(remote.saveChanges).toHaveBeenCalledWith({
@@ -184,13 +217,74 @@ describe("SongCheck", () => {
 			{ start: 0, value: "E♭ major", confidence: 1 },
 			{ start: 30, value: "C♯ minor", confidence: 1 },
 		]);
+		// Nobody reviewed it: the key is marked as the app's own, so the chords' read may replace it.
 		expect(remote.saveChanges).toHaveBeenCalledWith({
 			id: "song1",
 			arrangementId: null,
+			fromStems: true,
 			changes: expect.arrayContaining([
 				{ kind: "key", start: 0, value: "Eb" },
 				{ kind: "key", start: 30, value: "C#m" },
 			]),
+		});
+	});
+
+	describe("Scan stems takes the key from the song's chords when they are read", () => {
+		const inE = { keys: [{ start: 0, value: "E major" }], source: "chords", sure: true };
+		const keyRows = (call: unknown) =>
+			(call as { changes: SongChange[] }).changes.filter((c) => c.kind === "key");
+
+		test("a song without settings: tempo and time signature from the stems, the key from the chords, saved as the app's own", async () => {
+			remote.chordsKey.mockResolvedValue(inE);
+			const { check } = make([], false, null, [stemInC()]);
+			await check.scanStems();
+			expect(remote.chordsKey).toHaveBeenCalledWith({ id: "song1" });
+			const saved = remote.saveChanges.mock.calls[0]![0] as { fromStems?: boolean };
+			expect(saved.fromStems).toBe(true);
+			expect(keyRows(saved)).toEqual([{ kind: "key", start: 0, value: "E" }]);
+			expect((saved as { changes: SongChange[] }).changes.map((c) => c.kind)).toContain("tempo");
+			expect(notify).toHaveBeenCalledWith(
+				"Tempo and time signature set from the stems, the key from the chords",
+			);
+			expect(check.scanResult?.keyFrom).toBe("chords");
+		});
+
+		test("a song with settings is offered the chords' key, and Replace says where it came from", async () => {
+			remote.chordsKey.mockResolvedValue({ ...inE, source: "chords-ai" });
+			const { check } = make([{ kind: "key", start: 0, value: "B" }], false, null, [stemInC()]);
+			await check.scanStems();
+			expect(remote.saveChanges).not.toHaveBeenCalled();
+			expect(check.scanResult?.keyFrom).toBe("chords");
+			expect(check.scanResult?.values.filter((c) => c.kind === "key")).toEqual([
+				{ kind: "key", start: 0, value: "E" },
+			]);
+			await check.replaceFromScan();
+			// A member looked and chose: this key is theirs, not the app's own.
+			expect(remote.saveChanges.mock.calls[0]![0]).not.toHaveProperty("fromStems");
+			expect(notify).toHaveBeenLastCalledWith(
+				expect.stringMatching(/replaced from the stems and the chords$/),
+			);
+		});
+
+		test("no chords read, an unsure read, or a failed request: the stems' own key, and no error shown", async () => {
+			for (const answer of [null, { ...inE, sure: false }, new Error("offline")]) {
+				vi.clearAllMocks();
+				if (answer instanceof Error) remote.chordsKey.mockRejectedValue(answer);
+				else remote.chordsKey.mockResolvedValue(answer);
+				const { check } = make([], false, null, [stemInC()]);
+				await check.scanStems();
+				expect(keyRows(remote.saveChanges.mock.calls[0]![0])).toEqual([
+					{ kind: "key", start: 0, value: "C" },
+				]);
+				expect(notify).toHaveBeenCalledWith("Tempo, key and time signature set from the stems");
+				expect(check.scanResult?.keyFrom).toBe("stems");
+			}
+		});
+
+		test("an alternate arrangement is not asked: the chords are read from Main's mix", async () => {
+			const { check } = make([], false, "arr1", [stemInC()]);
+			await check.scanStems();
+			expect(remote.chordsKey).not.toHaveBeenCalled();
 		});
 	});
 
@@ -238,6 +332,7 @@ describe("SongCheck", () => {
 			expect(remote.fillChanges).toHaveBeenCalledWith({
 				id: "song1",
 				arrangementId: null,
+				fromStems: true,
 				changes: expect.arrayContaining([{ kind: "key", start: 0, value: "G" }]),
 			});
 			expect(notify).toHaveBeenCalledWith(
