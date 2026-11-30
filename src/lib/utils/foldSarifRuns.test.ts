@@ -2,7 +2,8 @@ import { describe, expect, test } from "vite-plus/test";
 import { foldSarifRuns } from "./foldSarifRuns";
 
 const at = (uri: string) => [{ physicalLocation: { artifactLocation: { uri } } }];
-const run = (rules: string[], results: unknown[]) => ({
+type Result = { ruleId?: string; locations?: unknown[]; [key: string]: unknown };
+const run = (rules: string[], results: Result[]) => ({
 	tool: { driver: { name: "fallow", rules: rules.map((id) => ({ id })) } },
 	results,
 });
