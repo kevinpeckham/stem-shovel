@@ -25,6 +25,33 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ### Fixed
 
+- **A new song's key came out as B, or as another song's** (a user's
+  report, 2026-11-30). Two causes. The key detector leaned to B on
+  anything unpitched: its band gave B the most bins, and a rest's noise
+  floor or mains hum (60 Hz and its harmonics sit on B and F♯) voted as
+  much as a bar of music. A band is now whole octaves, weighted so no
+  pitch class gains from its shape, and a stem's rests (30 dB under its
+  loudest) do not vote; on dev's six songs with typed keys the upload
+  reads all six starting keys (five before). And an upload's detection
+  was saved to whichever song the page showed when it finished: open the
+  next song while stems still uploaded and its key landed there, or was
+  lost on the project's page. The detection now goes to the song the
+  batch was started on (`fillChanges`: only if that song has no settings
+  yet), with a notice that says so (docs/audio-engine.md "The key's lean
+  to B", "An upload belongs to the song it was started on").
+- **Stems of a batch could land on another song**: the same cause. A
+  batch's later files were reserved on the song the page showed by then,
+  not the one they were dropped on. The uploader and "Replace stems" now
+  hold the song from the moment a batch starts, and the version offer
+  and memory warning appear only on that song's page.
+- **A scan or an AI answer for one song no longer shows on, or is saved
+  to, the next**: Scan stems and the AI's check keep the song they began
+  on, and what was read is forgotten when the page moves to another song.
+- **Dev's project and members pages answered 500 to a signed-in member**
+  since v0.273.0: `TRIAGE_NOTIFY_EMAIL` was `@sensitive`, and Varlock's
+  leak guard refused any page that showed the same address in its member
+  list. It is now `@sensitive={preventLeaks=false}` (still redacted in
+  logs). Dev only: no other stage has the variable.
 - **Bar numbers and chords around jumps and replays** (from barmark): a
   bar after a jump inside its row drew an earlier bar's chord; a row
   whose first bar no pass plays could be numbered off; and the engraved

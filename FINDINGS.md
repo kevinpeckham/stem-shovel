@@ -7,6 +7,57 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A component's props follow the page after it is gone (2026-11-30)
+
+In an async function of a component (or of a class the page built with
+`song: () => data.song`), a prop read after an `await` is the page's
+data as it is then, not as it was when the function began, and that
+holds after the component is destroyed. The song page's component is
+kept from one song to the next, and SvelteKit hands a page its data
+through props that stay live: `StemUploader.run` read `songId` for each
+file's reservation, so with the next song opened mid-batch the later
+files were reserved on that song, and the batch's detection was saved to
+it; on the project's page `data.song` is undefined and the same read
+threw. Take what an action is about (the song's id, the callbacks) into
+constants before the first `await`, and compare against the live prop
+only to ask "does the page still show it?" (`SongCheck`'s `#shows`, the
+uploader's `stillShown`, which catches the throw). Found on a user's
+report of new songs taking a wrong key; reproduced in a browser on dev
+before the unit tests were written.
+
+## Linear FFT bins give the top of a chroma band the most say (2026-11-30)
+
+Folding FFT bins into pitch classes by nearest semitone, unweighted,
+counts a semitone by its width in hertz: the band's top octave holds as
+many bins as everything under it, and if the band does not end on the
+octave of where it began, the classes with one semitone more win. With
+110 Hz to 4.2 kHz that was B (117 bins to D's 66), so anything unpitched
+read as a key around B, and since each frame was normalized before
+summing, a rest's noise floor or mains hum counted as a bar of music (60
+Hz hum and its harmonics are B and F♯ outright; 50 Hz would be G).
+Weight a peak by 1/f, keep the band a whole number of octaves, and fade
+its first and last octave with raised cosines (an octave apart they sum
+to one, so a sloped spectrum does not pile onto the band's lowest note);
+skip frames far under the stem's own loudest. Pearson correlation
+ignores a constant, so a level chroma from drums then moves nothing when
+summed with pitched stems. `src/lib/audio/analysis.ts`, `chromaOf` and
+`restFloor`; docs/audio-engine.md "The key's lean to B".
+
+## Varlock's leak guard refuses a page that shows a sensitive value on purpose (2026-11-30)
+
+`@sensitive` does two things: it redacts the value in Varlock's output,
+and it makes the patched `Response` scan every response body for the
+value and throw ("DETECTED LEAKED SENSITIVE CONFIG") when it is there.
+The report triage's `TRIAGE_NOTIFY_EMAIL` is a person's address, and the
+same address is in the member list a project's page and the members page
+render, so on dev (the only stage with the variable) those pages
+answered 500 to a signed-in member from v0.273.0 until it was noticed.
+A value that may legitimately appear in a page takes
+`@sensitive={preventLeaks=false}`: still redacted, not scanned for.
+Nothing in the tests or the smoke run showed it: the smoke run's bot is
+a member of an account whose list holds the address only on dev, and the
+unit tests run without Varlock.
+
 ## The dev server keeps the packages it loaded for server rendering (2026-11-30)
 
 After `bun add` raised the barmark packages, the browser side of the dev

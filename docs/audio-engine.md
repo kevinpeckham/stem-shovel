@@ -101,9 +101,11 @@ fields are `$state`, so components read `engine.position` directly.
 - **Tempo, key and time-signature detection** (`src/lib/audio/analysis.ts`):
   while stems upload, each decoded buffer yields an onset-strength envelope
   (spectral flux, 2048-point FFT, hop 256 = 125 fps) and two chroma
-  profiles (8192-point FFT from 110 Hz to 4.2 kHz, and a 16384-point bass
-  one from 55 to 260 Hz; spectral peaks only, each frame normalized, so
-  drums do not smear them); the batch's features are summed and analyzed
+  profiles (8192-point FFT over the five octaves A2 to G♯7, and a
+  16384-point bass one over A1 to G♯3; spectral peaks only, each frame
+  normalized, so drums do not smear them; weighted so that no pitch class
+  gains from the band's shape, and without the stem's rests: "The key's
+  lean to B" below); the batch's features are summed and analyzed
   as one mix: tempo by autocorrelation of the detrended envelope over
   50–210 bpm, candidates outside 80–170 held back (the half- or
   double-time lag often correlates as well as the beat; tuned on MMKK's
@@ -437,6 +439,58 @@ that the timeline showed only the key in force. The data model already
 kept keys as timed changes; what was missing was a detector for more
 than one and a display that names them all.
 
+- **The key's lean to B (2026-11-30).** A user reported new songs coming
+  out in B whatever they were in. Two things in `chromaOf` made a fixed
+  key out of anything that is not a note. The band ran 110 Hz to 4.2 kHz
+  with every bin counted alike: a semitone is as many bins as it is hertz
+  wide, and the band ended just above the top B, so B owned 117 bins to
+  D's 66 and noise of any kind (hiss, cymbals, a snare, a breath) came
+  out with B on top (a flat spectrum read as A♭ minor, A minor, B minor
+  or B major; MMKK's drum stems alone read B♭ major in every song). And
+  each frame is normalized before it is added, so a frame of a rest
+  counted as much as a bar of the song: a noise floor voted the noise's
+  key, and mains hum votes B outright (60 Hz and its harmonics at 120,
+  240 and 480 Hz sit on B, 180 and 360 on F♯): a part in G that sounds
+  half the time over hum 50 dB down read B minor. On a real song with
+  many stems (dev, "I Just Wanna Be Yours") the vocal and reverb stems
+  each read A♭ minor or A minor on their own. Now a band is a whole
+  number of octaves from the lower edge of an A (every class owns the
+  same semitones); a peak is weighted by 1/f (each semitone the same
+  weight however many bins it spans) and the band's first and last
+  octave fade in and out as a raised cosine (the two fades an octave
+  step apart sum to one, so a sloped spectrum piles onto neither end);
+  and a frame more than 30 dB under the stem's own loudest frame is a
+  rest and is skipped (`restFloor`: measured per stem, over the whole
+  stem, so a quiet stem is heard and a ten-second stretch of rest is all
+  rest). A fade over the whole band was tried and lost the bass's say
+  (Mop Heart's key change went). Measured on dev's six songs with keys
+  typed by hand, on the upload's path: all six starting keys right (five
+  before: Mop Heart reads A now, and keeps its change to B at 100 s);
+  noise of any slope stays level (the largest class under 1.4 times the
+  smallest, the grain of the lowest bins; it was 1.8 to 1.95, rising
+  class by class to B). Drums alone still read as some key (F minor on
+  MMKK's kit): summed with pitched stems a level chroma moves nothing,
+  since the correlation ignores a constant. Not confirmed against the
+  reporting user's own files.
+- **An upload belongs to the song it was started on (2026-11-30).** The
+  same report's other cause. The song page's component is kept from one
+  song to the next, and the props of a component that is gone still
+  follow the page's data, so anything read after an `await` belongs to
+  whatever the page shows by then. `StemUploader` and `StemReplacer` now
+  take the song (and arrangement) once, when a batch starts: before, a
+  later file of a batch was reserved on the song then shown, and the
+  batch's detection saved to it (or lost, with a page error, when the
+  page shown was the project's). `SongCheck.applyDetection` takes the
+  song the batch was uploaded to; when the page shows another, the
+  `fillChanges` command sets the detection on that song only if it has no
+  tempo, key or time signature yet (the server decides: the page no
+  longer holds its rows) and the notice says "for the song you uploaded
+  to". Scan stems and the AI's check hold the song they began on and
+  drop an answer that arrives elsewhere; `followSong` (from the page's
+  `afterNavigate`) forgets a scan result or an AI answer when the song
+  changes. Reproduced in a browser on dev: three new songs in one
+  project, each given a recording in another key, the next opened while
+  the last still uploaded: the second song's key was saved to the third.
 - `extractKeySegments(buffer, boundaries)` in `src/lib/audio/analysis.ts`
   takes the chroma of each stretch between boundaries over the whole
   buffer (the tempo looks at the first 90 s; the key looks at all of it),
