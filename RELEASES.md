@@ -4,6 +4,27 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.278.0] - 2026-11-30
+
+### Changed
+
+- **Uploads and Downloads stay in reach.** On a song with many stems
+  the row holding the Uploads and Downloads menus was a long scroll
+  below them. On a computer or tablet it now stays at the bottom of
+  the window while the stems scroll past.
+- **The stem menu is tidier**: three sections (the file, what you can
+  do with it, its tint), and the tints fit on one row.
+- **A tip on the tempo, key and time signature editors** in the
+  player: the ⓘ beside each title says how to use it.
+
+### Fixed
+
+- **The stem menu was cut off at the edge of the screen**, hiding the
+  end of long file names and the last tint. It opens with room now and
+  a long file name wraps.
+- **Menu icons that never showed**: the stem menu and the Uploads and
+  Downloads menus have their icons, so the items line up.
+
 ## [0.277.0] - 2026-11-30
 
 ### Added

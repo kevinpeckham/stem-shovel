@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.278.0] - 2026-11-30
+
 ### Added
 
 - **A tip on each transport overlay** (Kevin, 2026-11-30): the tempo,
