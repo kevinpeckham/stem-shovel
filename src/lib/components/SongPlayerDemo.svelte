@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { TimeWindow } from "#lib/audio/timeView.svelte.js";
 	import CommentTimeline from "#lib/components/CommentTimeline.svelte";
 	import ContextMenu from "#lib/components/ContextMenu.svelte";
 	import PointerMenu from "#lib/components/PointerMenu.svelte";
@@ -137,10 +138,11 @@
 	{/if}
 </div>
 
-{#snippet afterRows()}
+{#snippet afterRows(inView: TimeWindow)}
 	{#if engine}
 		<CommentTimeline
 			{engine}
+			view={inView}
 			comments={located}
 			card={commentCard}
 			canComment

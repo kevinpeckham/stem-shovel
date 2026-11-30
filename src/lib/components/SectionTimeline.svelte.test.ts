@@ -128,4 +128,27 @@ describe("SectionTimeline", () => {
 		});
 		expect(screen.queryByText("keys:")).toBeNull();
 	});
+	test("zoomed in, the blocks, markers and bar lines sit at their seconds in view, clipped to the lane", () => {
+		const changes: SongChange[] = [...fixed, { kind: "tempo", start: 150, value: "140" }];
+		render(SectionTimeline, {
+			props: {
+				engine: fakeEngine({ duration: 200 }),
+				sections: [
+					{ name: "Intro", start: 0 },
+					{ name: "Verse", start: 150 },
+				],
+				changes,
+				startAt: 120,
+				view: { start: 100, end: 200 },
+			},
+		});
+		const intro = screen.getByRole("tab", { name: "Intro" });
+		const verse = screen.getByRole("tab", { name: "Verse" });
+		expect(intro.style.left).toBe("-100%");
+		expect(verse.style.left).toBe("50%");
+		expect(verse.style.width).toBe("calc(50% - 2px)");
+		expect(screen.getByTitle(/140 bpm from/).style.left).toBe("50%");
+		expect(screen.getByTitle(/^Start/).style.left).toBe("20%");
+		expect(verse.parentElement?.parentElement).toHaveClass("overflow-hidden");
+	});
 });

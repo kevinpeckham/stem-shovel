@@ -37,6 +37,11 @@
 	import { isTextEntry } from "#lib/utils/isTextEntry.js";
 	import type { SongSection } from "#lib/val/SongSectionSchema.js";
 	import { untrack, type ComponentProps, type Snippet } from "svelte";
+	import { TimeView, type TimeWindow } from "#lib/audio/timeView.svelte.js";
+	import PlayerZoom from "#lib/components/PlayerZoom.svelte";
+	import TimeScrollbar from "#lib/components/TimeScrollbar.svelte";
+	import { timelineWheel } from "#lib/utils/timelineWheel.js";
+	import { WHEEL_ZOOM_STEP } from "#lib/constants/timelineZoom.js";
 
 	type MenuItems = NonNullable<ComponentProps<typeof ContextMenu>["items"]>;
 
@@ -51,8 +56,8 @@
 		midiViews?: Record<string, MidiSummary>;
 		/** Ctrl / ⌘-click or right-click on a row's waveform or roll opens a menu at the pointer with "Seek here"; these items follow it (the song page's "Comment here"). */
 		contextItems?: (stem: StemState, seconds: number) => MenuItems;
-		/** Rendered after the last stem row, inside the stems section (the comment timeline). */
-		afterRows?: Snippet;
+		/** Rendered after the last stem row, inside the stems section (the comment timeline), with the seconds the lanes show when zoomed (docs/stem-engine.md "Zoom"). */
+		afterRows?: Snippet<[TimeWindow]>;
 		/** Rendered to the right of the "N stems" line (e.g. "Download all"). */
 		headerExtras?: Snippet<[StemEngine]>;
 		/** Song structure; the timeline row shows when there is a section or a change worth a lane (timelineKinds). */
@@ -130,6 +135,7 @@
 	let view = $state<"tracks" | "stage">("tracks");
 	// Read after hydration (the server always renders the rows), so the markup matches before it switches.
 	onMount(() => {
+		time.load();
 		try {
 			if (localStorage.getItem(VIEW_KEY) === "stage") view = "stage";
 		} catch {
@@ -143,6 +149,41 @@
 		} catch {
 			// no storage: the choice lasts for this page
 		}
+	}
+	/**
+	 * The rows' time axis (docs/stem-engine.md "Zoom"): the zoom and the seconds in view, the same
+	 * for every lane (the waveforms and rolls, the sections and change lanes, the comments row).
+	 * The Stage has no time axis, so its lanes (the comments row) show the whole song.
+	 */
+	const time = new TimeView(() => engine.duration);
+	let laneView = $derived(view === "tracks" ? time.window : null);
+	/** The strip's cell, on the rows' grid: where the lanes' column is, for the wheel. */
+	let laneEl = $state<HTMLElement | null>(null);
+	// why $effect: keeps a zoomed view on the playhead as the engine's clock moves, which no handler sees
+	$effect(() => {
+		const at = engine.position;
+		untrack(() => time.follow(at));
+	});
+	/** ⌘/Ctrl-wheel over the lanes zooms around the pointer; zoomed, a sideways swipe pans (utils/timelineWheel.ts). */
+	function onrowswheel(e: WheelEvent): void {
+		if (view !== "tracks" || !laneEl) return;
+		const rect = laneEl.getBoundingClientRect();
+		const offset = e.clientX - rect.left;
+		const act = timelineWheel({
+			deltaX: e.deltaX,
+			deltaY: e.deltaY,
+			deltaMode: e.deltaMode,
+			shiftKey: e.shiftKey,
+			zoomKey: e.metaKey || e.ctrlKey,
+			over: offset >= 0 && offset <= rect.width,
+			zoomed: !!time.window,
+		});
+		if (!act || !time.fit) return;
+		e.preventDefault();
+		if ("zoom" in act) {
+			time.hold();
+			time.zoom(act.zoom, { seconds: time.secondsAt(offset), offset }, WHEEL_ZOOM_STEP);
+		} else time.panBy(act.pan / (time.scale ?? 1));
 	}
 	const stageModel = stemMixerModel(engine);
 	/** The click in time with the stems (stemClick.svelte.ts), on the song's grid when it has one. */
@@ -405,9 +446,11 @@
 				: ''}"
 			aria-label="Stems"
 			bind:this={rowsEl}
+			onwheel={onrowswheel}
 		>
-			<!-- Tracks or the Stage (docs/visual-mixer.md): the same engine either way, so switching changes no sound. -->
-			<div class="flex justify-end -mt-1 mb-1">
+			<!-- Tracks or the Stage (docs/visual-mixer.md): the same engine either way, so switching changes no sound. The zoom beside it, for the tracks. -->
+			<div class="flex justify-end items-center gap-2 -mt-1 mb-1">
+				{#if view === "tracks"}<PlayerZoom {time} position={engine.position} />{/if}
 				<span class="inline-flex text-11px" role="group" aria-label="Stems view">
 					<button
 						class="rounded-l border border-current/40 px-2 py-0.5 {view === 'tracks'
@@ -429,8 +472,30 @@
 					>
 				</span>
 			</div>
+			{#if view === "tracks"}
+				<!-- On the rows' grid: the zoomed view's scroll strip over the waveforms' column, which it measures for the zoom (docs/stem-engine.md "Zoom"). -->
+				<div class="grid grid-cols-1 gap-x-3 @4xl-grid-cols-[14rem_minmax(0,1fr)]">
+					<div class="hidden @4xl-block"></div>
+					<div
+						class="min-w-0 {laneView ? 'mb-1' : ''}"
+						bind:clientWidth={time.width}
+						bind:this={laneEl}
+					>
+						<TimeScrollbar {time} position={engine.position} />
+					</div>
+				</div>
+			{/if}
 			{#if sections.length > 0 || timelineKinds(changes).length > 0}
-				<SectionTimeline {engine} {sections} {changes} {startAt} {endAt} {grid} {fps} />
+				<SectionTimeline
+					{engine}
+					{sections}
+					{changes}
+					{startAt}
+					{endAt}
+					{grid}
+					{fps}
+					view={laneView}
+				/>
 			{/if}
 			{#if view === "stage"}
 				<MixerStage model={stageModel} menu={stemMenu ? stageMenu : undefined} class="my-2" />
@@ -448,10 +513,11 @@
 						oncontext={(stem, seconds, x, y) => (contextAt = { stem, seconds, x, y })}
 						handle={onreorder ? grip : undefined}
 						dragging={dragging === stem.id}
+						view={laneView}
 					/>
 				{/each}
 			{/if}
-			{#if afterRows}{@render afterRows()}{/if}
+			{#if afterRows}{@render afterRows(laneView)}{/if}
 			<PointerMenu
 				at={contextAt}
 				items={contextAt ? contextMenuItems(contextAt) : []}

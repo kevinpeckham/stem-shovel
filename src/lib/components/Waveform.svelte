@@ -1,5 +1,8 @@
 <script lang="ts">
 	import type { Attachment } from "svelte/attachments";
+	import { songToView } from "#lib/utils/songToView.js";
+	import { viewToSong } from "#lib/utils/viewToSong.js";
+	import { waveWindowColumns } from "#lib/utils/waveWindowColumns.js";
 
 	interface Props {
 		peaks: number[];
@@ -19,6 +22,10 @@
 		range?: { from: number; to: number } | null;
 		/** A drag across the bars selects a stretch (fractions, in order); a plain click still seeks. */
 		onrange?: (from: number, to: number) => void;
+		/** Zoomed in (docs/stem-engine.md "Zoom"): the stretch of the song the lane shows, as fractions of it; every other fraction here stays the song's. */
+		view?: { from: number; to: number } | null;
+		/** The stem's decoded audio, when the player holds it: a zoomed view draws from it at the screen's resolution (else from the peaks, coarser). */
+		buffer?: AudioBuffer | null;
 	}
 
 	let {
@@ -32,6 +39,8 @@
 		oncontext,
 		range = null,
 		onrange,
+		view = null,
+		buffer = null,
 	}: Props = $props();
 	/** A drag in progress: where it began, and whether it has gone far enough to be a selection rather than a click. */
 	let drag: { pointerId: number; x: number; from: number; selecting: boolean } | null = null;
@@ -53,7 +62,8 @@
 		$effect(() => {
 			if (width === 0 || height === 0) return;
 			void color; // the canvas's color is a style; a change redraws
-			draw(canvas, ctx, peaks, span, dimmed, width, height);
+			if (view) drawView(canvas, ctx, view, buffer, width, height);
+			else draw(canvas, ctx, peaks, span, dimmed, width, height);
 		});
 	};
 
@@ -87,9 +97,43 @@
 		}
 	}
 
+	/**
+	 * Zoomed: the stretch in view, a column per device pixel (utils/waveWindowColumns.ts),
+	 * each its lowest to its highest sample (decoded audio) or its peak mirrored (stored peaks).
+	 */
+	function drawView(
+		el: HTMLCanvasElement,
+		ctx: CanvasRenderingContext2D,
+		v: { from: number; to: number },
+		audio: AudioBuffer | null,
+		w: number,
+		h: number,
+	): void {
+		const dpr = window.devicePixelRatio || 1;
+		const bw = Math.max(1, Math.round(w * dpr));
+		const bh = Math.max(1, Math.round(h * dpr));
+		el.width = bw;
+		el.height = bh;
+		ctx.clearRect(0, 0, bw, bh);
+		ctx.fillStyle = getComputedStyle(el).color;
+		const channels = audio
+			? Array.from({ length: audio.numberOfChannels }, (_, c) => audio.getChannelData(c))
+			: null;
+		const cols = waveWindowColumns({ channels, peaks }, v.from / span, v.to / span, bw);
+		const mid = bh / 2;
+		for (let x = 0; x < bw; x++) {
+			const lo = cols[x * 2]!;
+			const hi = cols[x * 2 + 1]!;
+			if (Number.isNaN(hi)) continue;
+			const top = mid - hi * (mid - 1);
+			ctx.fillRect(x, top, 1, Math.max(1, mid - lo * (mid - 1) - top));
+		}
+	}
+
+	/** The song's fraction under the pointer (through the view when zoomed). */
 	function fractionAt(e: MouseEvent): number {
 		const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-		return Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+		return viewToSong(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)), view);
 	}
 
 	function onpointerdown(e: PointerEvent): void {
@@ -123,9 +167,7 @@
 			oncontext(fractionAt(e), e.clientX, e.clientY);
 			return;
 		}
-		const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-		const fraction = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-		onseek?.(fraction);
+		onseek?.(fractionAt(e));
 	}
 
 	function onkeydown(e: KeyboardEvent): void {
@@ -141,7 +183,9 @@
 </script>
 
 <div
-	class="relative h-14 w-full cursor-pointer select-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-playhead"
+	class="relative h-14 w-full cursor-pointer select-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-playhead {view
+		? 'overflow-hidden'
+		: ''}"
 	role="slider"
 	tabindex="0"
 	aria-label="{label} position"
@@ -171,14 +215,14 @@
 		<!-- The selection (the loop): a band over the bars, the same on every row. -->
 		<div
 			class="pointer-events-none absolute inset-y-0 border-x border-accent/70 bg-accent/15"
-			style:left="{range.from * 100}%"
-			style:width="{(range.to - range.from) * 100}%"
+			style:left="{songToView(range.from, view) * 100}%"
+			style:width="{(songToView(range.to, view) - songToView(range.from, view)) * 100}%"
 			data-range
 		></div>
 	{/if}
 	<!-- Playhead: positioned by percentage so it stays correct on resize -->
 	<div
 		class="pointer-events-none absolute inset-y-0 w-0.5 bg-accent"
-		style:left="{progress * 100}%"
+		style:left="{songToView(progress, view) * 100}%"
 	></div>
 </div>

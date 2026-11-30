@@ -194,6 +194,45 @@ describe("StemPlayer", () => {
 		expect(screen.queryByRole("button", { name: "Seek here" })).toBeNull();
 	});
 
+	test("zoom: a button steps in around the playhead, a click on a zoomed row seeks through the view, ⌘-wheel zooms at the pointer, Fit goes back", async () => {
+		// Held idle (a kept-songs cache that never answers): the manifest's 10 s song over 800 px lanes, fit at 80 px a second.
+		cache.available = true;
+		cache.songs.mockImplementation(() => new Promise(() => {}));
+		const widths = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+		try {
+			const onengine = vi.fn<(engine: StemEngine) => void>();
+			render(StemPlayer, { props: { manifest: manifest(), onengine, songId: "zoomed" } });
+			await tick();
+			const seek = vi.spyOn(onengine.mock.calls[0][0], "seek");
+			expect(screen.queryByRole("slider", { name: "Scroll the stems' timeline" })).toBeNull();
+			await fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+			// 120 px a second: 6.67 s in view, from the playhead at 0.
+			const strip = screen.getByRole("slider", { name: "Scroll the stems' timeline" });
+			(strip.parentElement as HTMLElement).getBoundingClientRect = () =>
+				({ left: 0, width: 800 }) as DOMRect;
+			const wave = screen.getByRole("slider", { name: "Drums position" });
+			wave.getBoundingClientRect = () => ({ left: 0, width: 800 }) as DOMRect;
+			await fireEvent.click(wave, { clientX: 400 });
+			expect(seek).toHaveBeenLastCalledWith(expect.closeTo(10 / 3, 6));
+			// ⌘-wheel away at 400 px: 138 px a second, the second under the pointer kept there.
+			await fireEvent.wheel(wave, { deltaY: -100, metaKey: true, clientX: 400 });
+			await fireEvent.click(wave, { clientX: 400 });
+			expect(seek).toHaveBeenLastCalledWith(expect.closeTo(10 / 3, 6));
+			await fireEvent.click(wave, { clientX: 0 });
+			expect(seek).toHaveBeenLastCalledWith(expect.closeTo(10 / 3 - 400 / 138, 6));
+			expect(localStorage.getItem("stemshovel.player.zoom")).toBe("138");
+			await fireEvent.click(screen.getByRole("button", { name: "Fit the whole song" }));
+			expect(screen.queryByRole("slider", { name: "Scroll the stems' timeline" })).toBeNull();
+			await fireEvent.click(wave, { clientX: 400 });
+			expect(seek).toHaveBeenLastCalledWith(5);
+		} finally {
+			widths.mockRestore();
+			localStorage.clear();
+			cache.available = false;
+			cache.songs.mockImplementation(async () => []);
+		}
+	});
+
 	test("a refreshed manifest with the same stems relabels and reorders without decoding again", async () => {
 		const { rerender } = render(StemPlayer, { props: { manifest: manifest() } });
 		await ready();

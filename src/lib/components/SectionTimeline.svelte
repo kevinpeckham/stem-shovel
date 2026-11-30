@@ -20,6 +20,8 @@
 		/** The player's bar grid (songGrid: the chart's timing map's when the song follows it); without one, the changes' own. */
 		grid?: BarGrid | null;
 		fps?: number;
+		/** Zoomed in (docs/stem-engine.md "Zoom"): the seconds the lanes show (StemPlayer's TimeView); null is the whole song. */
+		view?: { start: number; end: number } | null;
 	}
 
 	let {
@@ -30,6 +32,7 @@
 		endAt = null,
 		grid,
 		fps = 25,
+		view = null,
 	}: Props = $props();
 	let ctx = $derived({ fps, grid: grid === undefined ? barGrid(changes, startAt) : grid });
 	const at = (seconds: number) => formatPosition(readoutMode(!!ctx.grid), seconds, ctx);
@@ -45,6 +48,11 @@
 			1,
 		),
 	);
+	/** A second as a percentage of the lanes' width, and a stretch's width: of the whole song, or of the seconds in view when zoomed (outside it, past 0..100, clipped). */
+	const pos = (t: number) =>
+		view ? ((t - view.start) / (view.end - view.start)) * 100 : (t / duration) * 100;
+	const len = (from: number, to: number) =>
+		((to - from) / (view ? view.end - view.start : duration)) * 100;
 	// Lanes for the kinds that actually change (timelineKinds); each marker runs to the next of its kind.
 	const LANE_REM = 0.875;
 	let lanes = $derived(
@@ -73,8 +81,8 @@
 				...s,
 				label: labels[i],
 				end,
-				left: (s.start / duration) * 100,
-				width: Math.max(0, ((end - s.start) / duration) * 100),
+				left: pos(s.start),
+				width: Math.max(0, len(s.start, end)),
 			};
 		}),
 	);
@@ -93,6 +101,23 @@
 		engine.setLoop({ start: b.start, end: Math.min(b.end, engine.duration || b.end) });
 		engine.seek(b.start);
 	}
+	/** A block's tooltip: its name, its span (in bars on a grid), and what a click does. */
+	const blockTitle = (b: { name: string; start: number; end: number }) =>
+		`${b.name} · ${ctx.grid ? formatBarSpan(ctx.grid, b.start, b.end) : `${at(b.start)} – ${at(b.end)}`}${
+			isSelected(b) ? " · selected (click again to clear)" : " · click to select and go there"
+		}`;
+	/** A block's colors: lit at the playhead, ringed when it is the selection. */
+	const blockTone = (b: { start: number; end: number }, i: number) =>
+		`${
+			i === currentIndex
+				? "border-accent bg-accent/20 text-neutral-100"
+				: "border-white/15 bg-white/10 opacity-90 hover-bg-white/10 hover-text-neutral-100"
+		} ${isSelected(b) ? "ring-1 ring-accent bg-accent/30 opacity-100" : ""}`;
+	/** A marker's colors: lit when it is the change in force at the playhead. */
+	const markerTone = (m: SongChange) =>
+		current.some((c) => c.kind === m.kind && c.start === m.start)
+			? "border-accent text-neutral-100"
+			: "border-white/30 hover-text-neutral-100";
 	/** A song that moves through keys gets the word "keys:" under the section name, a label for the key lane (Kevin: the word, not a list; the lane is the list). */
 	let severalKeys = $derived(changes.filter((c) => c.kind === "key").length >= 2);
 </script>
@@ -117,20 +142,21 @@
 		{/if}
 	</div>
 
-	<div class="relative min-w-0 gap-y-1 text-10px" style:padding-top="{lanes.length * LANE_REM}rem">
+	<div
+		class="relative min-w-0 gap-y-1 text-10px {view ? 'overflow-hidden' : ''}"
+		style:padding-top="{lanes.length * LANE_REM}rem"
+	>
 		{#each lanes as lane, li (lane.kind)}
 			<!-- one lane per kind; each marker runs to the next marker of its kind, so its label clips instead of colliding; a click jumps to where it begins (Kevin: the keys as they lie on the timeline, each a place to go) -->
 			{#each lane.markers as m (m.start)}
 				<button
 					type="button"
-					class="absolute h-3.5 overflow-hidden border-l pl-1 text-left font-mono leading-3.5 whitespace-nowrap transition-colors disabled-cursor-default {current.some(
-						(c) => c.kind === m.kind && c.start === m.start,
-					)
-						? 'border-accent text-neutral-100'
-						: 'border-white/30 hover-text-neutral-100'}"
+					class="absolute h-3.5 overflow-hidden border-l pl-1 text-left font-mono leading-3.5 whitespace-nowrap transition-colors disabled-cursor-default {markerTone(
+						m,
+					)}"
 					style:top="{li * LANE_REM}rem"
-					style:left="{(m.start / duration) * 100}%"
-					style:width="calc({((m.end - m.start) / duration) * 100}% - 1px)"
+					style:left="{pos(m.start)}%"
+					style:width="calc({len(m.start, m.end)}% - 1px)"
 					title="{formatSongChange(m)} from {at(m.start)} · jump there"
 					disabled={engine.status !== "ready"}
 					onclick={() => engine.seek(m.start)}
@@ -143,14 +169,14 @@
 			{#if startAt !== null && startAt > 0}
 				<span
 					class="pointer-events-none absolute top-0 z-10 h-full border-l border-dashed border-green-300/80"
-					style:left="{(startAt / duration) * 100}%"
+					style:left="{pos(startAt)}%"
 					title="Start (bar 1) · {at(startAt)}"
 				></span>
 			{/if}
 			{#if endAt !== null && endAt > 0}
 				<span
 					class="pointer-events-none absolute top-0 z-10 h-full border-l border-dashed border-green-300/80"
-					style:left="{(endAt / duration) * 100}%"
+					style:left="{pos(endAt)}%"
 					title="End · {at(endAt)}"
 				></span>
 			{/if}
@@ -159,23 +185,15 @@
 					type="button"
 					role="tab"
 					aria-selected={i === currentIndex}
-					class="absolute top-0 h-full overflow-hidden rounded pl-4px [container-type:inline-size] text-left text-11px leading-tight whitespace-nowrap transition-colors disabled-cursor-default {i ===
-					currentIndex
-						? 'border-accent bg-accent/20 text-neutral-100'
-						: 'border-white/15 bg-white/10 opacity-90 hover-bg-white/10 hover-text-neutral-100'} {isSelected(
+					class="absolute top-0 h-full overflow-hidden rounded pl-4px [container-type:inline-size] text-left text-11px leading-tight whitespace-nowrap transition-colors disabled-cursor-default {blockTone(
 						b,
-					)
-						? 'ring-1 ring-accent bg-accent/30 opacity-100'
-						: ''}"
+						i,
+					)}"
 					data-selected={isSelected(b) || undefined}
 					style:left="{b.left}%"
 					style:width="calc({b.width}% - 2px)"
 					aria-label={b.name}
-					title="{b.name} · {ctx.grid
-						? formatBarSpan(ctx.grid, b.start, b.end)
-						: `${at(b.start)} – ${at(b.end)}`}{isSelected(b)
-						? ' · selected (click again to clear)'
-						: ' · click to select and go there'}"
+					title={blockTitle(b)}
 					disabled={engine.status !== "ready"}
 					onclick={() => pick(b)}
 				>

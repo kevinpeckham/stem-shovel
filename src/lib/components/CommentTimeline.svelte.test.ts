@@ -60,4 +60,28 @@ describe("CommentTimeline", () => {
 		});
 		expect(oncontext).toHaveBeenLastCalledWith(75, 150, 10);
 	});
+	test("zoomed in, icons sit at their seconds in view, those outside it are hidden, and a click maps through the view", async () => {
+		const user = userEvent.setup();
+		const oncontext = vi.fn();
+		render(CommentTimeline, {
+			props: {
+				engine: engine(),
+				comments: [
+					{ id: "c1", title: "Bridge dynamics", at: 25 },
+					{ id: "c2", title: "Outro", at: 75 },
+				],
+				card,
+				oncontext,
+				view: { start: 50, end: 100 },
+			},
+		});
+		expect(screen.queryByRole("button", { name: "Comment: Bridge dynamics" })).toBeNull();
+		expect(screen.getByRole("button", { name: "Comment: Outro" }).parentElement).toHaveStyle({
+			left: "50%",
+		});
+		const row = screen.getByRole("slider", { name: "Mix position" });
+		row.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 28 }) as DOMRect;
+		await user.pointer({ target: row, coords: { clientX: 50, clientY: 10 }, keys: "[MouseRight]" });
+		expect(oncontext).toHaveBeenLastCalledWith(62.5, 50, 10);
+	});
 });

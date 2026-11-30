@@ -126,6 +126,35 @@ describe("StemRow", () => {
 		expect(spies.seek).toHaveBeenCalledWith(100);
 	});
 
+	test("zoomed in, a click and a ⌘-click map through the seconds in view", async () => {
+		const { engine, spies } = engineWithSpies({ duration: 400 });
+		const oncontext = vi.fn();
+		const s = stem();
+		render(StemRow, { props: { stem: s, engine, oncontext, view: { start: 100, end: 200 } } });
+		const wave = screen.getByRole("slider", { name: "Drums position" });
+		wave.getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
+		await fireEvent.click(wave, { clientX: 25 });
+		expect(spies.seek).toHaveBeenCalledWith(125);
+		await fireEvent.click(wave, { clientX: 50, clientY: 7, metaKey: true });
+		expect(oncontext).toHaveBeenCalledWith(s, 150, 50, 7);
+	});
+
+	test("zoomed in, a MIDI roll maps through the seconds in view too", async () => {
+		const { engine, spies } = engineWithSpies({ duration: 400 });
+		render(StemRow, {
+			props: {
+				stem: stem(),
+				engine,
+				roll: { notes: [], lowest: 60, highest: 72 } as never,
+				view: { start: 100, end: 200 },
+			},
+		});
+		const roll = screen.getByRole("slider", { name: "Drums MIDI notes" });
+		roll.getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
+		await fireEvent.click(roll, { clientX: 50 });
+		expect(spies.seek).toHaveBeenCalledWith(150);
+	});
+
 	test("⌘-click on the waveform reports the stem and the position in seconds", async () => {
 		const { engine } = engineWithSpies({ duration: 400 });
 		const oncontext = vi.fn();

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { TimeWindow } from "#lib/audio/timeView.svelte.js";
 	import { pageTitle } from "#lib/utils/pageTitle.js";
 	import { SongDocs } from "#lib/state/songDocs.svelte.js";
 	import { MixUploads } from "#lib/state/mixUploads.svelte.js";
@@ -923,11 +924,12 @@
 	/>
 {/snippet}
 
-{#snippet afterRows()}
+{#snippet afterRows(inView: TimeWindow)}
 	<!-- Members always see the row, so they learn comments exist; visitors only when there are some. -->
 	{#if playerEngine && (locatedComments.length > 0 || data.canComment)}
 		<CommentTimeline
 			engine={playerEngine}
+			view={inView}
 			comments={locatedComments}
 			card={commentCard}
 			canComment={data.canComment}

@@ -46,6 +46,8 @@
 		/** How many comments the song has; with `onopen`, the label is a button that opens the page's Comments panel. */
 		count?: number;
 		onopen?: () => void;
+		/** Zoomed in (docs/stem-engine.md "Zoom"): the seconds the stem player's lanes show; null is the whole song. */
+		view?: { start: number; end: number } | null;
 	}
 
 	let {
@@ -59,6 +61,7 @@
 		showTip = true,
 		count = 0,
 		onopen,
+		view = null,
 	}: Props = $props();
 	const HOW_TO =
 		"⌘-click (Ctrl-click) or right-click this row or a waveform to leave a comment at that spot.";
@@ -73,6 +76,17 @@
 				),
 	);
 	let marked = $derived(comments.find((c) => c.id === open));
+	/** The view as fractions of the row's song, as the waveform takes it. */
+	let viewFractions = $derived(
+		view ? { from: view.start / duration, to: view.end / duration } : null,
+	);
+	/** A second as a percentage of the row's width: of the song, or of the seconds in view. */
+	const pos = (t: number) =>
+		view ? ((t - view.start) / (view.end - view.start)) * 100 : (t / duration) * 100;
+	/** Zoomed, only the comments in view are drawn (the row does not clip: a card hangs below it). */
+	let shown = $derived(
+		view ? comments.filter((c) => c.at >= view.start && c.at <= view.end) : comments,
+	);
 
 	function onwindowpointerdown(e: PointerEvent) {
 		if (open && !(e.target as HTMLElement).closest("[data-comment-anchor]")) open = null;
@@ -128,6 +142,7 @@
 				onrange={engine.setLoop
 					? (from, to) => engine.setLoop?.({ start: from * duration, end: to * duration })
 					: undefined}
+				view={viewFractions}
 			/>
 		</div>
 		{#if canComment && comments.length === 0 && showTip}
@@ -136,14 +151,14 @@
 				>
 			</p>
 		{/if}
-		{#if marked}
+		{#if marked && shown.includes(marked)}
 			<div
 				class="pointer-events-none absolute inset-y-0 w-px bg-accent"
-				style:left="{(marked.at / duration) * 100}%"
+				style:left="{pos(marked.at)}%"
 			></div>
 		{/if}
-		{#each comments as c (c.id)}
-			{@const left = (c.at / duration) * 100}
+		{#each shown as c (c.id)}
+			{@const left = pos(c.at)}
 			<div class="absolute top-0 h-7" style:left="{left}%" data-comment-anchor>
 				<button
 					type="button"

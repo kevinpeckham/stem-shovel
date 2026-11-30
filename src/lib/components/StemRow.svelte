@@ -30,6 +30,8 @@
 		handle?: Snippet<[StemState]>;
 		/** This row is the one being dragged. */
 		dragging?: boolean;
+		/** Zoomed in (docs/stem-engine.md "Zoom"): the seconds the lane shows (StemPlayer's TimeView); null is the whole song. */
+		view?: { start: number; end: number } | null;
 	}
 
 	let {
@@ -44,6 +46,7 @@
 		oncontext,
 		handle,
 		dragging = false,
+		view = null,
 	}: Props = $props();
 	const context = (f: number, x: number, y: number) => oncontext?.(stem, f * engine.duration, x, y);
 
@@ -57,6 +60,14 @@
 			? { from: engine.loop.start / engine.duration, to: engine.loop.end / engine.duration }
 			: null,
 	);
+	/** The view as fractions of the song, as the waveform and the roll take it. */
+	const viewFractions = $derived(
+		view && engine.duration > 0
+			? { from: view.start / engine.duration, to: view.end / engine.duration }
+			: null,
+	);
+	/** The decoded audio for a zoomed waveform's detail; none when streamed (the peaks draw it, coarser). */
+	const buffer = $derived(viewFractions && stem.decoded ? engine.bufferOf(stem.id) : null);
 	const selectRange = (from: number, to: number) =>
 		engine.setLoop({ start: from * engine.duration, end: to * engine.duration });
 	/** The row's tint (constants/stemTints.ts): the name and the waveform wear it; nothing else does, so it stays a hint. */
@@ -201,6 +212,7 @@
 				onseek={(f) => engine.seek(f * engine.duration)}
 				oncontext={context}
 				{range}
+				view={viewFractions}
 			/>
 		{:else}
 			<Waveform
@@ -214,6 +226,8 @@
 				oncontext={context}
 				{range}
 				onrange={selectRange}
+				view={viewFractions}
+				{buffer}
 			/>
 		{/if}
 	</div>

@@ -379,3 +379,72 @@ puts a change at the playhead (`add(kind, at)`), except the first of a
 kind, which starts the song wherever the playhead is: a song's tempo is
 the tempo at 0:00. Not done: opening the same overlay from the
 timeline's tempo, key and time signature lanes.
+
+## Zoom (2026-11-30)
+
+Kevin: zoom in on the stem rows' waveforms, with the same logic as Dawn
+and its code where it can serve. The rows' time axis is one object,
+`TimeView` (`audio/timeView.svelte.ts`), made by `StemPlayer`: a zoom in
+pixels per second as Dawn's is, or fit (null, the whole song, which is
+the default and what every lane showed before), the first second in
+view, and the lanes' width. Its `window` (`{start, end}` seconds, or null
+at fit) is handed to every lane on the axis: `StemRow` (its `Waveform`
+or `MidiRoll`), `SectionTimeline` (the sections strip and the tempo, key
+and time signature lanes) and, through the `afterRows` snippet's
+argument, the song page's and the demo's `CommentTimeline`. Each lane
+maps a second to its own width over the same window, so a second is the
+same x in every lane at every zoom. Nothing scrolls natively: the rows
+keep their grid (the toolbar column beside the waveforms from `@4xl`,
+above them on a phone), and the view moves by `start`. A shared
+scrolling container would have meant rebuilding every row on Dawn's
+sticky-header layout.
+
+- **Controls.** `PlayerZoom` (out, in, fit the whole song) sits in the
+  line that already holds the Tracks / Stage switch, so a phone's row
+  gets nothing new; a step is Dawn's ×1.5, up to Dawn's 400 px a second,
+  and fit is the least (`stepZoom`, `constants/timelineZoom.ts`). A step
+  keeps the playhead where it is when it is in view, else the view's
+  middle. ⌘/Ctrl-wheel over the lanes zooms ×1.15 a notch around the
+  pointer (`zoomAnchor`, as Dawn); zoomed, a sideways swipe or a
+  Shift-wheel pans (`timelineWheel`); a plain wheel still scrolls the
+  page, and ⌘-wheel beside the lanes is still the browser's page zoom.
+  `TimeScrollbar`, a strip over the waveforms' column that shows only
+  when zoomed, is the whole song with a thumb as wide as the view and a
+  mark at the playhead: drag the thumb, press beside it to center the
+  view there, or use the arrow, Page, Home and End keys. Its cell is
+  where the player measures the lanes' width. The zoom is remembered per
+  browser (`stemshovel.player.zoom`, pixels per second or `fit`), read
+  after hydration so the server's fit matches the first render. A
+  remembered zoom that would show a short song whole is fit there. The
+  Stage has no time axis: its comments row shows the whole song.
+- **Mapping.** Every handler still speaks in fractions (or seconds) of the
+  whole song: `Waveform` and `MidiRoll` take a `view` (fractions of the
+  song) and map a pointer's x through it (`viewToSong`) before seek, the
+  loop drag, the ⌘-click / right-click menu or the keys see it, and draw
+  the playhead and the loop band through `songToView`; outside the view
+  they fall past 0..100 % and the lane clips them. The section blocks,
+  the change markers and the bar 1 / end lines do the same in seconds,
+  and the comments row draws only the comments in view (its card hangs
+  below the row, so the row cannot clip).
+- **Following.** While the playhead moves (playing, or a seek), the view
+  turns the page as Dawn's does (`followScroll`: within 40 px of the
+  right edge, the playhead lands 80 px in). A pan by hand holds the
+  following off for 1.2 s and leaves it off until the playhead is back
+  in view (`followPlayhead`), so a listener looking elsewhere is not
+  dragged back; a wheel zoom at the pointer holds it too.
+- **Detail.** Zoomed, a row draws only the stretch in view, a column per
+  device pixel (`waveWindowColumns`): from the decoded audio when the
+  player holds it (buffered: `engine.bufferOf`), each column's lowest to
+  highest sample, at most 64 samples read a column (`columnPeak`, Dawn's
+  loop lifted out); streamed, there is no buffer, so the row draws from
+  the stored 1,024 peaks (`peakAt`), which is coarse when zoomed far in.
+  No audio is fetched to draw. The comments row's mix waveform is the
+  summed peaks either way. At fit the rows draw exactly as before.
+
+Shared with Dawn (StudioTimeline and the page), with Dawn's behavior
+unchanged: `stepZoom` for its buttons and wheel, `zoomAnchor` for the
+wheel's anchor, `followScroll` for its follow, `columnPeak` and `peakAt`
+inside `clipWave`, and the numbers in `constants/timelineZoom.ts`. Not
+shared: `clipWave` itself (it walks a clip's loops and warps through its
+own scroller, which the player's rows do not have) and Dawn's scrolling
+container.

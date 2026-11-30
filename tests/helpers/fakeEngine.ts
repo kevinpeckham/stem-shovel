@@ -32,6 +32,7 @@ export function fakeEngine(overrides: Partial<StemEngine> = {}): StemEngine {
 		setLooping: vi.fn(),
 		toggleLooping: vi.fn(),
 		retint: vi.fn(),
+		bufferOf: vi.fn(() => null),
 		mix: vi.fn(() => ({ master: 1, stems: [] })),
 		...overrides,
 	} as unknown as StemEngine;

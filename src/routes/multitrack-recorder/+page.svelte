@@ -1,5 +1,7 @@
 <script lang="ts">
 	import LevelMeter from "#lib/components/LevelMeter.svelte";
+	import { stepZoom } from "#lib/utils/stepZoom.js";
+	import { MAX_PX_PER_SECOND, MIN_PX_PER_SECOND, ZOOM_STEP } from "#lib/constants/timelineZoom.js";
 	import ChordPlayer from "#lib/components/ChordPlayer.svelte";
 	import ContextMenu from "#lib/components/ContextMenu.svelte";
 	import DrumMachine from "#lib/components/DrumMachine.svelte";
@@ -2213,7 +2215,14 @@
 							type="button"
 							title="Zoom out"
 							aria-label="Zoom out"
-							onclick={() => (pxPerSecond = Math.max(4, pxPerSecond / 1.5))}
+							onclick={() =>
+								(pxPerSecond = stepZoom(
+									pxPerSecond,
+									-1,
+									ZOOM_STEP,
+									MIN_PX_PER_SECOND,
+									MAX_PX_PER_SECOND,
+								))}
 						>
 							<span class="i-ph-magnifying-glass-minus" aria-hidden="true"></span>
 						</button>
@@ -2222,7 +2231,14 @@
 							type="button"
 							title="Zoom in"
 							aria-label="Zoom in"
-							onclick={() => (pxPerSecond = Math.min(400, pxPerSecond * 1.5))}
+							onclick={() =>
+								(pxPerSecond = stepZoom(
+									pxPerSecond,
+									1,
+									ZOOM_STEP,
+									MIN_PX_PER_SECOND,
+									MAX_PX_PER_SECOND,
+								))}
 						>
 							<span class="i-ph-magnifying-glass-plus" aria-hidden="true"></span>
 						</button>

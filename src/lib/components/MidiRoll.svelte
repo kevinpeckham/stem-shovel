@@ -2,6 +2,8 @@
 	import type { MidiNote } from "#lib/audio/midi.js";
 	import { rollNoteSpan } from "#lib/utils/rollNoteSpan.js";
 	import type { Attachment } from "svelte/attachments";
+	import { songToView } from "#lib/utils/songToView.js";
+	import { viewToSong } from "#lib/utils/viewToSong.js";
 
 	/**
 	 * A piano roll in the waveform's place: the same size, progress, seek and
@@ -25,6 +27,8 @@
 		oncontext?: (fraction: number, x: number, y: number) => void;
 		/** The selected stretch, as fractions of the full song (the loop), drawn over the notes. */
 		range?: { from: number; to: number } | null;
+		/** Zoomed in (docs/stem-engine.md "Zoom"): the stretch of the song the lane shows, as fractions of it. */
+		view?: { from: number; to: number } | null;
 	}
 
 	let {
@@ -39,6 +43,7 @@
 		onseek,
 		oncontext,
 		range = null,
+		view = null,
 	}: Props = $props();
 
 	let width = $state(0);
@@ -50,7 +55,21 @@
 		// why $effect: the redraw inside the canvas attachment: tracks the notes, the range and the size, then draws (canvas)
 		$effect(() => {
 			if (width === 0 || height === 0) return;
-			draw(canvas, ctx, notes, lowest, highest, songDuration, offset, dimmed, width, height);
+			// Zoomed, the lane is the view's seconds, and the file's 0 sits that much further left.
+			const from = view ? view.from : 0;
+			const seconds = songDuration * (view ? view.to - view.from : 1);
+			draw(
+				canvas,
+				ctx,
+				notes,
+				lowest,
+				highest,
+				seconds,
+				offset - from * songDuration,
+				dimmed,
+				width,
+				height,
+			);
 		});
 	};
 
@@ -85,9 +104,10 @@
 		ctx.globalAlpha = 1;
 	}
 
+	/** The song's fraction under the pointer (through the view when zoomed). */
 	function fractionAt(e: MouseEvent): number {
 		const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-		return Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+		return viewToSong(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)), view);
 	}
 
 	function seekFromPointer(e: MouseEvent): void {
@@ -96,8 +116,7 @@
 			oncontext(fractionAt(e), e.clientX, e.clientY);
 			return;
 		}
-		const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-		onseek?.(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)));
+		onseek?.(fractionAt(e));
 	}
 
 	function onkeydown(e: KeyboardEvent): void {
@@ -112,7 +131,9 @@
 </script>
 
 <div
-	class="relative h-14 w-full cursor-pointer select-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-playhead"
+	class="relative h-14 w-full cursor-pointer select-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-playhead {view
+		? 'overflow-hidden'
+		: ''}"
 	role="slider"
 	tabindex="0"
 	aria-label="{label} MIDI notes"
@@ -137,13 +158,13 @@
 	{#if range && range.to > range.from}
 		<div
 			class="pointer-events-none absolute inset-y-0 border-x border-accent/70 bg-accent/15"
-			style:left="{range.from * 100}%"
-			style:width="{(range.to - range.from) * 100}%"
+			style:left="{songToView(range.from, view) * 100}%"
+			style:width="{(songToView(range.to, view) - songToView(range.from, view)) * 100}%"
 			data-range
 		></div>
 	{/if}
 	<div
 		class="pointer-events-none absolute inset-y-0 w-0.5 bg-accent"
-		style:left="{progress * 100}%"
+		style:left="{songToView(progress, view) * 100}%"
 	></div>
 </div>

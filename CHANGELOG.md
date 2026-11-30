@@ -8,6 +8,24 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **Zoom in the stem player** (Kevin, 2026-11-30). Zoom out, zoom in and
+  "fit the whole song" sit beside the Tracks / Stage switch, and
+  ⌘/Ctrl-wheel over the waveforms zooms around the pointer, as in Dawn
+  (the same steps and limits); fit stays the default and the choice is
+  remembered in this browser. Every lane on the rows' time axis shows the
+  same seconds: the stems' waveforms and MIDI rolls, the sections strip
+  and the tempo, key and time signature lanes, the comments row, the
+  playhead and the loop. Zoomed, a strip over the waveforms scrolls the
+  view (drag, press, or the keys), as does a sideways swipe; the view
+  follows the playhead without pulling back a listener who scrolled away.
+  Seek, the loop drag, the menus at the pointer and the comment markers
+  map through the view. A zoomed row draws the stretch in view at the
+  screen's resolution from the decoded audio (from the stored peaks when
+  streamed). Dawn's zoom stepping, wheel anchor, follow and waveform
+  column reads are now shared utilities (docs/stem-engine.md, "Zoom").
+
 ## [0.278.0] - 2026-11-30
 
 ### Added

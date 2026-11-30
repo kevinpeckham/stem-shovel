@@ -137,4 +137,46 @@ describe("Waveform", () => {
 		await fireEvent.click(slider, { clientX: 150 });
 		expect(onseek).toHaveBeenCalledWith(0.25);
 	});
+
+	describe("zoomed in (a view of the song)", () => {
+		// The lane shows the song from half way to three quarters.
+		const view = { from: 0.5, to: 0.75 };
+
+		test("the playhead and the band sit where their seconds are in the view; outside it they are clipped", () => {
+			render(Waveform, {
+				props: { peaks, progress: 0.625, label: "Drums", view, range: { from: 0.25, to: 0.625 } },
+			});
+			const slider = screen.getByRole("slider");
+			expect(slider).toHaveClass("overflow-hidden");
+			expect(slider).toHaveAttribute("aria-valuenow", "63"); // the song's position, not the lane's
+			const playhead = slider.querySelector(
+				"div.pointer-events-none:not([data-range])",
+			) as HTMLElement;
+			expect(playhead.style.left).toBe("50%");
+			const band = slider.querySelector("[data-range]") as HTMLElement;
+			expect(band.style.left).toBe("-100%");
+			expect(band.style.width).toBe("150%");
+		});
+
+		test("a click seeks to the song's fraction under the pointer", async () => {
+			const onseek = vi.fn();
+			render(Waveform, { props: { peaks, progress: 0, label: "Drums", view, onseek } });
+			const slider = rect(screen.getByRole("slider"));
+			await fireEvent.click(slider, { clientX: 150 }); // a quarter of the lane
+			expect(onseek).toHaveBeenLastCalledWith(0.5625);
+		});
+
+		test("the menu at the pointer and a drag's selection are in the song's fractions too", async () => {
+			const oncontext = vi.fn();
+			const onrange = vi.fn();
+			render(Waveform, { props: { peaks, progress: 0, label: "Drums", view, oncontext, onrange } });
+			const slider = rect(screen.getByRole("slider"));
+			slider.setPointerCapture = () => {};
+			await fireEvent.click(slider, { clientX: 300, clientY: 5, metaKey: true });
+			expect(oncontext).toHaveBeenLastCalledWith(0.75, 300, 5);
+			await fireEvent.pointerDown(slider, { pointerId: 1, button: 0, clientX: 200 });
+			await fireEvent.pointerMove(slider, { pointerId: 1, clientX: 100 });
+			expect(onrange).toHaveBeenLastCalledWith(0.5, 0.625);
+		});
+	});
 });

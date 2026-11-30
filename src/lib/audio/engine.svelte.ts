@@ -910,6 +910,11 @@ export class StemEngine {
 		this.#syncMixHistory();
 	}
 
+	/** A stem's decoded audio, for a zoomed row's detail (docs/stem-engine.md "Zoom"); null when streamed or not decoded yet. */
+	bufferOf(id: string): AudioBuffer | null {
+		return this.mode === "buffered" ? (this.#buffers.get(id) ?? null) : null;
+	}
+
 	/**
 	 * Drop one stem without touching the others: its source (if playing), gain
 	 * and buffer go, the track length shrinks if it was the longest. Used when

@@ -10,6 +10,17 @@
 		STUDIO_INSTRUMENTS,
 	} from "#lib/audio/studio.svelte.js";
 	import { formatTime } from "#lib/utils/formatTime.js";
+	import { stepZoom } from "#lib/utils/stepZoom.js";
+	import { zoomAnchor } from "#lib/utils/zoomAnchor.js";
+	import { followScroll } from "#lib/utils/followScroll.js";
+	import { columnPeak } from "#lib/utils/columnPeak.js";
+	import { peakAt } from "#lib/utils/peakAt.js";
+	import {
+		MAX_PX_PER_SECOND,
+		MIN_PX_PER_SECOND,
+		WAVE_SAMPLES_PER_COLUMN,
+		WHEEL_ZOOM_STEP,
+	} from "#lib/constants/timelineZoom.js";
 	import { rulerTicks } from "#lib/utils/rulerTicks.js";
 	import { isTextEntry } from "#lib/utils/isTextEntry.js";
 	import { insertsOf } from "#lib/utils/insertsFromFx.js";
@@ -704,20 +715,25 @@
 		if (!(e.metaKey || e.ctrlKey) || !scroller) return;
 		e.preventDefault();
 		const t = secondsAtClientX(e.clientX);
-		const next = Math.max(4, Math.min(400, pxPerSecond * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+		const next = stepZoom(
+			pxPerSecond,
+			e.deltaY < 0 ? 1 : -1,
+			WHEEL_ZOOM_STEP,
+			MIN_PX_PER_SECOND,
+			MAX_PX_PER_SECOND,
+		);
 		const rect = scroller.getBoundingClientRect();
 		pxPerSecond = next;
 		// Keep the second under the pointer where it is.
-		scroller.scrollLeft = t * next - (e.clientX - rect.left - HEADER_W);
+		scroller.scrollLeft = zoomAnchor(t, e.clientX - rect.left - HEADER_W, next);
 	}
-	// Keep the playhead in view while the transport runs.
+	// Keep the playhead in view while the transport runs (utils/followScroll.ts, shared with the stem player).
 	// why $effect: scrolls the container as the engine's clock moves, which no handler sees
 	$effect(() => {
 		const x = playheadX;
 		if (!scroller || !engine.running) return;
-		const visible = scroller.clientWidth - HEADER_W;
-		if (x < scroller.scrollLeft || x > scroller.scrollLeft + visible - 40)
-			scroller.scrollLeft = Math.max(0, x - 80);
+		const left = followScroll(x, scroller.scrollLeft, scroller.clientWidth - HEADER_W);
+		if (left !== null) scroller.scrollLeft = left;
 	});
 
 	// ── Waveforms: each clip draws the visible window of its span ──────────
@@ -803,31 +819,22 @@
 						buffer.getChannelData(c),
 					);
 					// At most 64 samples looked at per pixel: enough for a peak, cheap when zoomed out.
-					const step = Math.max(1, Math.floor(per / 64));
+					const step = Math.max(1, Math.floor(per / WAVE_SAMPLES_PER_COLUMN));
 					for (let x = 0; x < bw; x++) {
 						const src = sourceAt(c0 + (x / bw) * span);
 						const a = Math.floor(src.at * sr);
 						const b = Math.min(buffer.length, Math.floor(src.end * sr), a + Math.floor(per));
-						let lo = 0;
-						let hi = 0;
-						for (const data of chans)
-							for (let i = a; i < b; i += step) {
-								const v = data[i];
-								if (v > hi) hi = v;
-								else if (v < lo) lo = v;
-							}
+						const { lo, hi } = columnPeak(chans, a, b, step);
 						const top = mid - hi * (mid - 1);
 						const bottom = mid - lo * (mid - 1);
 						g.fillRect(x, top, 1, Math.max(1, bottom - top));
 					}
 				} else if (source) {
-					const peaks = source.peaks;
-					const n = peaks.length;
 					const total = source.durationSeconds || clip.offset + clip.duration;
 					for (let x = 0; x < bw; x++) {
 						const content = sourceAt(c0 + (x / bw) * span).at;
 						const t = clip.warp ? warpSourceAt(clip.warp, content) : content;
-						const p = peaks[Math.min(n - 1, Math.floor((t / total) * n))] ?? 0;
+						const p = peakAt(source.peaks, t / total);
 						const amp = p * (mid - 1);
 						g.fillRect(x, mid - amp, 1, Math.max(1, amp * 2));
 					}
