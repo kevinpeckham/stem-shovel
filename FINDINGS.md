@@ -7,6 +7,20 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## The dev server keeps the packages it loaded for server rendering (2026-11-30)
+
+After `bun add` raised the barmark packages, the browser side of the dev
+server picked the new ones up by itself (Vite optimized them again; a few
+"504 Outdated Optimize Dep" responses on the first load are that), but the
+server side kept the old modules: the chart's HTML still pointed the
+score element at `/engraver/0.1.1/…`, a folder `bun run engraver` had
+just replaced with `0.1.2`, so the engraver answered 404 and the element
+fell back to the package's own copy with a console warning. Tests and the
+build read the new packages, so nothing else showed it. Restart the unit
+after a dependency bump that server code reads
+(`systemctl --user restart stem-shovel-dev`), before checking anything in
+a browser. Found on the barmark 0.26 bump.
+
 ## Swamp refuses a run whose resource and file share an instance name (2026-11-29)
 
 A method that returns a resource handle and a file handle with the same
