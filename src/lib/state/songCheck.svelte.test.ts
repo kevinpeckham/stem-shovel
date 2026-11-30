@@ -190,6 +190,7 @@ describe("SongCheck", () => {
 			current: "90 bpm · G",
 			applied: false,
 			keyFrom: "stems",
+			suggester: "The stems",
 		};
 		await check.replaceFromScan();
 		expect(remote.saveChanges).toHaveBeenCalledWith({
@@ -258,12 +259,34 @@ describe("SongCheck", () => {
 			expect(check.scanResult?.values.filter((c) => c.kind === "key")).toEqual([
 				{ kind: "key", start: 0, value: "E" },
 			]);
+			expect(check.scanResult?.suggester).toBe("The stems and the chords");
 			await check.replaceFromScan();
 			// A member looked and chose: this key is theirs, not the app's own.
 			expect(remote.saveChanges.mock.calls[0]![0]).not.toHaveProperty("fromStems");
 			expect(notify).toHaveBeenLastCalledWith(
 				expect.stringMatching(/replaced from the stems and the chords$/),
 			);
+		});
+
+		test("when the stems agree with the song's tempo and time signature, the key alone is offered, as the chords' suggestion", async () => {
+			remote.chordsKey.mockResolvedValue(inE);
+			const first = make([], false, null, [stemInC()]);
+			await first.check.scanStems();
+			const saved = (remote.saveChanges.mock.calls[0]![0] as { changes: SongChange[] }).changes;
+			vi.clearAllMocks();
+			remote.chordsKey.mockResolvedValue(inE);
+			// The same song later, with the tempo and meter the stems gave and a key the chords do not agree with.
+			const { check } = make(
+				saved.map((c) => (c.kind === "key" ? { ...c, value: "B" } : c)),
+				false,
+				null,
+				[stemInC()],
+			);
+			await check.scanStems();
+			expect(check.scanResult?.values).toEqual([{ kind: "key", start: 0, value: "E" }]);
+			expect(check.scanResult?.suggester).toBe("The chords");
+			await check.replaceFromScan();
+			expect(notify).toHaveBeenLastCalledWith("Key replaced from the chords");
 		});
 
 		test("no chords read, an unsure read, or a failed request: the stems' own key, and no error shown", async () => {

@@ -7,6 +7,19 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## `eq` on a Drizzle JSON column compares the stored text (2026-11-30)
+
+`eq(song.changes, value)` on a `text(…, { mode: "json" })` column binds
+`JSON.stringify(value)`, so SQLite compares strings: equal only when the
+keys are in the same order and there is no stray whitespace. That makes
+it usable as a cheap "the row is still what I read" guard on an update
+(`replaceSongKey` writes the chords' key only onto the changes it was
+decided against), as long as every writer builds the objects the same
+way (`updateSongChanges` always writes `kind`, `start`, `value`); a row
+written by hand in another shape simply never matches, which fails
+safe. The tests' fake database compared with `===` and so never matched
+two equal arrays: it now compares JSON values by their text.
+
 ## A part that sits on the fifth reads as the fifth's key (2026-11-30)
 
 Profile matching (Krumhansl-Kessler here, and any table like it) scores

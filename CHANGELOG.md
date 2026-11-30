@@ -8,6 +8,31 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **A song's key is read from its chords** (Kevin, 2026-11-30, after the
+  "new songs come out in B" report). An upload still sets the key from
+  the stems at once, and the chords job now checks it: the key is read
+  from the chord model's runs by a rule (`keyFromChords`: the chord time
+  that fits each key's scale, the tonic triad half as much again, a cost
+  per change of key), and where the rule's margin is under 0.1 the text
+  model reads the same chord list (`keyFromChordsWithAi`, logged as
+  `key-from-chords`). The read is kept on the song and takes the place
+  of the key only while that is still the one the app set itself; a key
+  anyone typed or edited stays. **Scan stems** takes its key from the
+  chords when they are read and sure, and says so. A song or project
+  marked "no AI" keeps the stems' key (docs/audio-engine.md, "The key
+  from the chords").
+
+### Technical
+
+- **Migration 0126**: `song.key_chords` (the chords' read of the key) and
+  `song.key_set` (the key rows the app itself last set), both nullable
+  JSON. `saveChanges` and `fillChanges` take `fromStems` for an
+  unattended detection; `chordsKey` is the command Scan stems asks.
+- The tests' fake database compares a JSON column by its text, as SQLite
+  does (`eq(song.changes, …)` in `replaceSongKey`).
+
 ## [0.274.0] - 2026-11-30
 
 ### Added

@@ -481,8 +481,7 @@ than one and a display that names them all.
   one chorus as B major. A part that holds the fifth beside a part
   playing the key's chords still reads as the fifth's key in a synthetic
   test, on the old detector and this one alike; the chord model's runs
-  name the key where the profile cannot (docs/backlog.md, "The key from
-  the detected chords").
+  name the key where the profile cannot ("The key from the chords").
 - **An upload belongs to the song it was started on (2026-11-30).** The
   same report's other cause. The song page's component is kept from one
   song to the next, and the props of a component that is gone still
@@ -1140,6 +1139,81 @@ claim), reading (`chordsStartedAt` within `CHORDS_STALE_MS`) or done
 song seen reading and then waiting again is shown as "did not read" (the
 job released its claim). The job reports nothing finer than claim and
 done, so a song's bar is empty, pulsing or full.
+
+## The key from the chords (2026-11-30)
+
+A song's key is read twice. At upload the stems' pitch content gives one
+at once ("Several keys": chroma against the Krumhansl-Kessler profiles),
+because the page needs a key before anything else is ready. That read
+cannot tell a key from its fifth when a part rests on the fifth (FINDINGS.md,
+"A part that sits on the fifth reads as the fifth's key": the report this
+came from), and it leans to a key's relative. The chord model's runs do
+not have that weakness, so once the chords job has stored them it reads
+the key from them and corrects the first read. Kevin's decision,
+2026-11-30: the rule and the model both on dev, the bench studying the
+same code in parallel.
+
+**The rule** (`utils/keyFromChords.ts`). Each ten-second window
+(`keyWindows`) scores the 24 keys by the chord time whose triad lies in
+the key's scale: 1 a second, the tonic triad half as much again
+(`TONIC_BONUS`), a minor key taking its major V as well. Sevenths and
+sixths count by their triad, a suspended chord by its root and fifth, N
+and X not at all. The best path through the windows with a cost of one
+window's worth per change (`CHANGE_COST`, against the stems' 0.35 of a
+correlation) gives the keys, each from where it begins, named as the
+stems' detector names them. `margin` is the least certain key's lead over
+the next key as a share of the chord time. A key and its relative hold
+the same chords, so that lead is half the difference of the time spent on
+their tonic chords: on I, IV, V and vi held alike it is 0.
+
+**The model, where the rule is unsure** (`server/chordsKey.ts`,
+`readChordsKey`). At a margin of `CHORDS_KEY_SURE` (0.1) or more the rule
+is taken at its word. Under it the cheap text model
+(`keyFromChordsWithAi`, `google/gemini-3-flash`, logged as
+`key-from-chords` with no user when the job asks) reads the same chords
+as a list (`keyFromChordsMessage`: start, symbol, seconds held) under
+`KEY_FROM_CHORDS_SYSTEM` and answers keys with their starts
+(`parseChordsKeyAnswer`). The rule's answer is not sent: a handed key is
+echoed (Study 4). With no model at hand, or an answer that failed or did
+not parse, the read is the rule's best guess and not `sure`.
+
+**What it replaces.** The read is kept on the song (`song.key_chords`:
+the mix it is for, the rule's keys and margin, the model's answer, the
+keys to use). It takes the place of the song's key rows only while they
+are still the ones the app set itself: `song.key_set` records the key rows
+an unattended detection saved (`saveChanges` and `fillChanges` with
+`fromStems`, from the upload and from a first scan), and
+`changesWithChordsKey` replaces only when the song's key rows still equal
+them, the read is sure, and it differs. A typed key, an edited one, an
+added key change: the song's rows no longer equal `key_set` and the key
+is the member's. A song whose key the app never recorded setting (every
+song from before this, and one whose settings were typed) is left alone.
+The write is conditional on the changes the decision was made against
+(`replaceSongKey`), so an edit made while the model answered wins. Tempo
+and time signature are never touched. An alternate arrangement's own
+settings are never marked or replaced: the chords are read from Main's
+mix. A song or project marked "no AI" has no chords and so keeps the
+stems' key.
+
+**Scan stems** asks for the same read (`chordsKey`, a command:
+`chordsKeyFor` returns the stored read for the current mix, or reads now
+as the member and stores it, for songs read before this existed) and
+uses its keys in place of the stems' when it is sure; the card says "The
+chords suggest" or "the key from the chords". A Replace from the card is
+the member's choice and is not marked as the app's own.
+
+**Measured so far**, before the bench's study: on the stored runs of dev's
+songs with typed keys the rule names Mop Heart's A and its B from 100 s,
+Eat All the Clocks, Letter Lands and Peaceful Dreams, and the reporter's
+song as E major (margin 0.20) where the stems said B major; on Interbellum
+it adds a change to A minor at 80 s that nobody typed. End to end on dev: a
+synthesized guitar in C with a voice resting on G uploaded as two stems
+was saved as G at upload and became C twenty seconds later (the rule,
+margin 0.10); a I-IV-V-vi song in F tied the rule (D minor, margin 0.006)
+and the model answered F major in 6.7 s, which Scan stems offered. The
+rule's constants (the tonic's half, the change cost, 0.1) are first
+choices, not fitted: the bench study registered the same day measures
+them.
 
 ## The chart as a score
 

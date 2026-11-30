@@ -94,6 +94,8 @@ interface ScanResult {
 	applied: boolean;
 	/** Where the keys came from: the song's chords when they are read and sure (docs/audio-engine.md, "The key from the chords"), else the stems' pitch content. */
 	keyFrom: "stems" | "chords";
+	/** Who suggests the offered rows, as the card begins its sentence: "The stems", "The chords", "The stems and the chords", or "They" after a line saying the stems agree on the tempo. */
+	suggester: string;
 }
 
 /** After an upload the mix renders in the background; the check waits for it this long. */
@@ -158,6 +160,14 @@ function scanResultOf(
 	keyFrom: ScanResult["keyFrom"],
 ): ScanResult {
 	const kinds = new Set(offer.values.map((r) => r.kind));
+	const chords = keyFrom === "chords" && kinds.has("key");
+	const suggester = !chords
+		? offer.ladder
+			? "They"
+			: "The stems"
+		: kinds.size === 1
+			? "The chords"
+			: "The stems and the chords";
 	return {
 		detection,
 		keys,
@@ -168,6 +178,7 @@ function scanResultOf(
 		current: applied ? "" : describe(current.filter((c) => kinds.has(c.kind))),
 		applied,
 		keyFrom,
+		suggester,
 	};
 }
 

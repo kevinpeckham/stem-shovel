@@ -36,29 +36,14 @@ Everything else is added by hand.
 
 Noticed while working and put to Kevin; he has not said yes to any.
 
-- **The key from the detected chords** (2026-11-30, from the "new songs
-  come out in B" report). The upload's key is the chroma profile's
-  (`analysis.ts`), which cannot tell a key from its fifth when a part
-  sits on the fifth: the reporter's vocal holds B over a song in E. The
-  chord model already runs on every song's mix after an upload and its
-  runs are stored (`song.chords_json`), but nothing reads a key from
-  them; the stored key only goes into the draft, to spell roots. A
-  first-cut rule (the share of chord time whose triad lies in a key's
-  scale, plus half the share on the tonic triad; a minor key takes its
-  major V) named the typed key on all seven it was tried on: the
-  reporter's song (E major 1.20, then C♯ minor 1.00), Mop Heart's A and
-  its B from 100 s, Eat All the Clocks, Letter Lands, Interbellum and
-  Peaceful Dreams. Seven keys and no tuning, so a bench study on a
-  corpus with typed keys comes before trusting it. To decide when picked
-  up: whether the chords' key replaces a detected key the member has not
-  touched or is offered beside it (the song does not record where its
-  key came from), how it reports a change of key, and what a song marked
-  "no AI" gets (no chords are read for it). stem-bench has no study of
-  a key from detected chords (Study 7 measured a model reading a chart's
-  chords: 12 of 12) and never ran a neural key model (Study 10: no
-  permissively licensed weights). barmark has no key estimator, by
-  design.
-
+- **Existing songs' keys from their chords, in one pass.** The key from
+  the chords (docs/audio-engine.md, "The key from the chords"; on dev
+  since 2026-11-30) corrects a new upload's key and is offered by Scan
+  stems, but a song uploaded before it keeps whatever key it has: nothing
+  records whether that key was detected or typed. An admin pass could
+  list the songs whose saved key disagrees with a sure read of their
+  chords, for a member to accept one by one. Wait for the bench study of
+  the rule before offering it.
 - **A draft that writes a pickup as bar 0.** `@barmark/listen` reports a
   recording's pickup on both paths; drafts leave its beats off (v0.272.0).
 - **A member limit for one account.** An admin can raise one account's
