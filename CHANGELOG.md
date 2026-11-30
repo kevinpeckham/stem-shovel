@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.276.0] - 2026-11-30
+
 ### Added
 
 - **A notice when a new version is out** (Kevin, 2026-11-30). A tab

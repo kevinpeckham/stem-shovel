@@ -4,6 +4,31 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.276.0] - 2026-11-30
+
+### Added
+
+- **A notice when a new version is out**: if a page has been open
+  since before a release, a small notice says "A new version of Stem
+  Shovel is ready" with a Reload link. Nothing reloads by itself, so
+  whatever is playing, recording or unsaved is yours to finish first.
+
+### Changed
+
+- **Dawn shows that a song is loading.** Opening a song's stems in Dawn
+  now says so on the page while the stems are copied over. In Dawn the
+  screen counts the audio as it comes in ("3 of 8 ready") over a bar
+  that fills, and each track still loading says so. Press Play while it
+  loads and the button shows it is waiting: the song starts by itself
+  when everything is in, and pressing Play again cancels that.
+
+### Fixed
+
+- **Dawn: pressing Play twice while a song loaded** could start the
+  song twice, and pressing it once made the load slower.
+- **Dawn's "stems loaded" notice** now appears when the stems can
+  actually be played.
+
 ## [0.275.0] - 2026-11-30
 
 ### Changed
