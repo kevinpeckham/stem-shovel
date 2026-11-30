@@ -7,6 +7,21 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## `overflow-x: hidden` on the page shell stops anything sticking to the page (2026-11-30)
+
+`overflow-x: hidden` computes `overflow-y` to `auto`, so the element
+becomes a scroll container. The app's shell (`src/app.html`, the grid
+inside `body`) had it and is as tall as its content, so it never
+scrolls: the document does. `position: sticky` sticks to the nearest
+scroll container, and inside one that never scrolls it never sticks,
+with no error to say so. The drum tutorial's `sticky bottom-2` bar had
+been inert since it was written. `overflow-x: clip` clips the same
+overflow without making a scroll container; the shell uses it now
+(`overflow-x-clip`, safelisted, since UnoCSS does not scan `app.html`).
+`body` keeps `overflow-x-hidden`: its overflow goes to the viewport,
+which is the scroller. Found making the song page's Uploads and
+Downloads row stick to the foot of the window.
+
 ## A UnoCSS icon in a block row has no width (2026-11-30)
 
 `presetIcons` here sets an icon's size, mask and color but not its

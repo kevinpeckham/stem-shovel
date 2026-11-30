@@ -139,10 +139,11 @@
 	<!-- The row's tint (constants/stemTints.ts): the palette as swatches, none first; shared with the song. -->
 	<div class="px-3 py-1.5" role="group" aria-label="{stem.label}: tint">
 		<div class="mb-1 text-xs text-dim">Tint</div>
-		<div class="flex flex-wrap gap-1.5">
+		<!-- One row, never wrapped: no tint and the eight presets, spread across the menu (Kevin, 2026-11-30). -->
+		<div class="flex justify-between gap-1">
 			<button
 				type="button"
-				class="h-5 w-5 rounded-full border {stem.tint
+				class="h-5 w-5 shrink-0 rounded-full border {stem.tint
 					? 'border-white/30 hover:border-white/70'
 					: 'border-white ring-1 ring-white/60'} bg-blue-300/60"
 				aria-label="No tint"
@@ -153,7 +154,7 @@
 			{#each STEM_TINTS as t (t.id)}
 				<button
 					type="button"
-					class="h-5 w-5 rounded-full border {stem.tint === t.id
+					class="h-5 w-5 shrink-0 rounded-full border {stem.tint === t.id
 						? 'border-white ring-1 ring-white/60'
 						: 'border-white/30 hover:border-white/70'}"
 					style:background-color={t.hex}

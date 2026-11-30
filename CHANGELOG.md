@@ -14,6 +14,19 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
   key and time signature overlays carry an info tip saying what a row
   is, how that kind is written, and what Add, Remove and Save do.
 
+### Changed
+
+- **The player's Uploads and Downloads row stays in reach** (Kevin,
+  2026-11-30). On a song with many stems it sat a long scroll below
+  them. From the `md` width up it now sticks to the foot of the window
+  while the stems run past it and settles into its own place at the
+  end. The page shell clips horizontal overflow (`overflow-x-clip`)
+  where it hid it: hiding made the shell a scroll container that never
+  scrolled, which is what kept anything from sticking to the page
+  (FINDINGS.md); the drum tutorial's bar, written to stick, does too now.
+- **The stem menu's tints sit on one row**: no tint and the eight
+  presets, spread across the menu. A custom color is in the backlog.
+
 ### Fixed
 
 - **The stem row's menu was cut off, and its items looked indented**

@@ -143,6 +143,7 @@ export default defineConfig({
 		"max-w-full",
 		"min-h-screen",
 		"overflow-x-hidden",
+		"overflow-x-clip",
 		"scroll-smooth",
 		"text-on-dark",
 		"to-blue-950/40",

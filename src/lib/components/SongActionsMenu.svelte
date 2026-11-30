@@ -113,8 +113,10 @@
 	}}
 />
 
+<!-- From md up the row stays at the foot of the window while the stems above it run past it (Kevin, 2026-11-30: on a song with many stems it was a long scroll away); it settles into its own place once that comes into view. Opaque, since stems pass under it. -->
 <div
-	class="flex flex-wrap items-center gap-3 w-full border py-4 px-3 rounded-md border-current/40 bg-blue-300/5 text-15px"
+	class="flex flex-wrap items-center gap-3 w-full border py-4 px-3 rounded-md border-current/40 bg-oxford-800 text-15px md:sticky md:bottom-2 md:z-20 md:shadow-lg md:shadow-black/40"
+	data-song-actions
 >
 	{#if canEdit}
 		{@render uploadsMenu()}
