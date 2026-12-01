@@ -61,7 +61,7 @@ function chartScoreFileOf(
  * Missing renditions are rendered after the response as a backstop, for
  * the stems loaded (Main's, or the alternate the page asked for).
  */
-export async function songView(song: SongRow) {
+export async function songView(song: SongRow, opts: { stemNotes?: boolean } = {}) {
 	schedulePlayback(stemsWantingPlayback(song.stems));
 	// A stem with no stored length, peaks or channels (an older upload path): measured in the jobs function.
 	scheduleStemMetadata(stemsWantingMetadata(song.stems));
@@ -83,6 +83,8 @@ export async function songView(song: SongRow) {
 		// The mixes (docs/mixes.md) carry their notes rendered, as the documents are.
 		song: {
 			...presented,
+			// A stem's notes are the band's working notes: sent only where the caller says the viewer is a member (`stemNotes`), never by default.
+			stems: presented.stems.map((s) => (opts.stemNotes ? s : { ...s, notes: "" })),
 			mixes: presented.mixes.map((m) => ({ ...m, notesHtml: renderMarkdown(m.notes) })),
 			/** Where the chart came from (a score file or the stems), null for the band's own: the Chart tab's source line. */
 			chartSource: song.chartSource ?? null,

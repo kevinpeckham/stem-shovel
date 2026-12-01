@@ -35,6 +35,8 @@ import {
 	projectSlugs,
 	removeStemMidi as dropMidi,
 	renameStem as rename,
+	setStemDetail as writeStemDetail,
+	setStemNotes as writeStemNotes,
 	setStemTint as tintStem,
 	reorderStems as reorder,
 	saveSongDoc,
@@ -69,6 +71,8 @@ import {
 	SongDocSaveSchema,
 	SongSettingsSchema,
 	SongVersionSetSchema,
+	StemDetailSetSchema,
+	StemNotesSetSchema,
 	StemRenameSchema,
 	StemTintSetSchema,
 	StemIdsSchema,
@@ -414,6 +418,22 @@ export const renameStem = command(StemRenameSchema, async ({ id, label }) => {
 	const row = await rename(accountId, id, label);
 	if (!row) error(404, "Stem not found");
 	return row;
+});
+
+/** A stem's instrument or player, from the row's menu (editors); empty clears it. */
+export const setStemDetail = command(StemDetailSetSchema, async ({ id, field, value }) => {
+	const { locals } = getRequestEvent();
+	const { accountId } = await memberOf(locals, accountOfStem, id);
+	if (!(await writeStemDetail(accountId, id, field, value))) error(404, "Stem not found");
+	return { saved: true };
+});
+
+/** A stem's notes for the band, from the row's menu (editors); empty clears them. */
+export const setStemNotes = command(StemNotesSetSchema, async ({ id, notes }) => {
+	const { locals } = getRequestEvent();
+	const { accountId } = await memberOf(locals, accountOfStem, id);
+	if (!(await writeStemNotes(accountId, id, notes))) error(404, "Stem not found");
+	return { saved: true };
 });
 
 /** A stem's tint in the player (editors); shared with the song, so everyone sees it. */

@@ -8,6 +8,8 @@ const {
 	markStemReady,
 	recordStemUrl,
 	renameStem,
+	setStemDetail,
+	setStemNotes,
 	reorderStems,
 	reserveStemReplacement,
 	setDefaultMix,
@@ -224,6 +226,28 @@ describe("renameStem", () => {
 		expect(await renameStem("a1", "st1", "  Lead Vox ")).toEqual({ id: "st1", label: "Lead Vox" });
 		expect(await renameStem("a2", "st1", "x")).toBeNull();
 		expect(fake.rows("stem")[0].label).toBe("Lead Vox");
+	});
+});
+
+describe("a stem's instrument, player and notes", () => {
+	test("setStemDetail writes the one field, within the account", async () => {
+		reset({ stem: [ready("st1", { instrument: "", player: "", notes: "" })] });
+		expect(await setStemDetail("a1", "st1", "instrument", "Bass guitar")).toBe(true);
+		expect(await setStemDetail("a1", "st1", "player", "Kevin")).toBe(true);
+		expect(fake.rows("stem")[0]).toMatchObject({
+			instrument: "Bass guitar",
+			player: "Kevin",
+			notes: "",
+		});
+		expect(await setStemDetail("a2", "st1", "player", "Someone else")).toBe(false);
+		expect(fake.rows("stem")[0].player).toBe("Kevin");
+	});
+	test("setStemNotes writes the notes, within the account", async () => {
+		reset({ stem: [ready("st1", { instrument: "", player: "", notes: "" })] });
+		expect(await setStemNotes("a1", "st1", "SansAmp, flatwounds.")).toBe(true);
+		expect(fake.rows("stem")[0].notes).toBe("SansAmp, flatwounds.");
+		expect(await setStemNotes("a2", "st1", "x")).toBe(false);
+		expect(await setStemNotes("a1", "nope", "x")).toBe(false);
 	});
 });
 

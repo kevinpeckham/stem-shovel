@@ -5,6 +5,8 @@ import {
 	SongDocSaveSchema,
 	SongSettingsSchema,
 	SongVersionSchema,
+	StemDetailSetSchema,
+	StemNotesSetSchema,
 	StemRenameSchema,
 	StemTintSetSchema,
 } from "./SongSchema";
@@ -70,6 +72,32 @@ describe("StemTintSetSchema", () => {
 		expect(v.parse(StemTintSetSchema, { id, tint: "sage" }).tint).toBe("sage");
 		expect(v.parse(StemTintSetSchema, { id, tint: null }).tint).toBeNull();
 		expect(v.safeParse(StemTintSetSchema, { id, tint: "#ff0000" }).success).toBe(false);
+	});
+});
+
+describe("StemDetailSetSchema and StemNotesSetSchema", () => {
+	it("an instrument or a player: trimmed, emptied to clear it, at most 80 characters", () => {
+		expect(
+			v.parse(StemDetailSetSchema, { id, field: "instrument", value: " Bass guitar " }),
+		).toEqual({
+			id,
+			field: "instrument",
+			value: "Bass guitar",
+		});
+		expect(v.parse(StemDetailSetSchema, { id, field: "player", value: "  " }).value).toBe("");
+		expect(
+			v.safeParse(StemDetailSetSchema, { id, field: "player", value: "x".repeat(81) }).success,
+		).toBe(false);
+		expect(v.safeParse(StemDetailSetSchema, { id, field: "label", value: "x" }).success).toBe(
+			false,
+		);
+	});
+	it("notes: trimmed, emptied to clear them, at most 4000 characters", () => {
+		expect(v.parse(StemNotesSetSchema, { id, notes: "  SansAmp, flatwounds.\n" }).notes).toBe(
+			"SansAmp, flatwounds.",
+		);
+		expect(v.parse(StemNotesSetSchema, { id, notes: "" }).notes).toBe("");
+		expect(v.safeParse(StemNotesSetSchema, { id, notes: "x".repeat(4001) }).success).toBe(false);
 	});
 });
 

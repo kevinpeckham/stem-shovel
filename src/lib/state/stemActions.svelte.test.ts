@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/tes
  */
 const remote = vi.hoisted(() => ({
 	renameStem: vi.fn(async (_args: unknown) => {}),
+	setStemDetail: vi.fn(async (_args: unknown) => ({ saved: true })),
+	setStemNotes: vi.fn(async (_args: unknown) => ({ saved: true })),
 	reorderStems: vi.fn(async (_args: unknown) => {}),
 	setSongVersion: vi.fn(async (_args: unknown) => {}),
 	setStemTint: vi.fn(async (_args: unknown) => {}),
@@ -130,6 +132,32 @@ describe("StemActions", () => {
 		remote.setStemTint.mockRejectedValueOnce(new Error("Not allowed"));
 		await actions.tint("s1", null);
 		expect(notify).toHaveBeenCalledWith("Could not set the tint: Not allowed", { kind: "error" });
+	});
+
+	test("renameTo, setDetail and saveNotes save what the menu's fields hold and refresh; a name left empty or unchanged is not saved", async () => {
+		const { actions, onsaved } = setup();
+		expect(await actions.renameTo("s1", "Bass", "  Bass DI ")).toBe(true);
+		expect(remote.renameStem).toHaveBeenCalledWith({ id: "s1", label: "Bass DI" });
+		expect(await actions.renameTo("s1", "Bass", "  ")).toBe(false);
+		expect(await actions.renameTo("s1", "Bass", "Bass")).toBe(false);
+		expect(remote.renameStem).toHaveBeenCalledTimes(1);
+		expect(await actions.setDetail("s1", "instrument", " Bass guitar ")).toBe(true);
+		expect(remote.setStemDetail).toHaveBeenCalledWith({
+			id: "s1",
+			field: "instrument",
+			value: "Bass guitar",
+		});
+		expect(await actions.saveNotes("s1", "SansAmp.")).toBe(true);
+		expect(remote.setStemNotes).toHaveBeenCalledWith({ id: "s1", notes: "SansAmp." });
+		expect(onsaved).toHaveBeenCalledTimes(3);
+	});
+
+	test("a save that fails says so and answers false, so the field keeps what was typed", async () => {
+		const { actions, onsaved } = setup();
+		remote.setStemDetail.mockRejectedValueOnce(new Error("offline"));
+		expect(await actions.setDetail("s1", "player", "Kevin")).toBe(false);
+		expect(onsaved).not.toHaveBeenCalled();
+		expect(notify).toHaveBeenCalledWith("Could not save the player: offline", { kind: "error" });
 	});
 
 	test("rename saves a new trimmed label and refreshes; the same or an empty one is skipped", async () => {

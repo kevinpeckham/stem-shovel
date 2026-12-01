@@ -44,6 +44,15 @@ export const stem = table(
 		muted: t.integer("muted", { mode: "boolean" }).notNull().default(false),
 		/** The row's tint in the player, an id from constants/stemTints.ts, or null for none; shared with the song. */
 		tint: t.text("tint"),
+		/**
+		 * What the stem is and who played it, shown under its name to anyone
+		 * who may open the song, and working notes for the band, sent to
+		 * members only (docs/stem-engine.md, "A stem's details"). Edited from
+		 * the row's menu; empty when not given.
+		 */
+		instrument: t.text("instrument").notNull().default(""),
+		player: t.text("player").notNull().default(""),
+		notes: t.text("notes").notNull().default(""),
 		status: t.text("status").$type<StemStatus>().notNull().default("uploading"),
 		url: t.text("url").notNull(),
 		/**

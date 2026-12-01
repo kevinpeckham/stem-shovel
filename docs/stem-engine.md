@@ -448,3 +448,37 @@ inside `clipWave`, and the numbers in `constants/timelineZoom.ts`. Not
 shared: `clipWave` itself (it walks a clip's loops and warps through its
 own scroller, which the player's rows do not have) and Dawn's scrolling
 container.
+
+## A stem's details (2026-12-01)
+
+Kevin: optional details on each stem, from the row's menu: what
+instrument it is, who played it, and notes. Three columns on `stem`
+(migration 0127): `instrument`, `player` and `notes`, text, empty when
+not given.
+
+- **Where they are edited** (Kevin's choice of three layouts). The
+  menu's first section holds Name, Instrument and Player as fields that
+  save as each is left (a change, or Enter): `StemActions.renameTo` and
+  `setDetail`, one remote command a field (`renameStem`,
+  `setStemDetail`). This replaces the Rename item and its browser
+  prompt; a name left empty goes back to what it was. Notes run longer
+  than a menu holds, so **Notes…** opens a panel of their own: a text
+  area with Save and Cancel (`setStemNotes`, up to 4,000 characters).
+- **The notes' panel is its own popover, opened by script.** Opened by
+  a `popovertarget` button inside the menu it is the menu's child in
+  the browser's popover stack, and `ContextMenu` closes itself when
+  focus leaves it, which took the panel down the moment its text area
+  was clicked. `openNotes` closes the menu and then shows the panel. It
+  is `popover="manual"`, so a click elsewhere does not throw away what
+  was typed; Save, Cancel and Escape close it.
+- **Who reads what** (Kevin's choice). The instrument and the player
+  show beside the stem's name on the row (`stemDetailsLine`) and in the
+  menu to anyone who may open the song, as the name does. The notes are
+  the band's: `songView` blanks them unless its caller says the viewer
+  is a member (`stemNotes`), which the song page does for whoever may
+  edit the song or write in its chat; the home page's demo and share
+  links never get them. A member who may not edit reads the notes with
+  nothing to save.
+- Not done: the details in the stems zip's names, the documentation PDF
+  or a Dawn import; suggestions for the instrument and the player from
+  the account's artists.

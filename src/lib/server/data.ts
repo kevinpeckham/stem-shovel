@@ -160,6 +160,7 @@ import {
 } from "#lib/val/SongDocKindSchema.js";
 import type { ChartSource } from "#lib/val/ChartSourceSchema.js";
 import type { SongChange } from "#lib/val/SongChangeSchema.js";
+import type { StemDetailField } from "#lib/val/SongSchema.js";
 import {
 	ACTIVITY_DOC_EDIT_GAP_MS,
 	ACTIVITY_DOC_EDIT_OVERSCAN,
@@ -1559,6 +1560,35 @@ export async function renameStem(accountId: string, stemId: string, label: strin
 		.where(and(eq(stem.accountId, accountId), eq(stem.id, stemId)))
 		.returning({ id: stem.id, label: stem.label });
 	return row ?? null;
+}
+
+/** A stem's instrument or player (docs/stem-engine.md, "A stem's details"); false when the stem is not this account's. */
+export async function setStemDetail(
+	accountId: string,
+	stemId: string,
+	field: StemDetailField,
+	value: string,
+): Promise<boolean> {
+	const rows = await db
+		.update(stem)
+		.set({ [field]: value })
+		.where(and(eq(stem.accountId, accountId), eq(stem.id, stemId)))
+		.returning({ id: stem.id });
+	return rows.length > 0;
+}
+
+/** A stem's notes for the band; false when the stem is not this account's. */
+export async function setStemNotes(
+	accountId: string,
+	stemId: string,
+	notes: string,
+): Promise<boolean> {
+	const rows = await db
+		.update(stem)
+		.set({ notes })
+		.where(and(eq(stem.accountId, accountId), eq(stem.id, stemId)))
+		.returning({ id: stem.id });
+	return rows.length > 0;
 }
 
 /** A stem's tint in the player (constants/stemTints.ts), or null for none. */

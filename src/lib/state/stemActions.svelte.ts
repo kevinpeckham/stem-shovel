@@ -1,6 +1,14 @@
 import type { StemTint } from "#lib/constants/stemTints.js";
 import { MIDI_MAX_BYTES } from "#lib/constants/midiFormats.js";
-import { renameStem, reorderStems, setSongVersion, setStemTint } from "#lib/remote/songs.remote.js";
+import {
+	renameStem,
+	reorderStems,
+	setSongVersion,
+	setStemDetail,
+	setStemNotes,
+	setStemTint,
+} from "#lib/remote/songs.remote.js";
+import type { StemDetailField } from "#lib/val/SongSchema.js";
 import { notify } from "#lib/state/notifications.svelte.js";
 import { postJson, type Reservation, uploadMidiFile, uploadStemFile } from "#lib/upload.js";
 import { bumpVersion } from "#lib/utils/bumpVersion.js";
@@ -132,6 +140,33 @@ export class StemActions {
 			notify(`Could not set the tint: ${errorMessage(e)}`, { kind: "error" });
 		}
 	};
+
+	/** One save from the row menu's fields: refreshes on success; says what failed and answers false otherwise, so the field keeps what was typed. */
+	async #saveField(what: string, save: () => Promise<unknown>): Promise<boolean> {
+		try {
+			await save();
+			await this.#opts.onsaved();
+			return true;
+		} catch (e) {
+			notify(`Could not save the ${what}: ${errorMessage(e)}`, { kind: "error" });
+			return false;
+		}
+	}
+
+	/** The name typed into the row menu's field (docs/stem-engine.md, "A stem's details"); an empty or unchanged one is not saved. */
+	renameTo = async (stemId: string, current: string, typed: string): Promise<boolean> => {
+		const label = typed.trim();
+		if (!label || label === current) return false;
+		return this.#saveField("name", () => renameStem({ id: stemId, label }));
+	};
+
+	/** The instrument or the player typed into the row menu's field; empty clears it. */
+	setDetail = (stemId: string, field: StemDetailField, typed: string): Promise<boolean> =>
+		this.#saveField(field, () => setStemDetail({ id: stemId, field, value: typed.trim() }));
+
+	/** The stem's notes from the notes panel; empty clears them. */
+	saveNotes = (stemId: string, notes: string): Promise<boolean> =>
+		this.#saveField("notes", () => setStemNotes({ id: stemId, notes: notes.trim() }));
 
 	/**
 	 * Rename from the row menu. A prompt keeps this one-click; the load refresh

@@ -11,6 +11,9 @@
 	import { formatKhz } from "#lib/utils/formatKhz.js";
 
 	/** The database row behind a player stem: its file, size and MIDI file. */
+	import { stemDetailsLine } from "#lib/utils/stemDetailsLine.js";
+	import StemNotesPanel from "#lib/components/StemNotesPanel.svelte";
+	import { STEM_DETAIL_MAX } from "#lib/val/SongSchema.js";
 	interface StemMenuRow {
 		url: string;
 		filename: string;
@@ -18,6 +21,11 @@
 		sampleRate: number | null;
 		midiUrl: string | null;
 		midiFilename: string | null;
+		/** What the stem is and who played it (docs/stem-engine.md, "A stem's details"); empty when not given. */
+		instrument: string;
+		player: string;
+		/** The band's notes on it; the page sends them to members only, empty otherwise. */
+		notes: string;
 	}
 
 	/**
@@ -31,8 +39,31 @@
 		row: StemMenuRow | undefined;
 		actions: StemActions;
 		canEdit: boolean;
+		/** A member of the song's band, who may read a stem's notes (an editor is one). */
+		member?: boolean;
 	}
-	let { stem, row, actions, canEdit }: Props = $props();
+	let { stem, row, actions, canEdit, member = canEdit }: Props = $props();
+	let notesPanel = $state<StemNotesPanel | null>(null);
+	/** The Notes item: to write them for who may edit, to read them for a member when there are some, absent otherwise. */
+	const notesItem = $derived(canEdit ? "Notes…" : member && row?.notes ? "Notes" : "");
+	/**
+	 * Opens the notes' panel on its own, the menu closed first. Opened from
+	 * a button inside the menu it would be the menu's child, and the menu
+	 * closes when focus leaves it for the panel's text, taking the panel with
+	 * it (FINDINGS.md).
+	 */
+	function openNotes(item: HTMLElement) {
+		(item.closest("[popover]") as HTMLElement | null)?.hidePopover();
+		notesPanel?.open();
+	}
+	/** A field left: saved; a name that was not saved (left empty) goes back to what it was. */
+	async function leave(
+		el: HTMLInputElement,
+		was: string,
+		save: (typed: string) => Promise<boolean>,
+	) {
+		if (!(await save(el.value)) && !el.value.trim()) el.value = was;
+	}
 	let job = $derived(actions.replacing[stem.id]);
 	let remove = $derived(deleteStem.for(stem.id));
 	let dropMidi = $derived(removeStemMidi.for(stem.id));
@@ -47,18 +78,24 @@
 		<div
 			class="w-64 max-w-[calc(100vw-1.5rem)] px-1 text-sm [&>section+section]:(mt-2 border-t border-current/15 pt-2)"
 		>
-			<section aria-label="{stem.label}: file">{@render about(row)}</section>
+			<section aria-label="{stem.label}: details">
+				{@render details(row)}
+				{@render about(row)}
+			</section>
 			<section aria-label="{stem.label}: actions">
 				{@render downloads(row)}
-				{#if canEdit}
-					{@render midiItems(row)}
+				{#if notesItem}
+					<!-- Notes get a panel of their own: they run longer than a menu holds (Kevin, 2026-11-30). -->
 					<button
 						class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 						type="button"
-						onclick={() => actions.rename(stem.id, stem.label)}
+						onclick={(e) => openNotes(e.currentTarget)}
 					>
-						<span class="i-ph-pencil-simple mr-2" aria-hidden="true"></span>Rename
+						<span class="i-ph-note-pencil mr-2" aria-hidden="true"></span>{notesItem}
 					</button>
+				{/if}
+				{#if canEdit}
+					{@render midiItems(row)}
 					{@render fileItems()}
 				{/if}
 				{#if job?.error}<p class="px-3 py-1 text-xs text-red-400">{job.error}</p>{/if}
@@ -76,7 +113,56 @@
 		popoverClasses="!max-h-[calc(100vh-2rem)] overflow-y-auto"
 		items={[{ id: "stem", kind: "snippet", snippet: stemMenuBody }]}
 	/>
+	<!-- The notes' panel (StemNotesPanel): outside the menu, opened by script once the menu has closed. -->
+	<StemNotesPanel
+		bind:this={notesPanel}
+		label={stem.label}
+		notes={row.notes}
+		{canEdit}
+		onsave={(text) => actions.saveNotes(stem.id, text)}
+	/>
 {/if}
+
+<!-- What the stem is: fields that save as they are left for who may edit, a line of text for everyone else. -->
+{#snippet details(row: StemMenuRow)}
+	{#if canEdit}
+		<div class="grid gap-1.5 px-3 pt-1.5 pb-1">
+			{@render field("Name", stem.label, "", (typed) =>
+				actions.renameTo(stem.id, stem.label, typed),
+			)}
+			{@render field("Instrument", row.instrument, "Bass guitar", (typed) =>
+				actions.setDetail(stem.id, "instrument", typed),
+			)}
+			{@render field("Player", row.player, "Who played it", (typed) =>
+				actions.setDetail(stem.id, "player", typed),
+			)}
+		</div>
+	{:else}
+		<div class="px-3 pt-1.5 [&:empty]:hidden">{stemDetailsLine(row)}</div>
+	{/if}
+{/snippet}
+
+{#snippet field(
+	label: string,
+	value: string,
+	placeholder: string,
+	save: (typed: string) => Promise<boolean>,
+)}
+	<label class="grid grid-cols-[5rem_1fr] items-center gap-2 text-xs text-dim">
+		{label}
+		<input
+			class="field min-w-0 py-1 text-sm"
+			{value}
+			{placeholder}
+			maxlength={STEM_DETAIL_MAX}
+			autocomplete="off"
+			onchange={(e) => void leave(e.currentTarget, value, save)}
+			onkeydown={(e) => {
+				if (e.key === "Enter") e.currentTarget.blur();
+			}}
+		/>
+	</label>
+{/snippet}
 
 {#snippet about(row: StemMenuRow)}
 	<!-- The whole file name, on as many lines as it needs: a long one cut short said too little. -->

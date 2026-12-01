@@ -26,6 +26,8 @@ Each arrangement has its own default mix, now including which stems are muted. A
 
 As stems upload, Stem Shovel listens to them and works out the tempo, the key and whether the song is in four or three. If the song has no tempo, key or time signature yet, they are set for you and a notice says what was found; check them in the song's settings, since detection is a good guess rather than a promise, and change them if the song knows better. A song that already has them keeps its own. A minute or so later, once the song's chords have been read from its mix, the key is checked against them and corrected if the chords say otherwise; a key you have typed or changed yourself is never replaced.
 
+Each stem's **⋯** menu starts with its details: the name, the instrument and who played it. Type into a field and it saves when you leave it; the instrument and the player then show beside the stem's name for everyone who can open the song. **Notes…** in the same menu opens a larger panel for anything the band should know about the stem (how it was recorded, what to fix); notes are for the band only and are not shown to visitors.
+
 ## Sample rates
 
 Stems at different sample rates play together in time: the player decodes every stem at its own rate. Each stem's rate is read from the file when it is uploaded and shown in its menu. When one stem's rate differs from the others', the player marks it beside its name (say "44.1 kHz" among 48 kHz stems), because a DAW session built from the downloads would then hold one file at a different rate; replacing that stem with one at the common rate clears the mark.

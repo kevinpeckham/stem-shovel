@@ -91,7 +91,8 @@ export const load: PageServerLoad = async ({ params, parent, url, locals }) => {
 	const userId = locals.user?.id ?? null;
 	const [view, shareLinks, artists, myNote, chat, sessionRecordings, demoNewComments] =
 		await Promise.all([
-			songView(song),
+			// A stem's notes go to the band only: whoever may edit the song or write in its chat.
+			songView(song, { stemNotes: canEdit || canComment }),
 			canEdit ? listShareLinks({ songId: song.id }) : [],
 			canEdit ? listArtists(account.id) : [],
 			userId ? getUserNote(song.id, userId) : null,

@@ -10,6 +10,14 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ### Added
 
+- **A stem's instrument, player and notes** (Kevin, 2026-11-30). The
+  stem row's menu opens with Name, Instrument and Player as fields that
+  save as each is left; the instrument and the player show beside the
+  stem's name for everyone who may open the song. **Notes…** opens a
+  panel with room to write; notes go to the band only (who may edit the
+  song or write in its chat). The Rename item and its browser prompt
+  are gone: the name is the first field (docs/stem-engine.md, "A stem's
+  details"). Migration 0127 (`stem.instrument`, `player`, `notes`).
 - **Zoom in the stem player** (Kevin, 2026-11-30). Zoom out, zoom in and
   "fit the whole song" sit beside the Tracks / Stage switch, and
   ⌘/Ctrl-wheel over the waveforms zooms around the pointer, as in Dawn

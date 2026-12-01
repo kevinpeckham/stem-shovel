@@ -9,6 +9,7 @@
 	import { SongDetails } from "#lib/state/songDetails.svelte.js";
 	import { DemoUploads } from "#lib/state/demoUploads.svelte.js";
 	import SongSettingsPopover from "#lib/components/SongSettingsPopover.svelte";
+	import { stemDetailsLine } from "#lib/utils/stemDetailsLine.js";
 	import SongActionsMenu from "#lib/components/SongActionsMenu.svelte";
 	import SongCommentPopover from "#lib/components/SongCommentPopover.svelte";
 	import SongCommentCard from "#lib/components/SongCommentCard.svelte";
@@ -942,6 +943,10 @@
 {/snippet}
 
 {#snippet stemBadge(stem: StemState)}
+	{@const details = stemDetailsLine(stemRows.get(stem.id))}
+	<!-- What the stem is and who played it, beside its name (docs/stem-engine.md, "A stem's details"). -->
+	{#if details}<span class="min-w-0 truncate text-12px text-dim" data-stem-details>{details}</span
+		>{/if}
 	{#if stemRows.get(stem.id)?.midiUrl}
 		<MidiBadge
 			active={!!midi.views[stem.id]}
@@ -951,7 +956,13 @@
 {/snippet}
 
 {#snippet stemMenu(stem: StemState)}
-	<StemMenu {stem} row={stemRows.get(stem.id)} actions={stemActions} canEdit={data.canEdit} />
+	<StemMenu
+		{stem}
+		row={stemRows.get(stem.id)}
+		actions={stemActions}
+		canEdit={data.canEdit}
+		member={data.canEdit || data.canComment}
+	/>
 {/snippet}
 
 {#snippet stemsView()}

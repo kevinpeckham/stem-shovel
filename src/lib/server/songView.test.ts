@@ -39,6 +39,21 @@ beforeEach(() => {
 		data[fn].mockReturnValue([]);
 });
 
+describe("songView: a stem's notes are the band's", () => {
+	const withNotes = () =>
+		row({
+			stems: [
+				{ id: "st1", label: "Bass", instrument: "Bass guitar", player: "Kevin", notes: "SansAmp." },
+			],
+		});
+	it("left out unless the caller says the viewer is a member; the instrument and the player go to every viewer", async () => {
+		const open = (await songView(withNotes())).song.stems[0];
+		expect(open).toMatchObject({ instrument: "Bass guitar", player: "Kevin", notes: "" });
+		const member = (await songView(withNotes(), { stemNotes: true })).song.stems[0];
+		expect(member.notes).toBe("SansAmp.");
+	});
+});
+
 describe("songView", () => {
 	it("serves the settings getSong put in force: an alternate's own, off the timing map", async () => {
 		const own = [{ kind: "tempo", start: 0, value: "90" }];

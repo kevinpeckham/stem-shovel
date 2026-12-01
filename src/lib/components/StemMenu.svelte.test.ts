@@ -16,6 +16,8 @@ const forms = vi.hoisted(() => {
 		deleteStem: { for: () => form },
 		removeStemMidi: { for: () => form },
 		renameStem: vi.fn(),
+		setStemDetail: vi.fn(),
+		setStemNotes: vi.fn(),
 		reorderStems: vi.fn(),
 		setSongVersion: vi.fn(),
 		setStemTint: vi.fn(),
@@ -37,24 +39,91 @@ const row = {
 	sampleRate: 48000,
 	midiUrl: "https://blob/bass.mid",
 	midiFilename: "bass.mid",
+	instrument: "Bass guitar",
+	player: "Kevin",
+	notes: "SansAmp, flatwounds.",
 };
 
-function setup(canEdit: boolean, withRow = true) {
-	const r = withRow ? row : undefined;
+function setup(canEdit: boolean, withRow = true, member = canEdit, over: Partial<typeof row> = {}) {
+	const r = withRow ? { ...row, ...over } : undefined;
 	const actions = new StemActions({
 		song: () => ({ id: "song1", version: "1.0.0" }),
 		onsaved: vi.fn(),
 	});
 	const tint = vi.spyOn(actions, "tint").mockResolvedValue();
 	const rename = vi.spyOn(actions, "rename").mockResolvedValue();
-	const { container } = render(StemMenu, { props: { stem, row: r, actions, canEdit } });
-	return { actions, tint, rename, container };
+	const renameTo = vi.spyOn(actions, "renameTo").mockResolvedValue(true);
+	const setDetail = vi.spyOn(actions, "setDetail").mockResolvedValue(true);
+	const saveNotes = vi.spyOn(actions, "saveNotes").mockResolvedValue(true);
+	const { container } = render(StemMenu, { props: { stem, row: r, actions, canEdit, member } });
+	return { actions, tint, rename, renameTo, setDetail, saveNotes, container };
 }
 
 describe("StemMenu", () => {
-	test("a member's menu: the file line, downloads, MIDI, Rename, the tint, a new version and Remove", async () => {
+	test("a member edits the name, the instrument and the player in place: each saves as it is left", async () => {
 		const user = userEvent.setup();
-		const { tint, rename } = setup(true);
+		const { renameTo, setDetail } = setup(true);
+		await user.click(screen.getByRole("button", { name: "Bass: options" }));
+		const name = screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement;
+		const instrument = screen.getByRole("textbox", { name: "Instrument" }) as HTMLInputElement;
+		const player = screen.getByRole("textbox", { name: "Player" }) as HTMLInputElement;
+		expect([name.value, instrument.value, player.value]).toEqual(["Bass", "Bass guitar", "Kevin"]);
+		await fireEvent.change(instrument, { target: { value: "Upright bass" } });
+		expect(setDetail).toHaveBeenCalledWith("s1", "instrument", "Upright bass");
+		await fireEvent.change(player, { target: { value: "" } });
+		expect(setDetail).toHaveBeenCalledWith("s1", "player", "");
+		await fireEvent.change(name, { target: { value: "Bass DI" } });
+		expect(renameTo).toHaveBeenCalledWith("s1", "Bass", "Bass DI");
+		// The old Rename item and its browser prompt are gone.
+		expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
+	});
+
+	test("a name that was not saved (left empty) goes back to the stem's name", async () => {
+		const user = userEvent.setup();
+		const { renameTo } = setup(true);
+		renameTo.mockResolvedValue(false);
+		await user.click(screen.getByRole("button", { name: "Bass: options" }));
+		const name = screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement;
+		await fireEvent.change(name, { target: { value: "  " } });
+		await vi.waitFor(() => expect(name.value).toBe("Bass"));
+	});
+
+	test("Notes… opens a panel of its own with room to write; Save writes them and closes it", async () => {
+		const user = userEvent.setup();
+		const { saveNotes } = setup(true);
+		await user.click(screen.getByRole("button", { name: "Bass: options" }));
+		await user.click(screen.getByRole("button", { name: "Notes…" }));
+		// The menu closes for it: the panel stands on its own, so focus leaving the menu cannot take it down.
+		expect(screen.getByRole("dialog", { name: "Notes for Bass" })).toBeVisible();
+		const notes = screen.getByRole("textbox", { name: "Notes for Bass" }) as HTMLTextAreaElement;
+		expect(notes.value).toBe("SansAmp, flatwounds.");
+		await user.clear(notes);
+		await user.type(notes, "Re-amped on the second pass.");
+		await user.click(screen.getByRole("button", { name: "Save notes" }));
+		expect(saveNotes).toHaveBeenCalledWith("s1", "Re-amped on the second pass.");
+	});
+
+	test("a listener reads the instrument and the player as text, and gets no notes", async () => {
+		const user = userEvent.setup();
+		setup(false, true, false, { notes: "" });
+		await user.click(screen.getByRole("button", { name: "Bass: options" }));
+		expect(screen.getByText("Bass guitar · Kevin")).toBeInTheDocument();
+		expect(screen.queryByRole("textbox")).toBeNull();
+		expect(screen.queryByRole("button", { name: /^Notes/ })).toBeNull();
+	});
+
+	test("a member who may not edit reads the notes, with nothing to save", async () => {
+		const user = userEvent.setup();
+		setup(false, true, true);
+		await user.click(screen.getByRole("button", { name: "Bass: options" }));
+		await user.click(screen.getByRole("button", { name: "Notes" }));
+		expect(screen.getByText("SansAmp, flatwounds.")).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Save notes" })).toBeNull();
+	});
+
+	test("a member's menu: the file line, downloads, MIDI, the tint, a new version and Remove", async () => {
+		const user = userEvent.setup();
+		const { tint } = setup(true);
 		await user.click(screen.getByRole("button", { name: "Bass: options" }));
 		expect(screen.getByText(/bass\.wav · 2 KB · 48 kHz/)).toBeTruthy();
 		await fireEvent.click(screen.getByRole("button", { name: "Download Stem" }));
@@ -62,8 +131,6 @@ describe("StemMenu", () => {
 		expect(screen.getByRole("button", { name: "Download MIDI" })).toBeTruthy();
 		expect(screen.getByText("Replace MIDI")).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Remove MIDI" })).toBeTruthy();
-		await fireEvent.click(screen.getByRole("button", { name: "Rename" }));
-		expect(rename).toHaveBeenCalledWith("s1", "Bass");
 		expect(screen.getByRole("button", { name: "Tint Sea" })).toHaveAttribute(
 			"aria-pressed",
 			"true",

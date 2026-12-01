@@ -7,6 +7,19 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A popover opened from inside another is its child, and closes with it (2026-12-01)
+
+A `popover="auto"` shown by a `popovertarget` button that sits inside
+an open popover joins the browser's stack as that popover's child:
+hiding the parent hides it too. `ContextMenu` hides itself when focus
+leaves it (`onfocusout`), so a panel opened from one of its items
+closed the moment its own text area took the focus, with what was being
+typed. Component tests did not see it (the fake popover has no stack);
+a browser did. Open such a panel by script after hiding the menu
+(`showPopover()` with no invoker inside the menu), and make a panel
+people write in `popover="manual"` so a click elsewhere cannot dismiss
+it. From the stem notes' panel (`StemMenu.openNotes`).
+
 ## `overflow-x: hidden` on the page shell stops anything sticking to the page (2026-11-30)
 
 `overflow-x: hidden` computes `overflow-y` to `auto`, so the element

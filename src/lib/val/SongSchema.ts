@@ -91,6 +91,33 @@ export const StemIdsSchema = v.object({
 /** Argument of the renameStem command. */
 export const StemRenameSchema = v.object({ id: NanoIdSchema, label: NameSchema });
 
+/** The stem's short details a row's menu edits in place, one field a save. */
+export const STEM_DETAIL_FIELDS = ["instrument", "player"] as const;
+export type StemDetailField = (typeof STEM_DETAIL_FIELDS)[number];
+export const STEM_DETAIL_MAX = 80;
+export const STEM_NOTES_MAX = 4000;
+
+/** Argument of the setStemDetail command: an instrument or a player, empty to clear it. */
+export const StemDetailSetSchema = v.object({
+	id: NanoIdSchema,
+	field: v.picklist(STEM_DETAIL_FIELDS),
+	value: v.pipe(
+		v.string(),
+		v.trim(),
+		v.maxLength(STEM_DETAIL_MAX, `At most ${STEM_DETAIL_MAX} characters.`),
+	),
+});
+
+/** Argument of the setStemNotes command: the stem's notes, empty to clear them. */
+export const StemNotesSetSchema = v.object({
+	id: NanoIdSchema,
+	notes: v.pipe(
+		v.string(),
+		v.trim(),
+		v.maxLength(STEM_NOTES_MAX, `At most ${STEM_NOTES_MAX} characters.`),
+	),
+});
+
 /** A stem's tint (constants/stemTints.ts), or null for none. */
 export const StemTintSetSchema = v.object({
 	id: NanoIdSchema,
