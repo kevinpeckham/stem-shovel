@@ -4,6 +4,15 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.280.0] - 2026-12-01
+
+### Changed
+
+- **Zoomed-in waveforms stay sharp on large songs.** A song with many
+  stems is played by streaming, and its waveforms turned blocky when
+  you zoomed in. They now show each hit where it falls at every zoom.
+  A song gets its sharper waveforms shortly after it is next opened.
+
 ## [0.279.0] - 2026-12-01
 
 ### Added

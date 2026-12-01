@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.280.0] - 2026-12-01
+
 ### Changed
 
 - **A streamed stem's waveform stays sharp when zoomed in** (Kevin,
