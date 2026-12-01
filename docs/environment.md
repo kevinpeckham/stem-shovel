@@ -77,12 +77,16 @@ applies); dismissed, the notice stays away while the tab is in use and
 returns when the tab is come back to. Such a tab can also load part of
 its page late, with an in-page `import()` (a lazily loaded module, not a
 navigation), and ask for a chunk the deploy retired. That rejection never
-reaches SvelteKit's `handleError`; Sentry's `beforeSend` in
-`hooks.client.ts` catches it, and when `updated.check()` confirms a new
-version it is not reported (STEM-SHOVEL-1C) and the notice says instead
-"Part of this page could not load because a new version of Stem Shovel
-is out. Reload", coming back even if it was dismissed, since the member
-has just pressed a control that did nothing. The notice's state lives in
+reaches SvelteKit's `handleError`: nobody handles it. When a new version
+is out (`updated.current`, or `updated.check()` asked then),
+`hooks.client.ts` keeps it out of Sentry in `beforeSend`
+(STEM-SHOVEL-1C), and its own `unhandledrejection` listener has the
+notice say instead "Part of this page could not load because a new
+version of Stem Shovel is out. Reload", coming back even if it was
+dismissed, since the member has just pressed a control that did nothing.
+The listener tells the notice, not `beforeSend`: Sentry's dedupe drops a
+repeat of the last error before `beforeSend` runs, and a second press of
+the same control is such a repeat. The notice's state lives in
 `src/lib/state/versionNotice.svelte.ts`. Nothing reloads a tab by itself:
 that would need every page to say when it is safe (nothing playing,
 recording, uploading or unsaved), which no page does yet.

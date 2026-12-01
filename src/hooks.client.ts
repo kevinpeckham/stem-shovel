@@ -30,28 +30,39 @@ Sentry.init({
 	dataCollection: { userInfo: false, httpBodies: [] },
 	beforeSend: async (event, hint) => {
 		if (dev && isViteHmrFailure(event)) return recordHmrFailure(event);
-		return (await noticeRetiredImport(hint.originalException)) ? null : event;
+		return (await retiredByRelease(hint.originalException)) ? null : event;
 	},
 });
+
+/**
+ * Whether an error is a chunk that a newer release retired: the browser
+ * could not load it, and a newer version is out (asked for, unless that is
+ * already known). In development updated.check() answers false without
+ * asking, so nothing is taken for one there.
+ */
+async function retiredByRelease(error: unknown): Promise<boolean> {
+	if (!isChunkLoadError(error)) return false;
+	// Offline, the version cannot be asked for: the failure is then reported as it was.
+	return updated.current || (await updated.check().catch(() => false));
+}
 
 /**
  * A tab still on the release before a deploy loads part of its page late, with
  * an in-page import() (a lazily loaded module, not a navigation), and the
  * chunk it asks for is gone (STEM-SHOVEL-1C: Mobile Safari's "Importing a
  * module script failed." on /multitrack-recorder). That rejection never goes
- * through handleError below: it reaches Sentry's unhandled-rejection handler
- * directly, so it is caught here. It is not a fault, so it is not reported,
- * but the member pressed a control that did nothing: the new-version notice
- * says why and offers Reload, and comes back if it was dismissed. A failed
- * chunk with no new version out is a real fault and is still reported. In
- * development updated.check() answers false without asking, so nothing is
- * dropped there.
+ * through handleError below: nobody handles it. It is not a fault, so
+ * beforeSend above keeps it out of Sentry, but the member pressed a control
+ * that did nothing: the new-version notice says why and offers Reload, and
+ * comes back if it was dismissed. The notice is told from this listener and
+ * not from beforeSend, because Sentry drops an error that repeats the one
+ * before it (its dedupe) before beforeSend runs, and a second press of the
+ * same control is exactly that (seen on staging, 2026-12-01). A failed chunk
+ * with no new version out is a real fault and is still reported.
  */
-async function noticeRetiredImport(error: unknown): Promise<boolean> {
-	if (!isChunkLoadError(error) || !(await updated.check())) return false;
-	versionNotice.importFailed();
-	return true;
-}
+addEventListener("unhandledrejection", async (event) => {
+	if (await retiredByRelease(event.reason)) versionNotice.importFailed();
+});
 
 /**
  * In development, a hot update Vite could not apply (the edited file has a

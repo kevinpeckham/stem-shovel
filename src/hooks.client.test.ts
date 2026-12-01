@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const h = vi.hoisted(() => ({
 	report: vi.fn(),
 	check: vi.fn(),
+	updated: { current: false },
 	breadcrumb: vi.fn(),
 	navigating: { to: null as unknown },
 	dev: false,
@@ -22,7 +23,12 @@ vi.mock("$app/env", () => ({
 	},
 }));
 vi.mock("$app/state", () => ({
-	updated: { check: h.check, current: false },
+	updated: {
+		check: h.check,
+		get current() {
+			return h.updated.current;
+		},
+	},
 	navigating: h.navigating,
 	page: h.page,
 }));
@@ -43,6 +49,14 @@ vi.stubGlobal("sessionStorage", {
 	removeItem: (key: string) => void store.delete(key),
 });
 
+// The hook listens for rejections nobody handled (a failed in-page import); the test calls its listener.
+const listeners = new Map<string, (event: { reason: unknown }) => unknown>();
+vi.stubGlobal(
+	"addEventListener",
+	(type: string, listener: (event: { reason: unknown }) => unknown) =>
+		void listeners.set(type, listener),
+);
+
 const { handleError } = await import("./hooks.client");
 const { versionNotice } = await import("#lib/state/versionNotice.svelte.js");
 
@@ -60,6 +74,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	h.navigating.to = null;
 	h.dev = false;
+	h.updated.current = false;
 	store.clear();
 	versionNotice.dismissed = false;
 	versionNotice.failedImport = false;
@@ -200,10 +215,9 @@ describe("beforeSend", () => {
 	const rejection = {
 		exception: { values: [{ type: "TypeError", value: "Importing a module script failed." }] },
 	};
-	it("drops an in-page import a deploy retired, and tells the notice", async () => {
+	it("drops an in-page import a deploy retired", async () => {
 		h.check.mockResolvedValue(true);
 		expect(await beforeSend(rejection, { originalException: safariChunk })).toBeNull();
-		expect(versionNotice.failedImport).toBe(true);
 	});
 	it("reports a failed import with no new version out", async () => {
 		h.check.mockResolvedValue(false);
@@ -213,6 +227,50 @@ describe("beforeSend", () => {
 	it("reports any other error without asking for the version", async () => {
 		const other = { exception: { values: [{ type: "Error", value: "boom" }] } };
 		expect(await beforeSend(other, { originalException: new Error("boom") })).toBe(other);
+		expect(h.check).not.toHaveBeenCalled();
+	});
+});
+
+/**
+ * The notice is told by the hook's own listener, not by Sentry's beforeSend:
+ * Sentry drops an error that repeats the one before it (its dedupe) before
+ * beforeSend runs, and a second press of the same control is exactly that.
+ */
+describe("a rejection nobody handled", () => {
+	const safariChunk = new TypeError("Importing a module script failed.");
+	const rejected = (reason: unknown) => listeners.get("unhandledrejection")!({ reason });
+
+	it("tells the notice when it is an import a deploy retired", async () => {
+		h.check.mockResolvedValue(true);
+		await rejected(safariChunk);
+		expect(versionNotice.failedImport).toBe(true);
+	});
+	it("brings a dismissed notice back on a repeat, without asking for the version again", async () => {
+		h.updated.current = true;
+		versionNotice.dismissed = true;
+		await rejected(safariChunk);
+		expect(versionNotice.dismissed).toBe(false);
+		expect(h.check).not.toHaveBeenCalled();
+	});
+	it("says nothing for a failed import with no new version out", async () => {
+		h.check.mockResolvedValue(false);
+		await rejected(safariChunk);
+		expect(versionNotice.failedImport).toBe(false);
+	});
+	it("says nothing when the version cannot be asked for (offline): the import is then reported as it was", async () => {
+		h.check.mockRejectedValue(new TypeError("Failed to fetch"));
+		await rejected(safariChunk);
+		expect(versionNotice.failedImport).toBe(false);
+		const beforeSend = (
+			h.options as { beforeSend: (e: object, hint: object) => Promise<object | null> }
+		).beforeSend;
+		const event = { exception: { values: [{ type: "TypeError", value: safariChunk.message }] } };
+		expect(await beforeSend(event, { originalException: safariChunk })).toBe(event);
+	});
+	it("says nothing, and asks nothing, for any other rejection", async () => {
+		await rejected(new Error("boom"));
+		await rejected("a string");
+		expect(versionNotice.failedImport).toBe(false);
 		expect(h.check).not.toHaveBeenCalled();
 	});
 });

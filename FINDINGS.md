@@ -20,7 +20,13 @@ reported as an error, and the control silently did nothing. Catch it in
 Sentry's `beforeSend` instead (it may return a promise), reading the
 error from `hint.originalException`; there the app can also tell the
 member (the new-version notice). `updated.check()` answers `false` in
-dev without fetching. From STEM-SHOVEL-1C, Mobile Safari's "Importing a
+dev without fetching. Do not drive app behavior from `beforeSend`,
+though: Sentry's dedupe integration drops an event that repeats the one
+before it before `beforeSend` is called, so a second identical failure
+(a second press of the same control) never reached the code that told
+the notice. Seen on staging with a real build; the notice is now told
+from the hook's own `unhandledrejection` listener and `beforeSend` only
+keeps the event out of Sentry. From STEM-SHOVEL-1C, Mobile Safari's "Importing a
 module script failed." on `/multitrack-recorder`.
 
 ## A popover opened from inside another is its child, and closes with it (2026-12-01)

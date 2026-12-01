@@ -8,6 +8,20 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.282.1] - 2026-12-01
+
+### Fixed
+
+- **The reload notice returns on a second failed import** (found on
+  staging, before 0.282.0 reached production). 0.282.0 told the notice
+  from Sentry's `beforeSend`, but Sentry's dedupe drops a repeat of the
+  last error before `beforeSend` runs, so a second press of the same
+  control did not bring a dismissed notice back. The client hook now
+  tells the notice from its own `unhandledrejection` listener, and
+  `beforeSend` only keeps the event out of Sentry. A version already
+  known to be out is not asked for again, and a version check that
+  fails (offline) leaves the error reported as before.
+
 ## [0.282.0] - 2026-12-01
 
 ### Added
