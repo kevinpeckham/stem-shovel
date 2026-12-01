@@ -13,8 +13,11 @@
  * `bugfix/<id>`. Nothing the agent wrote runs here: no install, no tests, no
  * lint, no build; GitHub's CI is the gate, and vercel.json gives bugfix/*
  * no preview build. Approved feature requests become lines of
- * docs/backlog.md through one pull request (no agent involved). One digest
- * goes to the owner by email.
+ * docs/backlog.md through one pull request (no agent involved). A report
+ * still open whose pull request from an earlier run is merged and on main
+ * is closed as complete through the token-gated route (git and gh decide,
+ * never the agent; not with --no-pr or --dry, nor for a --db scan). One
+ * digest goes to the owner by email.
  *
  *   bun run reports:triage --scan scan.json                 # the newest 5 bug reports with no record, the backlog, the email
  *   bun run reports:triage --scan scan.json --dry           # print the first brief and the digest; call nothing
@@ -62,6 +65,8 @@ import { Resend } from "resend";
 import * as v from "valibot";
 import { TRIAGE_ANSWER_JSON_SCHEMA } from "../src/lib/constants/triageAnswerJsonSchema";
 import { backlogLine } from "../src/lib/utils/backlogLine";
+import { closeTriageReport } from "../src/lib/utils/closeTriageReport";
+import { mergedPrCommit } from "../src/lib/utils/mergedPrCommit";
 import { insertBacklogLines } from "../src/lib/utils/insertBacklogLines";
 import { isTriageAnswer } from "../src/lib/utils/isTriageAnswer";
 import { numstatPaths } from "../src/lib/utils/numstatPaths";
@@ -93,8 +98,13 @@ import {
 	repoRoot,
 	run,
 } from "./lib/agentProcess";
+import { smoketestHeaders } from "./lib/smoketestHeaders.mjs";
 
 const BASE_BRANCH = "dev";
+/** What production is built from: a fix on it is released. */
+const PRODUCTION_BRANCH = "main";
+/** A pull request's address as `gh pr create` prints it, before it is handed back to gh. */
+const PR_URL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/;
 const FIX_LABEL = "report-autofix";
 const BACKLOG_LABEL = "report-backlog";
 const BACKLOG_FILE = "docs/backlog.md";
@@ -749,10 +759,83 @@ async function sendDigest(digest: ReturnType<typeof reportTriageDigest>): Promis
 	return null;
 }
 
+// ---- closing what an earlier run fixed ---------------------------------------------------
+
+/** The pull request an earlier run opened for a report, when its record names one. */
+function prOf(id: string): string | null {
+	try {
+		const record = JSON.parse(readFileSync(recordPath(id), "utf8")) as Partial<ReportTriageRecord>;
+		return typeof record.pr === "string" && PR_URL.test(record.pr) ? record.pr : null;
+	} catch {
+		return null;
+	}
+}
+
+/** Whether the pull request is merged and its merge commit is on production's branch (fetched first). */
+function released(pr: string): boolean {
+	const view = run("gh", ["pr", "view", pr, "--json", "state,mergeCommit"]);
+	const sha = view.ok ? mergedPrCommit(view.stdout) : null;
+	if (!sha) return false;
+	// A commit this clone does not hold is not on the branch just fetched: git fails, and the report stays open.
+	return run("git", ["merge-base", "--is-ancestor", sha, `origin/${PRODUCTION_BRANCH}`]).ok;
+}
+
+/** The scan's open reports whose record names the pull request an earlier run opened for them. */
+const withPullRequest = () =>
+	scan.bugs.flatMap((report) => {
+		const pr = prOf(report.id);
+		return pr ? [{ report, pr }] : [];
+	});
+
+/** Sets one report complete on the scanned stage; the refusal, or null when it is closed. */
+async function closeOnStage(id: string): Promise<string | null> {
+	const result = await closeTriageReport({
+		base: scan.source,
+		id,
+		status: "complete",
+		token: process.env.TRIAGE_READ_TOKEN,
+		headers: smoketestHeaders(`${scan.source}/api/triage/reports`, scan.source),
+	});
+	return result.ok ? null : result.error;
+}
+
+/**
+ * Closes, as complete, the open bug reports whose fix is released
+ * (docs/security.md "Closing a report"): the report is still open on the
+ * scanned stage, an earlier run's record names the pull request it opened,
+ * GitHub says that pull request is merged, and git says its merge commit
+ * is on main. Nothing the agent wrote decides this. Left alone with --dry,
+ * with --no-pr (which is how the dev stage runs), and for a scan that did
+ * not come from a stage's own https origin.
+ */
+async function closeReleased(
+	failed: ReportTriageDigestInput["failures"],
+): Promise<NonNullable<ReportTriageDigestInput["closed"]>> {
+	const closed: NonNullable<ReportTriageDigestInput["closed"]> = [];
+	const off = args.dry || args.noPr || !scan.source.startsWith("https://");
+	const fixed = off ? [] : withPullRequest();
+	if (!fixed.length) return closed;
+	const fetched = run("git", ["fetch", "--quiet", "origin", PRODUCTION_BRANCH]);
+	if (!fetched.ok) {
+		failed.push({ what: "closing fixed reports", error: firstLine(fetched.stderr) });
+		return closed;
+	}
+	for (const { report, pr } of fixed.filter((f) => released(f.pr))) {
+		const refused = await closeOnStage(report.id);
+		if (refused) failed.push({ what: `closing ${report.id}`, error: refused });
+		else {
+			closed.push({ id: report.id, title: report.title, pr });
+			console.log(`${report.id}  closed as complete: ${pr} is on ${PRODUCTION_BRANCH}`);
+		}
+	}
+	return closed;
+}
+
 // ---- run --------------------------------------------------------------------------------
 
 const records: ReportTriageRecord[] = [];
 const failures: ReportTriageDigestInput["failures"] = [];
+const closed = await closeReleased(failures);
 let signedOut = false;
 if (!args.dry && (chosen.length || pendingFeatures.length)) {
 	try {
@@ -807,6 +890,7 @@ const digest = reportTriageDigest({
 	records,
 	backlog: backlogResult,
 	failures,
+	closed,
 	waiting,
 	dryRun: args.dry,
 });
@@ -822,6 +906,7 @@ else
 
 const somethingNew =
 	records.length > 0 ||
+	closed.length > 0 ||
 	failures.length > 0 ||
 	(backlogResult.titles.length > 0 && !backlogResult.wouldAdd);
 if (args.dry) {

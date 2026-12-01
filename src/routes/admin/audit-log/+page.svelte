@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { pageTitle } from "#lib/utils/pageTitle.js";
 	import { formatDate } from "#lib/utils/formatDate.js";
+	import { auditActorName } from "#lib/utils/auditActorName.js";
 
 	let { data } = $props();
 </script>
@@ -12,8 +13,9 @@
 <section>
 	<h1 class="app-page-heading">Audit log</h1>
 	<p class="mt-1 text-sm opacity-90">
-		Every request a super admin made inside an account they do not belong to, and every view of
-		another user's dashboard (latest 50). Super admins are made with
+		Every request a super admin made inside an account they do not belong to, every view of another
+		user's dashboard, and every bug report the report triage closed (latest 50). Super admins are
+		made with
 		<code>bun run db:super-admin</code>.
 	</p>
 	{#if data.auditLog.length === 0}
@@ -23,7 +25,7 @@
 			{#each data.auditLog as a (a.id)}
 				<li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-2">
 					<span>
-						<span class="font-600">{a.user?.name ?? "someone"}</span>
+						<span class="font-600">{auditActorName(a)}</span>
 						{#if a.account}
 							in <a class="link-dim" href="/{a.account.slug}/projects">{a.account.name}</a>
 						{:else if a.accountId}

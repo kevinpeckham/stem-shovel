@@ -42,6 +42,8 @@ export interface ReportTriageDigestInput {
 	/** The approved feature requests added to docs/backlog.md, and its pull request; `wouldAdd` when nothing was pushed. */
 	backlog: { titles: string[]; pr?: string; wouldAdd?: boolean };
 	failures: { what: string; error: string }[];
+	/** Reports this run closed as complete: still open, and the pull request the triage opened for them is merged and on production. */
+	closed?: { id: string; title: string; pr: string }[];
 	/** Open bug reports with no record after the run. */
 	waiting: number;
 	dryRun?: boolean;
@@ -68,6 +70,23 @@ interface Section {
 	html: string[];
 }
 
+/** The subject: counts only, each left out at zero. No user text reaches a header. */
+function subjectOf(
+	input: ReportTriageDigestInput,
+	n: { prs: number; needs: number; closed: number },
+): string {
+	const counts: [number, string][] = [
+		[input.records.length, plural(input.records.length, "report", "reports")],
+		[n.prs, plural(n.prs, "pull request", "pull requests")],
+		[n.needs, `${n.needs} need${n.needs === 1 ? "s" : ""} you`],
+		[n.closed, `${n.closed} closed`],
+		[input.backlog.titles.length, `${input.backlog.titles.length} to the backlog`],
+		[input.failures.length, `${input.failures.length} failed`],
+	];
+	const parts = counts.filter(([count]) => count > 0).map(([, said]) => said);
+	return `${input.dryRun ? "[dry run] " : ""}Report triage ${input.date}: ${parts.join(", ") || "nothing new"}`;
+}
+
 /**
  * The report triage's daily email to the owner (docs/security.md "Report
  * triage"): a subject of counts only (no user text reaches a header), and
@@ -75,7 +94,8 @@ interface Section {
  * `.report-triage/digests/`) and as HTML with every user text escaped and
  * only http(s) pull request addresses linked. In order: what needs the
  * owner's direction (with the report's own words, which the email may
- * quote: it is private), the pull requests opened, fixes proposed but not
+ * quote: it is private), the pull requests opened, the reports closed
+ * because their fix reached production, fixes proposed but not
  * opened and why, no action, the backlog, failures, and how many open bug
  * reports wait for a later run.
  */
@@ -89,15 +109,13 @@ export function reportTriageDigest(input: ReportTriageDigestInput): {
 	const prs = by("pr");
 	const proposed = by("proposed");
 	const none = by("no-action");
+	const closed = input.closed ?? [];
 
-	const parts = [
-		input.records.length ? plural(input.records.length, "report", "reports") : "",
-		prs.length ? plural(prs.length, "pull request", "pull requests") : "",
-		needs.length ? `${needs.length} need${needs.length === 1 ? "s" : ""} you` : "",
-		input.backlog.titles.length ? `${input.backlog.titles.length} to the backlog` : "",
-		input.failures.length ? `${input.failures.length} failed` : "",
-	].filter(Boolean);
-	const subject = `${input.dryRun ? "[dry run] " : ""}Report triage ${input.date}: ${parts.join(", ") || "nothing new"}`;
+	const subject = subjectOf(input, {
+		prs: prs.length,
+		needs: needs.length,
+		closed: closed.length,
+	});
 
 	const list = (heading: string, items: { text: string; html: string }[]): Section => ({
 		heading,
@@ -144,6 +162,13 @@ export function reportTriageDigest(input: ReportTriageDigestInput): {
 				text: `${oneLine(r.summary, 120)}: ${r.pr ?? "?"} (priority ${r.priority}, confidence ${r.confidence})`,
 				html: `${escape(oneLine(r.summary, 120))}: ${link(r.pr ?? "?")} (priority ${escape(r.priority)}, confidence ${escape(r.confidence)})`,
 			})),
+		),
+		list(
+			"Closed: the fix is on production",
+			closed.map((c) => {
+				const line = `${oneLine(c.title, 120)} (report ${c.id}): `;
+				return { text: `${line}${c.pr}`, html: `${escape(line)}${link(c.pr)}` };
+			}),
 		),
 		list(
 			"Fixes proposed but not opened",

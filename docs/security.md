@@ -446,7 +446,8 @@ The daily pipeline for what users file (Kevin, 2026-11-29), the sibling
 of the Sentry triage: it reads production's bug reports and feature
 requests, has a read-only agent diagnose each new bug, opens a draft pull
 request against `dev` for a straightforward or urgent fix, adds approved
-feature requests to `docs/backlog.md` by pull request, and emails Kevin
+feature requests to `docs/backlog.md` by pull request, closes a report
+whose fix reached production ("Closing a report" below), and emails Kevin
 one digest. A bug report is written by any signed-up user, so its text is
 both untrusted (it can try to instruct the agent) and private (it must not
 reach the public repository); every rule below follows from that.
@@ -577,11 +578,52 @@ resource and a file of one run may not share a name (Swamp refuses the
 run's data: "Duplicate data instance name"), so a record is
 `triage-<id>`, its Markdown `record-<id>` and its patch `patch-<id>`; the
 Sentry triage's Markdown was named like its record until 2026-11-29 and
-its workflow failed on every night that diagnosed something. Not built: no write-back to a report's status on
-the site (Kevin closes it in `/admin`, or the merged pull request is the
-answer); answering a needs-input report is done by Kevin in a session, or
-by `bun run reports:triage --scan … --force --report <id>` after the
-code or the report changed.
+its workflow failed on every night that diagnosed something. Answering a
+needs-input report is done by Kevin in a session, or by `bun run
+reports:triage --scan … --force --report <id>` after the code or the
+report changed.
+
+**Closing a report** (Kevin, 2026-12-01: "I do want triage to be able to
+close reports"). Until then nothing wrote back to a report, and a fixed
+one stayed open until Kevin closed it on `/admin`. `POST
+/api/triage/reports` with `{ id, status }` is the one write the triage's
+token allows, on the same route and with the same plain 404 for a wrong,
+missing or short token:
+
+- **What it can do.** Set one bug report that is still open to `complete`
+  or `closed` (`closeBugReportByTriage`: the update matches only a row
+  that is a bug and open). It cannot reopen a report, close one twice,
+  answer, prioritize or delete one, and it cannot touch a feature request:
+  completing one writes to its requester, which stays a system admin's
+  act. The body is parsed through `TriageCloseSchema` (an id in the
+  report-id alphabet, one of the two statuses); with the right token a
+  bad body is a 400 and a report that is not an open bug report a 409.
+- **Why the same token.** `TRIAGE_READ_TOKEN` already lets its holder read
+  every open report's words, which is the more sensitive power; what this
+  adds is closing open bug reports, each of which a system admin reopens
+  on `/admin` in one press. A second token would live in the same two
+  1Password environments beside the first. The name is from when the
+  route only read. A stage without the token keeps both halves closed.
+- **The trace.** No signed-in admin did it, so every close writes a line
+  to the audit log (`audit_log`, no user: "triage: bug report <id>
+  complete"), which `/admin/audit-log` shows as the report triage's.
+- **Who decides.** Never the agent. The daily run (`closeReleased` in
+  `scripts/report-triage.ts`) closes a report as complete only when it is
+  still open on the scanned stage, an earlier run's record names the pull
+  request the script opened for it, GitHub says that pull request is
+  merged (`mergedPrCommit`, a full hash or nothing) and git says its merge
+  commit is on `origin/main`, fetched first: the fix is on production. It
+  does not run with `--dry`, with `--no-pr` (how the dev stage runs) or
+  for a `--db` scan, and the digest lists what it closed with the pull
+  request. Everything else is attended: `bun run reports:close <id…>
+  [--status complete|closed] [--dry]` for a report fixed by hand, already
+  fixed, or not to be fixed.
+- **Where the token goes.** As for the scan: to the stage's own origin
+  only, with the firewall's bypass header, and a redirect is not followed
+  (`closeTriageReport`); an error never carries it.
+
+Not built: a way for a commit made by hand to say which report it fixes,
+so the daily run could close that one too.
 
 ## Error reports
 

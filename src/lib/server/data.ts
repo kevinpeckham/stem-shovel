@@ -173,6 +173,8 @@ import type { ProjectRole } from "#lib/val/ProjectRoleSchema.js";
 import { INVITATION_TTL_MS, type InviteRole } from "#lib/val/InvitationSchema.js";
 import { INVITE_CODE_ALPHABET, INVITE_CODE_LENGTH } from "#lib/val/InviteCodeSchema.js";
 import type { BugStatus } from "#lib/val/BugReportSchema.js";
+import type { TriageCloseStatus } from "#lib/val/TriageCloseSchema.js";
+import { TRIAGE_AUDIT_PREFIX } from "#lib/constants/triageAudit.js";
 import type { AccountStatus } from "#lib/val/AccountStatusSchema.js";
 import {
 	canViewProject,
@@ -3630,6 +3632,29 @@ export async function setBugReportStatus(id: string, status: BugStatus) {
 			contactEmail: bugReport.contactEmail,
 		});
 	return row ?? null;
+}
+
+/**
+ * The report triage's one write (`POST /api/triage/reports`, docs/security.md
+ * "Closing a report"): an open bug report set to `complete` or `closed`.
+ * Only a row that is a bug and still open changes, so the token cannot
+ * reopen a report, close one twice or touch a feature request; false then.
+ * No signed-in admin did this, so each close leaves an audit line (/admin's
+ * audit log), where a wrong one is seen and the report reopened.
+ */
+export async function closeBugReportByTriage(id: string, status: TriageCloseStatus) {
+	const [row] = await db
+		.update(bugReport)
+		.set({ status, closedAt: new Date() })
+		.where(and(eq(bugReport.id, id), eq(bugReport.kind, "bug"), eq(bugReport.status, "open")))
+		.returning({ id: bugReport.id });
+	if (!row) return false;
+	await db.insert(auditLog).values({
+		userId: null,
+		accountId: null,
+		action: `${TRIAGE_AUDIT_PREFIX} bug report ${id} ${status}`,
+	});
+	return true;
 }
 
 export async function setBugReportPriority(id: string, priority: ReportPriority | null) {

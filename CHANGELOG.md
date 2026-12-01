@@ -8,6 +8,19 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **The report triage can close a bug report** (Kevin, 2026-12-01). The
+  triage's token now allows one write, `POST /api/triage/reports`: an
+  open bug report set to complete or closed. It cannot reopen, answer or
+  delete a report or touch a feature request, and each close leaves a
+  line in the audit log, which names the report triage as its actor. The
+  daily run closes a report as complete when it is still open and the
+  pull request an earlier run opened for it is merged and on `main`
+  (GitHub and git decide, never the agent), and lists it in the digest;
+  `bun run reports:close <id…> [--status complete|closed] [--dry]` is
+  the attended way for the rest (docs/security.md, "Closing a report").
+
 ## [0.280.0] - 2026-12-01
 
 ### Changed

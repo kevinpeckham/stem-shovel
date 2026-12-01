@@ -35,6 +35,7 @@ const {
 	setBugReportApproval,
 	setBugReportPriority,
 	setBugReportStatus,
+	closeBugReportByTriage,
 	setSignUpMode,
 	setSupportRequestStatus,
 	setUserActive,
@@ -383,6 +384,30 @@ describe("bug reports and feature requests", () => {
 				})
 			).contactEmail,
 		).toBe("me@x.com");
+	});
+	test("the triage closes an open bug report and nothing else, and each close leaves an audit line", async () => {
+		reset({
+			user: [user("u1", "Ann")],
+			bugReport: [
+				report("bug1", { kind: "bug" }),
+				report("bug2", { kind: "bug", status: "closed", closedAt: at(1) }),
+				report("feat1"),
+			],
+		});
+		expect(await closeBugReportByTriage("bug1", "complete")).toBe(true);
+		expect(row("bugReport", "bug1")).toMatchObject({ status: "complete", closedAt: at(NOW) });
+		expect(fake.rows("auditLog")).toMatchObject([
+			{ userId: null, accountId: null, action: "triage: bug report bug1 complete" },
+		]);
+		// A feature request (completing one writes to its requester), a report already closed, an unknown id: untouched.
+		expect(await closeBugReportByTriage("feat1", "complete")).toBe(false);
+		expect(await closeBugReportByTriage("bug2", "complete")).toBe(false);
+		expect(await closeBugReportByTriage("bug1", "closed")).toBe(false);
+		expect(await closeBugReportByTriage("nope", "closed")).toBe(false);
+		expect(row("bugReport", "feat1")?.status).toBe("open");
+		expect(row("bugReport", "bug2")).toMatchObject({ status: "closed", closedAt: at(1) });
+		expect(row("bugReport", "bug1")?.status).toBe("complete");
+		expect(fake.rows("auditLog")).toHaveLength(1);
 	});
 	test("approval, status, priority and the response, each false or null for an unknown report", async () => {
 		reset({

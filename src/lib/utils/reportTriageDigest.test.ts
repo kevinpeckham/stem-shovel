@@ -91,6 +91,27 @@ describe("reportTriageDigest", () => {
 		);
 		expect(subject).not.toMatch(/Play|Weird|Mandolin/);
 	});
+	test("reports the triage closed (its fix merged and on production) are counted in the subject and listed with their pull request, escaped", () => {
+		const closed = [
+			{
+				id: "bugCCCC0001",
+				title: "Play <b>does</b> nothing",
+				pr: "https://github.com/kevinpeckham/stem-shovel/pull/300",
+			},
+		];
+		const d = reportTriageDigest({ ...input, records: [], closed });
+		expect(d.subject).toContain("1 closed");
+		expect(d.text).toContain("## Closed: the fix is on production");
+		expect(d.text).toContain(
+			"- Play <b>does</b> nothing (report bugCCCC0001): https://github.com/kevinpeckham/stem-shovel/pull/300",
+		);
+		expect(d.html).toContain("Play &lt;b&gt;does&lt;/b&gt; nothing (report bugCCCC0001)");
+		expect(d.html).toContain('<a href="https://github.com/kevinpeckham/stem-shovel/pull/300">');
+		// Nothing closed: the section still says so, and the subject leaves it out.
+		const none = reportTriageDigest({ ...input, records: [] });
+		expect(none.subject).not.toContain("closed");
+		expect(none.text).toMatch(/## Closed: the fix is on production\n\nNone\./);
+	});
 	test("the sections come in order", () => {
 		const { text } = reportTriageDigest(input);
 		const order = [

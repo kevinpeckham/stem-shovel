@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { callRoute } from "../../../../../tests/helpers/fakeApiEvent";
+import { callRoute, jsonPost } from "../../../../../tests/helpers/fakeApiEvent";
 import { asSignedOut, httpError } from "../../../../../tests/helpers/fakeRequestEvent";
 
 /**
- * The report triage's read-only endpoint (docs/security.md "Report
+ * The report triage's read endpoint (docs/security.md "Report
  * triage"): only the configured token opens it, a short or unset one keeps
  * it closed, every refusal is the plain not-found, and the answer carries
  * the reports without anyone's name or address.
@@ -12,11 +12,15 @@ const TOKEN = "k".repeat(40);
 const h = vi.hoisted(() => ({
 	env: {} as Record<string, string | undefined>,
 	listTriageReports: vi.fn(),
+	closeBugReportByTriage: vi.fn(),
 }));
 vi.mock("varlock/env", () => ({ ENV: h.env, initVarlockEnv: () => {} }));
-vi.mock("#lib/server/data.js", () => ({ listTriageReports: h.listTriageReports }));
+vi.mock("#lib/server/data.js", () => ({
+	listTriageReports: h.listTriageReports,
+	closeBugReportByTriage: h.closeBugReportByTriage,
+}));
 
-const { GET } = await import("./+server");
+const { GET, POST } = await import("./+server");
 
 const report = (id: string, kind: "bug" | "feature") => ({
 	id,
@@ -104,5 +108,60 @@ describe("GET /api/triage/reports", () => {
 		h.env.TRIAGE_READ_TOKEN = "";
 		await expect(get("")).rejects.toMatchObject(httpError(404));
 		expect(h.listTriageReports).not.toHaveBeenCalled();
+	});
+});
+
+/**
+ * The same token closes an open bug report (Kevin, 2026-12-01), and that
+ * is all it writes: one report by id to `complete` or `closed`. It cannot
+ * reopen, answer, delete or touch a feature request (the data layer's
+ * rule), and a refusal for the token is the same plain not-found.
+ */
+const ID = "bugAAAA001";
+const post = (body: unknown, token: string | null = TOKEN) => {
+	const request = jsonPost("/api/triage/reports", body);
+	if (token !== null) request.headers.set("x-triage-token", token);
+	return callRoute(POST, asSignedOut(), request);
+};
+
+describe("POST /api/triage/reports", () => {
+	beforeEach(() => h.closeBugReportByTriage.mockResolvedValue(true));
+
+	it("the right token closes an open bug report as complete or closed, and says so uncached", async () => {
+		const res = await post({ id: ID, status: "complete" });
+		expect(res.status).toBe(200);
+		expect(res.headers.get("cache-control")).toBe("no-store");
+		expect(await res.json()).toEqual({ id: ID, status: "complete" });
+		expect(h.closeBugReportByTriage).toHaveBeenCalledWith(ID, "complete");
+		await post({ id: ID, status: "closed" });
+		expect(h.closeBugReportByTriage).toHaveBeenLastCalledWith(ID, "closed");
+	});
+	it("a report that is not an open bug report is a conflict, said plainly to the token's holder", async () => {
+		h.closeBugReportByTriage.mockResolvedValue(false);
+		await expect(post({ id: ID, status: "complete" })).rejects.toMatchObject(httpError(409));
+	});
+	it("it cannot reopen, and anything but an id and one of the two statuses is refused before the data is touched", async () => {
+		for (const body of [
+			{ id: ID, status: "open" },
+			{ id: ID },
+			{ id: "-rf", status: "closed" },
+			{ id: `${ID}'; drop`, status: "closed" },
+			{ status: "closed" },
+			"not json",
+			[],
+		])
+			await expect(post(body)).rejects.toMatchObject(httpError(400));
+		expect(h.closeBugReportByTriage).not.toHaveBeenCalled();
+	});
+	it("a wrong, missing or short-configured token is the plain not-found, and nothing is written", async () => {
+		await expect(post({ id: ID, status: "closed" }, "nope")).rejects.toMatchObject(httpError(404));
+		await expect(post({ id: ID, status: "closed" }, null)).rejects.toMatchObject(httpError(404));
+		h.env.TRIAGE_READ_TOKEN = "short-token";
+		await expect(post({ id: ID, status: "closed" }, "short-token")).rejects.toMatchObject(
+			httpError(404),
+		);
+		delete h.env.TRIAGE_READ_TOKEN;
+		await expect(post({ id: ID, status: "closed" })).rejects.toMatchObject(httpError(404));
+		expect(h.closeBugReportByTriage).not.toHaveBeenCalled();
 	});
 });
