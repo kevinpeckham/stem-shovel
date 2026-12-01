@@ -4,6 +4,21 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.282.0] - 2026-12-01
+
+### Changed
+
+- **The Comments row's waveform stays sharp when zoomed in.** The row
+  under the stems now shows each hit where it falls at every zoom, as
+  the stems' own rows do.
+
+### Fixed
+
+- **A page left open across an update tells you when it needs a
+  reload.** If a button or panel could not load because a new version
+  had come out since the page was opened, nothing happened. A notice
+  now says so and offers Reload.
+
 ## [0.281.1] - 2026-12-01
 
 Maintenance release with no user-visible changes.

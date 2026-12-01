@@ -8,6 +8,47 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.282.0] - 2026-12-01
+
+### Added
+
+- **A `Fixes-Report` trailer closes a bug report fixed by hand.** A
+  commit that fixes a report without the triage's pull request ends
+  with `Fixes-Report: <report id>` in its trailer block; once it is on
+  `main`, the daily run closes the report as complete if it is still an
+  open bug report, and the digest links the commit. Git's own trailer
+  parsing decides (`reportFixCommits`), under the same off switches as
+  the pull request path. So that the agent's words cannot close a
+  report, the triage refuses to open a pull request whose title, body
+  or commit message has a `Fixes-Report:` line (docs/security.md,
+  "Closing a report").
+
+### Changed
+
+- **The Comments row's mix waveform stays sharp when zoomed in.** It
+  drew the song's 1,024 peaks at every zoom. Zoomed in, it now draws
+  detail peaks of the mix (`audio/mixWave.ts`): a buffered player's own,
+  from the decoded audio in the pass that makes its peaks (`computeMix`,
+  which now mixes a block at a time and takes about half the time of
+  the pass it replaces: about 350 ms against 650 ms for six four-minute
+  stereo stems on the VM); a streamed player's from its stems' detail
+  peaks files combined (`combineStemWaves`), which the zoomed stem rows
+  already fetch, so nothing more is downloaded. Dawn's clips are left
+  as they are: they draw from peaks only until their source decodes
+  (docs/stem-engine.md, "Detail for a streamed stem").
+
+### Fixed
+
+- **A tab on an old release says why part of its page did not load**
+  (Sentry STEM-SHOVEL-1C). A module the page loads late, asked for after
+  a deploy had retired its file, failed silently and was reported to
+  Sentry as an error: such a rejection never reaches SvelteKit's
+  `handleError`. Sentry's `beforeSend` now drops it when a new version
+  is out, and the new-version notice says "Part of this page could not
+  load because a new version of Stem Shovel is out. Reload", coming
+  back if it had been dismissed. The notice's state moved to
+  `src/lib/state/versionNotice.svelte.ts`.
+
 ## [0.281.1] - 2026-12-01
 
 ### Changed
