@@ -13,8 +13,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 - **Vite+ 1.5.1** (from 1.4.0, with its Vite core alias; Vitest 5.1.0 and
   the coverage plugin pinned to it, Oxlint 1.91, Oxfmt 0.76). It closes
   Dependabot's two high alerts on the `vp` command: an unverified
-  package-manager download (GHSA-5qr3-w62x-jmwx) and a shell injection
-  through a registry's version string (GHSA-p79r-mf8q-r78h). Both are in
+  package-manager download (`GHSA-5qr3-w62x-jmwx`) and a shell injection
+  through a registry's version string (`GHSA-p79r-mf8q-r78h`). Both are in
   the toolchain's setup path on a developer's machine or in CI, not in
   what is deployed. No file reformatted and no new lint finding.
 
