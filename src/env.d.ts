@@ -135,13 +135,10 @@ export type CoercedEnvSchema = {
   
   /**
    * **TRIAGE_READ_TOKEN** 🔐 _sensitive_  
-   * The report triage's token (docs/security.md "Report triage"): a  
+   * The report triage's read token (docs/security.md "Report triage"): a  
    * request to `GET /api/triage/reports` whose `x-triage-token` header equals  
    * this value gets the open bug reports and approved feature requests,  
-   * without who filed them; anything else is the plain 404. Since 2026-12-01  
-   * the same token also lets `POST /api/triage/reports` set one open bug  
-   * report to complete or closed, and nothing else ("Closing a report"); the  
-   * name is from when it only read. 32+ random  
+   * without who filed them; anything else is the plain 404. 32+ random  
    * characters; values under 32 are ignored and close the route. Set in  
    * production's 1Password environment so the route answers there, and the  
    * same value in the dev environment so the VM's `bun run reports:scan` can  
@@ -149,6 +146,22 @@ export type CoercedEnvSchema = {
    * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M29%2022h-5a2.003%202.003%200%200%201-2-2v-6a2%202%200%200%201%202-2h5v2h-5v6h5ZM18%2012h-4V8h-2v14h6a2.003%202.003%200%200%200%202-2v-6a2%202%200%200%200-2-2m-4%208v-6h4v6Zm-6-8H3v2h5v2H4a2%202%200%200%200-2%202v2a2%202%200%200%200%202%202h6v-8a2%202%200%200%200-2-2m0%208H4v-2h4Z%22%2F%3E%3C%2Fsvg%3E)   
    */
   TRIAGE_READ_TOKEN?: string;
+  
+  /**
+   * **TRIAGE_WRITE_TOKEN** 🔐 _sensitive_  
+   * The report triage's write token (docs/security.md "Closing a report"): a  
+   * request to `POST /api/triage/reports` whose `x-triage-token` header equals  
+   * this value sets one open bug report to complete or closed, and nothing  
+   * else; anything else is the plain 404. Its own secret, not the read  
+   * token's value, so reading the reports and closing them are granted apart.  
+   * 32+ random characters; values under 32 are ignored and close the route.  
+   * Set in production's 1Password environment so the route answers there (a  
+   * redeploy bakes it in), and the same value in the dev environment so the  
+   * VM's `bun run reports:close` and the daily triage can send it; leave it  
+   * out of a stage and nothing can be closed there.  
+   * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M29%2022h-5a2.003%202.003%200%200%201-2-2v-6a2%202%200%200%201%202-2h5v2h-5v6h5ZM18%2012h-4V8h-2v14h6a2.003%202.003%200%200%200%202-2v-6a2%202%200%200%200-2-2m-4%208v-6h4v6Zm-6-8H3v2h5v2H4a2%202%200%200%200-2%202v2a2%202%200%200%200%202%202h6v-8a2%202%200%200%200-2-2m0%208H4v-2h4Z%22%2F%3E%3C%2Fsvg%3E)   
+   */
+  TRIAGE_WRITE_TOKEN?: string;
   
   /**
    * **TRIAGE_NOTIFY_EMAIL** 🔐 _sensitive_  
@@ -267,11 +280,11 @@ export type CoercedEnvSchema = {
   
 };
 
-type _CoercedEnvSchema_89c65f90 = CoercedEnvSchema;
+type _CoercedEnvSchema_a6905b0f = CoercedEnvSchema;
 
 declare module 'varlock/env' {
-  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_89c65f90> {}
-  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_89c65f90, 'VERCEL_ENV' | 'VERCEL_PROJECT_PRODUCTION_URL' | 'VERCEL_GIT_COMMIT_SHA' | 'APP_ENV' | 'BLOB_STORE_ID' | 'BLOB_PRIVATE_WEBHOOK_PUBLIC_KEY' | 'BLOB_PRIVATE_STORE_ID' | 'BLOB_WEBHOOK_PUBLIC_KEY' | 'TURSO_DATABASE_URL' | 'TEXT_TO_BEAT_MODEL' | 'RESEND_MAIL_DOMAIN' | 'KV_REST_API_URL' | 'SHORT_LINK_ORIGIN'>> {}
+  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_a6905b0f> {}
+  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_a6905b0f, 'VERCEL_ENV' | 'VERCEL_PROJECT_PRODUCTION_URL' | 'VERCEL_GIT_COMMIT_SHA' | 'APP_ENV' | 'BLOB_STORE_ID' | 'BLOB_PRIVATE_WEBHOOK_PUBLIC_KEY' | 'BLOB_PRIVATE_STORE_ID' | 'BLOB_WEBHOOK_PUBLIC_KEY' | 'TURSO_DATABASE_URL' | 'TEXT_TO_BEAT_MODEL' | 'RESEND_MAIL_DOMAIN' | 'KV_REST_API_URL' | 'SHORT_LINK_ORIGIN'>> {}
 }
 
 
@@ -281,17 +294,17 @@ export type EnvSchemaAsStrings = {
       : (NonNullable<CoercedEnvSchema[Property]> extends boolean ? ('true' | 'false') : string)
 };
 
-type _EnvSchemaAsStrings_89c65f90 = EnvSchemaAsStrings;
+type _EnvSchemaAsStrings_a6905b0f = EnvSchemaAsStrings;
 declare global {
 
   // add types for global import.meta.env
-  interface ImportMetaEnv extends _EnvSchemaAsStrings_89c65f90 {}
+  interface ImportMetaEnv extends _EnvSchemaAsStrings_a6905b0f {}
   interface ImportMeta {
     readonly env: ImportMetaEnv;
   }
 
   // add types for global process.env
   namespace NodeJS {
-    interface ProcessEnv extends _EnvSchemaAsStrings_89c65f90 {}
+    interface ProcessEnv extends _EnvSchemaAsStrings_a6905b0f {}
   }
 }

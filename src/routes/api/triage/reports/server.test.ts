@@ -9,6 +9,8 @@ import { asSignedOut, httpError } from "../../../../../tests/helpers/fakeRequest
  * the reports without anyone's name or address.
  */
 const TOKEN = "k".repeat(40);
+/** The write half's own token: another secret, so the read token cannot write. */
+const WRITE_TOKEN = "w".repeat(40);
 const h = vi.hoisted(() => ({
 	env: {} as Record<string, string | undefined>,
 	listTriageReports: vi.fn(),
@@ -51,6 +53,7 @@ beforeEach(() => {
 	vi.resetAllMocks();
 	for (const k of Object.keys(h.env)) delete h.env[k];
 	h.env.TRIAGE_READ_TOKEN = TOKEN;
+	h.env.TRIAGE_WRITE_TOKEN = WRITE_TOKEN;
 	h.listTriageReports.mockResolvedValue({
 		generatedAt: 5,
 		bugs: [report("bugAAAA001", "bug")],
@@ -112,13 +115,15 @@ describe("GET /api/triage/reports", () => {
 });
 
 /**
- * The same token closes an open bug report (Kevin, 2026-12-01), and that
- * is all it writes: one report by id to `complete` or `closed`. It cannot
- * reopen, answer, delete or touch a feature request (the data layer's
- * rule), and a refusal for the token is the same plain not-found.
+ * A token of its own, TRIAGE_WRITE_TOKEN, closes an open bug report
+ * (Kevin, 2026-12-01), and that is all it writes: one report by id to
+ * `complete` or `closed`. It cannot reopen, answer, delete or touch a
+ * feature request (the data layer's rule), and a refusal for the token is
+ * the same plain not-found. The read token does not write and the write
+ * token does not read.
  */
 const ID = "bugAAAA001";
-const post = (body: unknown, token: string | null = TOKEN) => {
+const post = (body: unknown, token: string | null = WRITE_TOKEN) => {
 	const request = jsonPost("/api/triage/reports", body);
 	if (token !== null) request.headers.set("x-triage-token", token);
 	return callRoute(POST, asSignedOut(), request);
@@ -156,12 +161,20 @@ describe("POST /api/triage/reports", () => {
 	it("a wrong, missing or short-configured token is the plain not-found, and nothing is written", async () => {
 		await expect(post({ id: ID, status: "closed" }, "nope")).rejects.toMatchObject(httpError(404));
 		await expect(post({ id: ID, status: "closed" }, null)).rejects.toMatchObject(httpError(404));
-		h.env.TRIAGE_READ_TOKEN = "short-token";
+		h.env.TRIAGE_WRITE_TOKEN = "short-token";
 		await expect(post({ id: ID, status: "closed" }, "short-token")).rejects.toMatchObject(
 			httpError(404),
 		);
-		delete h.env.TRIAGE_READ_TOKEN;
+		delete h.env.TRIAGE_WRITE_TOKEN;
 		await expect(post({ id: ID, status: "closed" })).rejects.toMatchObject(httpError(404));
 		expect(h.closeBugReportByTriage).not.toHaveBeenCalled();
+	});
+	it("the read token does not write, the write token does not read, and a stage with only the read token cannot be written to", async () => {
+		await expect(post({ id: ID, status: "closed" }, TOKEN)).rejects.toMatchObject(httpError(404));
+		await expect(get(WRITE_TOKEN)).rejects.toMatchObject(httpError(404));
+		delete h.env.TRIAGE_WRITE_TOKEN;
+		await expect(post({ id: ID, status: "closed" }, TOKEN)).rejects.toMatchObject(httpError(404));
+		expect(h.closeBugReportByTriage).not.toHaveBeenCalled();
+		expect(h.listTriageReports).not.toHaveBeenCalled();
 	});
 });

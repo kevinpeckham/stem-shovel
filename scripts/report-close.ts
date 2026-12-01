@@ -12,7 +12,7 @@
  *   bun run reports:close <id> --dry                   # say what would be sent; send nothing
  *   REPORTS_BASE=http://localhost:5173 bun run reports:close <id>
  *
- * Env: TRIAGE_READ_TOKEN (through varlock), sent as `x-triage-token`, and
+ * Env: TRIAGE_WRITE_TOKEN (through varlock), sent as `x-triage-token`, and
  * SMOKETEST_TOKEN, the firewall's bypass header; both go to REPORTS_BASE's
  * own origin only (default production's) and a redirect is not followed.
  * Exits 0 when every report was closed, 1 when one was not, 2 on a bad
@@ -47,7 +47,7 @@ for (const id of args.ids) {
 		base: origin,
 		id,
 		status: args.status,
-		token: process.env.TRIAGE_READ_TOKEN,
+		token: process.env.TRIAGE_WRITE_TOKEN,
 		headers: smoketestHeaders(`${origin}/api/triage/reports`, origin),
 	});
 	if (result.ok) console.log(`${id}  ${args.status}`);

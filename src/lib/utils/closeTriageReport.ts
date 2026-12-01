@@ -3,14 +3,15 @@ import { isReportId } from "./isReportId";
 
 /** What each refusal of `POST /api/triage/reports` means to whoever ran the command. */
 const REFUSALS: Record<number, string> = {
-	404: "the token is wrong, or the closing route is not deployed on that stage",
+	404: "TRIAGE_WRITE_TOKEN is wrong or not set on that stage, or the stage was built before it was set",
 	409: "not an open bug report (already closed, a feature request, or an unknown id)",
 };
 
 /**
  * Closes one open bug report through the triage's token-gated route
  * (docs/security.md "Closing a report"; `bun run reports:close` and the
- * daily triage). The token goes to `base`'s own origin only, with any
+ * daily triage). `token` is TRIAGE_WRITE_TOKEN, not the scan's read
+ * token. It goes to `base`'s own origin only, with any
  * `headers` the caller adds for that origin (the firewall's bypass), and a
  * redirect is not followed, so it cannot leave the stage. Never throws, and
  * an error never carries the token.
@@ -25,7 +26,7 @@ export async function closeTriageReport(opts: {
 	fetch?: typeof fetch;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
 	if (!opts.token)
-		return { ok: false, error: "TRIAGE_READ_TOKEN is not set (run through varlock)" };
+		return { ok: false, error: "TRIAGE_WRITE_TOKEN is not set (run through varlock)" };
 	if (!isReportId(opts.id))
 		return { ok: false, error: `not a report id: ${JSON.stringify(opts.id)}` };
 	let url: URL;

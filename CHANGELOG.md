@@ -8,6 +8,19 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.281.1] - 2026-12-01
+
+### Changed
+
+- **Closing a report has a token of its own** (Kevin, 2026-12-01, before
+  0.281.0 reached any stage but dev). `POST /api/triage/reports` now
+  needs `TRIAGE_WRITE_TOKEN`, a new optional secret, in place of the
+  read token: reading the reports and closing them are granted apart,
+  the read token cannot write, and a stage without the write token
+  cannot be written to (the daily run then closes nothing). To turn
+  closing on: set the token in production's and dev's 1Password
+  environments, then redeploy production and restart the dev server.
+
 ## [0.281.0] - 2026-12-01
 
 ### Added

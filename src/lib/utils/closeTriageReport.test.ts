@@ -37,7 +37,7 @@ describe("closeTriageReport", () => {
 			return r.ok ? "" : r.error;
 		};
 		expect(await said(409)).toMatch(/not an open bug report/);
-		expect(await said(404)).toMatch(/token is wrong|not deployed/);
+		expect(await said(404)).toMatch(/TRIAGE_WRITE_TOKEN/);
 		expect(await said(400)).toMatch(/400/);
 		expect(await said(302)).toMatch(/302/);
 		for (const status of [409, 404, 400, 302]) expect(await said(status)).not.toContain(TOKEN);
@@ -48,7 +48,10 @@ describe("closeTriageReport", () => {
 		});
 		expect(await call(down)).toEqual({ ok: false, error: expect.stringMatching(/ENOTFOUND/) });
 		const fetched = vi.fn<typeof fetch>(async () => answer(200));
-		expect((await call(fetched, { token: "" })).ok).toBe(false);
+		expect(await call(fetched, { token: "" })).toEqual({
+			ok: false,
+			error: expect.stringMatching(/TRIAGE_WRITE_TOKEN is not set/),
+		});
 		expect((await call(fetched, { base: "not a url" })).ok).toBe(false);
 		expect((await call(fetched, { id: "--force" })).ok).toBe(false);
 		expect(fetched).not.toHaveBeenCalled();

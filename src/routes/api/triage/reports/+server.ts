@@ -26,11 +26,14 @@ export const GET: RequestHandler = async ({ request }) => {
 };
 
 /**
- * The one write the triage's token allows (Kevin, 2026-12-01; docs/security.md
- * "Closing a report"): an open bug report, by id, set to `complete` or
- * `closed`, so the triage can close what it fixed and `bun run
- * reports:close` what Kevin says is done. The same token and the same
- * plain not-found as the read. It cannot reopen, answer or delete a
+ * The triage's one write (Kevin, 2026-12-01; docs/security.md "Closing a
+ * report"): an open bug report, by id, set to `complete` or `closed`, so
+ * the triage can close what it fixed and `bun run reports:close` what
+ * Kevin says is done. Behind a token of its own, `TRIAGE_WRITE_TOKEN`
+ * (Kevin's choice over sharing the read token), checked as the read's is
+ * and refused with the same plain not-found; the read token does not open
+ * it, and a stage without the write token cannot be written to. It cannot
+ * reopen, answer or delete a
  * report, or touch a feature request (completing one writes to its
  * requester, which is an admin's call): the data layer changes only a row
  * that is a bug and open, and leaves a line in the audit log. With the
@@ -38,7 +41,7 @@ export const GET: RequestHandler = async ({ request }) => {
  * of the two statuses, 409 for a report that is not an open bug report.
  */
 export const POST: RequestHandler = async ({ request }) => {
-	if (!tokenMatches(request.headers.get("x-triage-token"), ENV.TRIAGE_READ_TOKEN))
+	if (!tokenMatches(request.headers.get("x-triage-token"), ENV.TRIAGE_WRITE_TOKEN))
 		error(404, "Not Found");
 	const body = v.safeParse(TriageCloseSchema, await request.json().catch(() => null));
 	if (!body.success) error(400, "Expected { id, status } with status complete or closed");

@@ -586,9 +586,10 @@ report changed.
 **Closing a report** (Kevin, 2026-12-01: "I do want triage to be able to
 close reports"). Until then nothing wrote back to a report, and a fixed
 one stayed open until Kevin closed it on `/admin`. `POST
-/api/triage/reports` with `{ id, status }` is the one write the triage's
-token allows, on the same route and with the same plain 404 for a wrong,
-missing or short token:
+/api/triage/reports` with `{ id, status }` is the triage's one write, on
+the same route as the read, behind a token of its own
+(`TRIAGE_WRITE_TOKEN`), with the same plain 404 for a wrong, missing or
+short token:
 
 - **What it can do.** Set one bug report that is still open to `complete`
   or `closed` (`closeBugReportByTriage`: the update matches only a row
@@ -598,12 +599,15 @@ missing or short token:
   act. The body is parsed through `TriageCloseSchema` (an id in the
   report-id alphabet, one of the two statuses); with the right token a
   bad body is a 400 and a report that is not an open bug report a 409.
-- **Why the same token.** `TRIAGE_READ_TOKEN` already lets its holder read
-  every open report's words, which is the more sensitive power; what this
-  adds is closing open bug reports, each of which a system admin reopens
-  on `/admin` in one press. A second token would live in the same two
-  1Password environments beside the first. The name is from when the
-  route only read. A stage without the token keeps both halves closed.
+- **A token of its own.** `TRIAGE_WRITE_TOKEN`, not the read token: Kevin
+  chose it over sharing one (2026-12-01), so reading the reports and
+  closing them are granted apart and `TRIAGE_READ_TOKEN` stays what its
+  name says. The read token does not open the POST and the write token
+  does not open the GET. It is set in production's 1Password environment
+  and, with the same value, in dev's, where the VM's scripts send it; a
+  stage without it cannot be written to, and the daily run then closes
+  nothing and asks GitHub nothing. A build bakes the value in, so
+  production needs a redeploy after it is first set.
 - **The trace.** No signed-in admin did it, so every close writes a line
   to the audit log (`audit_log`, no user: "triage: bug report <id>
   complete"), which `/admin/audit-log` shows as the report triage's.

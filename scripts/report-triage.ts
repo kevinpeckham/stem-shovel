@@ -793,7 +793,7 @@ async function closeOnStage(id: string): Promise<string | null> {
 		base: scan.source,
 		id,
 		status: "complete",
-		token: process.env.TRIAGE_READ_TOKEN,
+		token: process.env.TRIAGE_WRITE_TOKEN,
 		headers: smoketestHeaders(`${scan.source}/api/triage/reports`, scan.source),
 	});
 	return result.ok ? null : result.error;
@@ -805,14 +805,16 @@ async function closeOnStage(id: string): Promise<string | null> {
  * scanned stage, an earlier run's record names the pull request it opened,
  * GitHub says that pull request is merged, and git says its merge commit
  * is on main. Nothing the agent wrote decides this. Left alone with --dry,
- * with --no-pr (which is how the dev stage runs), and for a scan that did
- * not come from a stage's own https origin.
+ * with --no-pr (which is how the dev stage runs), for a scan that did
+ * not come from a stage's own https origin, and without TRIAGE_WRITE_TOKEN
+ * (closing is not set up: nothing is asked of GitHub or sent).
  */
 async function closeReleased(
 	failed: ReportTriageDigestInput["failures"],
 ): Promise<NonNullable<ReportTriageDigestInput["closed"]>> {
 	const closed: NonNullable<ReportTriageDigestInput["closed"]> = [];
-	const off = args.dry || args.noPr || !scan.source.startsWith("https://");
+	const off =
+		args.dry || args.noPr || !scan.source.startsWith("https://") || !process.env.TRIAGE_WRITE_TOKEN;
 	const fixed = off ? [] : withPullRequest();
 	if (!fixed.length) return closed;
 	const fetched = run("git", ["fetch", "--quiet", "origin", PRODUCTION_BRANCH]);
