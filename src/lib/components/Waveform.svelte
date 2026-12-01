@@ -147,7 +147,11 @@
 	}
 
 	function onpointerdown(e: PointerEvent): void {
+		// A new press: the click a selection would have ended with never came (a finger's drag sends none).
+		suppressClick = false;
 		if (!onrange || e.button !== 0 || e.ctrlKey || e.metaKey) return;
+		// Zoomed, a finger's sideways drag pans the view (the player's, StemPlayer.svelte): a stretch is selected at fit, or with a mouse.
+		if (view && e.pointerType === "touch") return;
 		drag = { pointerId: e.pointerId, x: e.clientX, from: fractionAt(e), selecting: false };
 	}
 	function onpointermove(e: PointerEvent): void {
@@ -192,10 +196,12 @@
 	}
 </script>
 
+<!-- touch-action pan-y: a finger's up or down drag scrolls the page, and a sideways one is left to the lane (a selection at fit, the player's pan when zoomed); without it the browser takes the drag back after a move or two. Written out because UnoCSS's `touch-pan-y` computes to auto here (FINDINGS.md). -->
 <div
-	class="relative h-14 w-full cursor-pointer select-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-playhead {view
+	class="relative h-14 w-full cursor-pointer select-none rounded-sm outline-none [touch-action:pan-y] focus-visible:ring-2 focus-visible:ring-playhead {view
 		? 'overflow-hidden'
 		: ''}"
+	data-lane
 	role="slider"
 	tabindex="0"
 	aria-label="{label} position"

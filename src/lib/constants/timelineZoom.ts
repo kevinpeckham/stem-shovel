@@ -15,3 +15,5 @@ export const FOLLOW_EDGE_PX = 40;
 export const FOLLOW_LEAD_PX = 80;
 /** A waveform drawn from decoded audio reads at most this many samples a column: enough for a peak, cheap zoomed out (utils/columnPeak.ts). */
 export const WAVE_SAMPLES_PER_COLUMN = 64;
+/** A finger on the zoomed lanes pans the view once it has gone this far sideways; short of it, the touch is a tap (utils/laneSwipeStart.ts). */
+export const LANE_SWIPE_SLOP_PX = 10;

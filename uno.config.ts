@@ -47,6 +47,8 @@ export default defineConfig({
 		}),
 	],
 	theme: {
+		// `media-touch:` for a finger: larger targets on the controls a mouse hits easily at their small size.
+		media: { touch: "(pointer: coarse)" },
 		// `font` is the wind4 theme key (fontFamily is ignored by presetWind4);
 		// the stacks presetWebFonts used to emit, the web fonts declared in the
 		// preflight above.

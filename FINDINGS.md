@@ -7,6 +7,27 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## UnoCSS's `touch-pan-y` computes to `auto` here; write the property out (2026-12-01)
+
+presetWind4 emits `touch-pan-y` as `touch-action: var(--un-pan-x)
+var(--un-pan-y) var(--un-pinch-zoom)` and sets only `--un-pan-y`. The
+other two are never defined in this build, so the declaration is invalid
+and the element keeps `touch-action: auto`: in an emulated phone the
+browser took a sideways drag back (`pointercancel`) after two moves.
+`getComputedStyle(el).touchAction` shows it. `[touch-action:pan-y]`
+works (the stem player's waveforms). `DrumMachine.svelte` still uses
+`touch-pan-y` on its step grid and has the same nothing. `touch-none`
+is a single value and is fine. From the stem player's phone pass.
+
+## A Playwright element screenshot of a tall element drops the touch media query (2026-12-01)
+
+`locator.screenshot()` on an element taller than the emulated phone's
+viewport drew the page as a mouse would see it: styles under
+`@media (pointer: coarse)` were off in the picture while
+`boundingBox()` and `matchMedia` on the same page, before and after,
+said they were on. `page.screenshot({ clip })` draws them. Check a
+touch-only style with the page's screenshot, not the element's.
+
 ## An in-page `import()` that fails skips SvelteKit's `handleError` (2026-12-01)
 
 SvelteKit's client `handleError` hook sees a chunk that fails to load

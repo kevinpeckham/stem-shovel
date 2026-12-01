@@ -417,6 +417,19 @@ sticky-header layout.
   after hydration so the server's fit matches the first render. A
   remembered zoom that would show a short song whole is fit there. The
   Stage has no time axis: its comments row shows the whole song.
+- **Under a finger** (2026-12-01, after a check in an emulated phone).
+  The zoom buttons and the Tracks / Stage switch are 36 px tall (the
+  zoom buttons 44 by 36, from 26 by 19) and the strip 24 px (from 12)
+  when the pointer is coarse: `media-touch:`, a media entry in
+  `uno.config.ts`. Zoomed, a finger's sideways drag over a waveform
+  pans the view with the waveform under the finger (`laneSwipe`, an
+  attachment on the rows in `StemPlayer`, for any lane marked
+  `data-lane`), as a trackpad's swipe does; a tap still seeks,
+  and at fit the drag still selects a stretch. Up or down scrolls the
+  page: every `Waveform` says `touch-action: pan-y`. Before it, the
+  browser took a sideways drag back after a move or two, so a finger's
+  selection at fit was a sliver of what was dragged. A finger selects
+  a stretch at fit only: zoomed, the drag is the pan.
 - **Mapping.** Every handler still speaks in fractions (or seconds) of the
   whole song: `Waveform` and `MidiRoll` take a `view` (fractions of the
   song) and map a pointer's x through it (`viewToSong`) before seek, the

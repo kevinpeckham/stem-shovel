@@ -138,6 +138,27 @@ describe("Waveform", () => {
 		expect(onseek).toHaveBeenCalledWith(0.25);
 	});
 
+	test("a finger's selection ends with no click, so a tap after it still seeks, zoomed in too", async () => {
+		const onseek = vi.fn();
+		const onrange = vi.fn();
+		const { rerender } = render(Waveform, {
+			props: { peaks, progress: 0, label: "Drums", onseek, onrange },
+		});
+		const slider = rect(screen.getByRole("slider"));
+		slider.setPointerCapture = () => {};
+		const touch = { button: 0, pointerType: "touch" };
+		await fireEvent.pointerDown(slider, { pointerId: 1, clientX: 250, ...touch });
+		await fireEvent.pointerMove(slider, { pointerId: 1, clientX: 150, ...touch });
+		await fireEvent.pointerUp(slider, { pointerId: 1, ...touch });
+		expect(onrange).toHaveBeenCalled();
+		// The browser sends no click after a touch drag. Zoomed in, the next touch is a tap.
+		await rerender({ view: { from: 0, to: 0.5 } });
+		await fireEvent.pointerDown(slider, { pointerId: 2, clientX: 200, ...touch });
+		await fireEvent.pointerUp(slider, { pointerId: 2, ...touch });
+		await fireEvent.click(slider, { clientX: 200 });
+		expect(onseek).toHaveBeenCalledWith(0.25);
+	});
+
 	describe("zoomed in (a view of the song)", () => {
 		// The lane shows the song from half way to three quarters.
 		const view = { from: 0.5, to: 0.75 };
@@ -166,6 +187,23 @@ describe("Waveform", () => {
 			expect(onseek).toHaveBeenLastCalledWith(0.5625);
 		});
 
+		test("a finger's drag selects nothing: zoomed, a sideways swipe is the player's, to pan the view", async () => {
+			const onrange = vi.fn();
+			render(Waveform, { props: { peaks, progress: 0, label: "Drums", view, onrange } });
+			const slider = screen.getByRole("slider", { name: "Drums position" });
+			slider.getBoundingClientRect = () => ({ left: 0, width: 400 }) as DOMRect;
+			await fireEvent.pointerDown(slider, {
+				pointerId: 1,
+				button: 0,
+				clientX: 200,
+				pointerType: "touch",
+			});
+			await fireEvent.pointerMove(slider, { pointerId: 1, clientX: 100, pointerType: "touch" });
+			expect(onrange).not.toHaveBeenCalled();
+			// The lane says so to the browser too: it scrolls the page on an up or down drag and leaves a sideways one alone.
+			expect(slider).toHaveClass("[touch-action:pan-y]");
+			expect(slider).toHaveAttribute("data-lane");
+		});
 		test("the menu at the pointer and a drag's selection are in the song's fractions too", async () => {
 			const oncontext = vi.fn();
 			const onrange = vi.fn();

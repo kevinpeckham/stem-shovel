@@ -5,7 +5,8 @@
 	 * Where a zoomed stem player is in the song, and the handle to move it
 	 * (docs/stem-engine.md "Zoom"): the whole song as a strip, a thumb as wide
 	 * as the view, and a mark at the playhead. Drag the thumb, press beside it
-	 * to center the view there, or use the keys. Nothing at fit. The player
+	 * to center the view there, or use the keys. Nothing at fit. Under a
+	 * finger (`media-touch:`) the strip is twice as tall. The player
 	 * measures the lanes on the element around it (`time.width`).
 	 */
 	interface Props {
@@ -63,7 +64,7 @@
 {#if time.window}
 	{@const w = time.window}
 	<div
-		class="relative h-3 w-full cursor-pointer touch-none rounded-sm bg-white/10 outline-none focus-visible:ring-2 focus-visible:ring-playhead"
+		class="relative h-3 w-full cursor-pointer touch-none media-touch:h-6 rounded-sm bg-white/10 outline-none focus-visible:ring-2 focus-visible:ring-playhead"
 		role="slider"
 		tabindex="0"
 		aria-label="Scroll the stems' timeline"

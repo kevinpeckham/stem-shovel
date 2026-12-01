@@ -41,6 +41,7 @@
 	import PlayerZoom from "#lib/components/PlayerZoom.svelte";
 	import TimeScrollbar from "#lib/components/TimeScrollbar.svelte";
 	import { timelineWheel } from "#lib/utils/timelineWheel.js";
+	import { laneSwipe } from "#lib/utils/laneSwipe.js";
 	import { WHEEL_ZOOM_STEP } from "#lib/constants/timelineZoom.js";
 
 	type MenuItems = NonNullable<ComponentProps<typeof ContextMenu>["items"]>;
@@ -447,13 +448,15 @@
 			aria-label="Stems"
 			bind:this={rowsEl}
 			onwheel={onrowswheel}
+			{@attach laneSwipe(() => laneView, time)}
 		>
 			<!-- Tracks or the Stage (docs/visual-mixer.md): the same engine either way, so switching changes no sound. The zoom beside it, for the tracks. -->
 			<div class="flex justify-end items-center gap-2 -mt-1 mb-1">
 				{#if view === "tracks"}<PlayerZoom {time} position={engine.position} />{/if}
 				<span class="inline-flex text-11px" role="group" aria-label="Stems view">
 					<button
-						class="rounded-l border border-current/40 px-2 py-0.5 {view === 'tracks'
+						class="rounded-l border border-current/40 px-2 py-0.5 media-touch:h-9 media-touch:px-3 media-touch:text-13px {view ===
+						'tracks'
 							? 'bg-blue-300 text-dark border-blue-300'
 							: 'opacity-80 hover-opacity-100'}"
 						type="button"
@@ -462,7 +465,8 @@
 						onclick={() => setView("tracks")}>Tracks</button
 					>
 					<button
-						class="rounded-r border border-l-0 border-current/40 px-2 py-0.5 {view === 'stage'
+						class="rounded-r border border-l-0 border-current/40 px-2 py-0.5 media-touch:h-9 media-touch:px-3 media-touch:text-13px {view ===
+						'stage'
 							? 'bg-blue-300 text-dark border-blue-300'
 							: 'opacity-80 hover-opacity-100'}"
 						type="button"
