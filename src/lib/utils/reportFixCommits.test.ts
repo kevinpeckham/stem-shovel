@@ -16,7 +16,7 @@ const REAL = [
 	`0414d69cb6ae826e49b6da5687d347317ace12d2${US}SpacedSep0000000001 Fixes-Report: Indented00000000001`,
 	`708d02d1219e94e50c34120b1bbdb1d144532bba${US}`,
 	`49cacc0a2b1b9ba5e7f138ce3be26107c891da02${US}`,
-	`7eb0222794b3595262ef5b3d7d33598dc9c5353a${US}lowerCaseKey00000001${RS}UpperKeyIdent0000002${RS}bad id with spaces`,
+	`7eb0222794b3595262ef5b3d7d33598dc9c5353a${US}lowerCaseTrailer0001${RS}UpperCaseTrailer0002${RS}bad id with spaces`,
 	`aa4909fe611a7405aaa72f2b5a1e7745c44b9e5f${US}`,
 	`0120a26d01d10a33769946b2d0df0397c94591db${US}AbCdEf0123456789xyzQW`,
 	"",
@@ -31,8 +31,8 @@ describe("reportFixCommits", () => {
 	test("git's real output: each well-formed id maps to the commit whose trailer names it", () => {
 		expect(reportFixCommits(REAL)).toEqual(
 			new Map([
-				["lowerCaseKey00000001", "7eb0222794b3595262ef5b3d7d33598dc9c5353a"],
-				["UpperKeyIdent0000002", "7eb0222794b3595262ef5b3d7d33598dc9c5353a"],
+				["lowerCaseTrailer0001", "7eb0222794b3595262ef5b3d7d33598dc9c5353a"],
+				["UpperCaseTrailer0002", "7eb0222794b3595262ef5b3d7d33598dc9c5353a"],
 				["AbCdEf0123456789xyzQW", "0120a26d01d10a33769946b2d0df0397c94591db"],
 			]),
 		);
