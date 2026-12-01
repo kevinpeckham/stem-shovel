@@ -8,6 +8,26 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Changed
+
+- **A streamed stem's waveform stays sharp when zoomed in** (Kevin,
+  2026-12-01). A stem played by streaming has no decoded audio to draw
+  from, so its zoomed row drew the 1,024 stored peaks, a quarter of a
+  second each on a four-minute stem. Each rendition now has its detail
+  peaks beside it in Blob (a lowest and a highest value every 256
+  samples, about 90 KB for four minutes), made in the jobs function from
+  the rendition: with every new render, and on a song's next visit for
+  renditions made earlier. A zoomed, streamed row fetches its file once
+  and draws from it; at fit, and for a song decoded in memory, nothing
+  is fetched (docs/stem-engine.md, "Detail for a streamed stem").
+
+### Technical
+
+- Migration 0128: `stem.wave_url` and `stem.wave_started_at`. The file
+  is one of a stem's files wherever they are deleted, copied or moved
+  (`STEM_FILES`, `unsharedStemBlobs`, `relocate.ts`,
+  `projectLifecycle.ts`); a new job kind, `stem-wave`.
+
 ## [0.279.0] - 2026-12-01
 
 ### Added

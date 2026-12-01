@@ -30,6 +30,7 @@ const h = vi.hoisted(() => ({
 	measureSessions: vi.fn(),
 	measureSessionSpectra: vi.fn(),
 	measureStemMetadata: vi.fn(),
+	measureStemWaves: vi.fn(),
 	flacStudioSources: vi.fn(),
 }));
 vi.mock("varlock/env", () => ({ ENV: h.env, initVarlockEnv: () => {} }));
@@ -61,6 +62,7 @@ vi.mock("#lib/server/transcode.js", () => ({
 	measureSessions: h.measureSessions,
 	measureSessionSpectra: h.measureSessionSpectra,
 	measureStemMetadata: h.measureStemMetadata,
+	measureStemWaves: h.measureStemWaves,
 	flacStudioSources: h.flacStudioSources,
 }));
 
@@ -170,5 +172,8 @@ describe("POST /api/jobs", () => {
 		expect(h.measureSessions).toHaveBeenCalledWith([B]);
 		expect(h.measureSessionSpectra).toHaveBeenCalledWith([A, B]);
 		expect(h.measureStemMetadata).toHaveBeenCalledWith([A, B]);
+		await post({ kind: "stem-wave", ids: [B] });
+		await settled();
+		expect(h.measureStemWaves).toHaveBeenCalledWith([B]);
 	});
 });

@@ -10,6 +10,7 @@ import {
 	presentSongFiles,
 	stemsWantingMetadata,
 	stemsWantingPlayback,
+	stemsWantingWave,
 } from "#lib/server/data.js";
 import { renderChartHtml, renderScoreChartHtml } from "#lib/server/chartHtml.js";
 import { renderMarkdown } from "#lib/server/markdown.js";
@@ -19,6 +20,7 @@ import {
 	scheduleMixPlayback,
 	schedulePlayback,
 	scheduleStemMetadata,
+	scheduleStemWave,
 } from "#lib/server/jobs.js";
 
 export type SongRow = NonNullable<Awaited<ReturnType<typeof getSong>>>;
@@ -65,6 +67,8 @@ export async function songView(song: SongRow, opts: { stemNotes?: boolean } = {}
 	schedulePlayback(stemsWantingPlayback(song.stems));
 	// A stem with no stored length, peaks or channels (an older upload path): measured in the jobs function.
 	scheduleStemMetadata(stemsWantingMetadata(song.stems));
+	// A rendition made before the detail peaks existed has none yet: made in the jobs function, for a zoomed row of a streamed stem.
+	scheduleStemWave(stemsWantingWave(song.stems));
 	scheduleDemoPlayback(demosWantingPlayback(song.demos));
 	// A demo rendered before the review shipped has an MP3 and no waveform yet: measured in the jobs function.
 	scheduleDemoPeaks(demosWantingPeaks(song.demos));

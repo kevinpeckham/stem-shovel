@@ -345,7 +345,7 @@ const bytesOfFiles = (files: { bytes: number | null }[]) =>
 
 /**
  * The urls among `urls` that no stem row names any more, as its file, its
- * rendition or its MIDI file: an arrangement's copy shares its files
+ * rendition, that rendition's detail peaks or its MIDI file: an arrangement's copy shares its files
  * (docs/arrangements.md), so a blob goes only with the last row naming it.
  * Ask after the row change.
  */
@@ -354,18 +354,39 @@ export async function unsharedStemBlobs(urls: (string | null | undefined)[]): Pr
 	if (wanted.length === 0) return [];
 	// every arrangement: any row of any arrangement may still name the file.
 	const named = await db
-		.select({ url: stem.url, playbackUrl: stem.playbackUrl, midiUrl: stem.midiUrl })
+		.select({
+			url: stem.url,
+			playbackUrl: stem.playbackUrl,
+			waveUrl: stem.waveUrl,
+			midiUrl: stem.midiUrl,
+		})
 		.from(stem)
 		.where(
 			or(
 				inArray(stem.url, wanted),
 				inArray(stem.playbackUrl, wanted),
+				inArray(stem.waveUrl, wanted),
 				inArray(stem.midiUrl, wanted),
 			),
 		);
-	const still = new Set(named.flatMap((r) => [r.url, r.playbackUrl, r.midiUrl]));
+	const still = new Set(named.flatMap((r) => [r.url, r.playbackUrl, r.waveUrl, r.midiUrl]));
 	return wanted.filter((u) => !still.has(u));
 }
+
+/** A stem row's files in Blob: the source, the rendition, the rendition's detail peaks and the MIDI file. Select these wherever a stem's files are deleted. */
+const STEM_FILES = {
+	url: stem.url,
+	playbackUrl: stem.playbackUrl,
+	waveUrl: stem.waveUrl,
+	midiUrl: stem.midiUrl,
+};
+/** The urls of a row read with `STEM_FILES`, empty strings where it has none (`deleteBlobs` skips them). */
+const stemFileUrls = (r: {
+	url: string;
+	playbackUrl: string | null;
+	waveUrl: string | null;
+	midiUrl: string | null;
+}) => [r.url, r.playbackUrl ?? "", r.waveUrl ?? "", r.midiUrl ?? ""];
 
 /** Deletes the files among `urls` that no stem row names any more (`unsharedStemBlobs`). */
 async function deleteUnsharedStemBlobs(urls: (string | null | undefined)[]) {
@@ -1231,6 +1252,15 @@ export async function removeSongCredit(accountId: string, creditId: string) {
 	return true;
 }
 
+/** The address of a ready rendition's detail peaks as the browser may fetch it; none for a stem that plays its source. */
+async function presentedWaveUrl(st: {
+	playbackStatus: PlaybackStatus | null;
+	waveUrl: string | null;
+}) {
+	if (st.playbackStatus !== "ready") return undefined;
+	return (await presentUrl(st.waveUrl)) ?? undefined;
+}
+
 /** The shape the StemPlayer wants: ready stems only. */
 export async function manifestFor(s: {
 	title: string;
@@ -1253,6 +1283,8 @@ export async function manifestFor(s: {
 				channels: st.channels ?? undefined,
 				sampleRate: st.sampleRate ?? undefined,
 				peaks: st.peaks ?? undefined,
+				// The rendition's detail peaks, for a zoomed row of a streamed stem (docs/stem-engine.md "Zoom").
+				waveUrl: await presentedWaveUrl(st),
 				gain: st.gain,
 				pan: st.pan,
 				tint: st.tint ?? undefined,
@@ -1321,7 +1353,7 @@ export async function presentSongFiles<
 export async function deleteSong(accountId: string, songId: string) {
 	// every arrangement: every row's files go with the song.
 	const rows = await db
-		.select({ url: stem.url, playbackUrl: stem.playbackUrl, midiUrl: stem.midiUrl })
+		.select(STEM_FILES)
 		.from(stem)
 		.where(and(eq(stem.accountId, accountId), eq(stem.songId, songId)));
 	const s = await db.query.song.findFirst({
@@ -1353,7 +1385,7 @@ export async function deleteSong(accountId: string, songId: string) {
 	);
 	await deleteBlobs([
 		...chatFiles,
-		...rows.flatMap((r) => [r.url, r.playbackUrl ?? "", r.midiUrl ?? ""]),
+		...rows.flatMap(stemFileUrls),
 		...demos.flatMap((d) => [d.url, d.playbackUrl ?? ""]),
 		...mixes.flatMap((m) => [m.url, m.playbackUrl ?? ""]),
 		...files.flatMap((f) => [f.url, f.thumbnailUrl ?? ""]),
@@ -1456,7 +1488,7 @@ export async function reserveStemReplacement(accountId: string, stemId: string, 
 		})
 		.where(eq(stem.id, stemId))
 		.returning();
-	await deleteUnsharedStemBlobs([existing.url, existing.playbackUrl]);
+	await deleteUnsharedStemBlobs([existing.url, existing.playbackUrl, existing.waveUrl]);
 	await refreshSongDuration(existing.songId);
 	return row;
 }
@@ -1659,15 +1691,10 @@ export async function deleteStem(accountId: string, stemId: string) {
 	const [row] = await db
 		.delete(stem)
 		.where(and(eq(stem.accountId, accountId), eq(stem.id, stemId)))
-		.returning({
-			url: stem.url,
-			playbackUrl: stem.playbackUrl,
-			midiUrl: stem.midiUrl,
-			songId: stem.songId,
-		});
+		.returning({ ...STEM_FILES, songId: stem.songId });
 	if (!row) return null;
 	// Another arrangement's copy of the stem keeps its files.
-	await deleteUnsharedStemBlobs([row.url, row.playbackUrl, row.midiUrl]);
+	await deleteUnsharedStemBlobs(stemFileUrls(row));
 	await stemsChanged(row.songId);
 	return { songId: row.songId };
 }
@@ -1798,6 +1825,7 @@ function stemCopy(s: typeof stem.$inferSelect, arrangementId: string) {
 					playbackUrl: s.playbackUrl,
 					playbackPathname: s.playbackPathname,
 					playbackBytes: s.playbackBytes,
+					waveUrl: s.waveUrl,
 				}
 			: NO_PLAYBACK;
 	const midi = s.midiUrl
@@ -1937,11 +1965,11 @@ export async function deleteArrangement(accountId: string, arrangementId: string
 	const gone = await db
 		.delete(stem)
 		.where(and(eq(stem.accountId, accountId), eq(stem.arrangementId, arrangementId)))
-		.returning({ url: stem.url, playbackUrl: stem.playbackUrl, midiUrl: stem.midiUrl });
+		.returning(STEM_FILES);
 	await db
 		.delete(songArrangement)
 		.where(and(eq(songArrangement.accountId, accountId), eq(songArrangement.id, arrangementId)));
-	await deleteUnsharedStemBlobs(gone.flatMap((s) => [s.url, s.playbackUrl, s.midiUrl]));
+	await deleteUnsharedStemBlobs(gone.flatMap(stemFileUrls));
 	return { songId: row.songId };
 }
 
@@ -4181,10 +4209,7 @@ export async function setAccountStatus(id: string, status: AccountStatus) {
 /** Removes the account and everything in it, files included (stems, renditions, MIDI, demos, mixes). */
 export async function deleteAccount(id: string) {
 	// every arrangement: every row's files go with the account.
-	const stems = await db
-		.select({ url: stem.url, playbackUrl: stem.playbackUrl, midiUrl: stem.midiUrl })
-		.from(stem)
-		.where(eq(stem.accountId, id));
+	const stems = await db.select(STEM_FILES).from(stem).where(eq(stem.accountId, id));
 	const demos = await db
 		.select({ url: demo.url, playbackUrl: demo.playbackUrl })
 		.from(demo)
@@ -4220,7 +4245,7 @@ export async function deleteAccount(id: string) {
 	const chatFiles = await chatAttachmentBlobs(eq(chatAttachment.accountId, id));
 	await deleteBlobs([
 		...chatFiles,
-		...stems.flatMap((r) => [r.url, r.playbackUrl ?? "", r.midiUrl ?? ""]),
+		...stems.flatMap(stemFileUrls),
 		...demos.flatMap((d) => [d.url, d.playbackUrl ?? ""]),
 		...sessions.flatMap((r) => [r.url, r.playbackUrl ?? ""]),
 		...recordings.flatMap((r) => [r.url, r.playbackUrl ?? ""]),
@@ -9593,6 +9618,8 @@ const NO_PLAYBACK = {
 	playbackPathname: null,
 	playbackBytes: null,
 	playbackStartedAt: null,
+	waveUrl: null,
+	waveStartedAt: null,
 };
 
 /** A failed render is retried after this; a "pending" older than this is presumed crashed. */
@@ -9706,13 +9733,15 @@ export async function claimPlayback(stemId: string) {
 			pathname: stem.pathname,
 			channels: stem.channels,
 			playbackUrl: stem.playbackUrl,
+			waveUrl: stem.waveUrl,
 		});
 	return row ?? null;
 }
 
+/** Records a stem's new rendition, with its detail peaks when they were made with it (none: `stemsWantingWave` asks again). */
 export async function finishPlayback(
 	stemId: string,
-	r: { url: string; pathname: string; bytes: number },
+	r: { url: string; pathname: string; bytes: number; waveUrl?: string | null },
 ) {
 	await db
 		.update(stem)
@@ -9721,8 +9750,72 @@ export async function finishPlayback(
 			playbackUrl: r.url,
 			playbackPathname: r.pathname,
 			playbackBytes: r.bytes,
+			waveUrl: r.waveUrl ?? null,
+			waveStartedAt: null,
 		})
 		.where(eq(stem.id, stemId));
+}
+
+/**
+ * Which stems with a rendition still want its detail peaks
+ * (constants/stemWave.ts; docs/stem-engine.md "Zoom"): rendered before
+ * they existed, or the making failed with the render. None yet and no
+ * making under way (or one that stalled). A visit with nothing to do posts
+ * nothing.
+ */
+export function stemsWantingWave(
+	stems: {
+		id: string;
+		playbackStatus: PlaybackStatus | null;
+		playbackUrl: string | null;
+		waveUrl: string | null;
+		waveStartedAt: Date | null;
+	}[],
+	now = Date.now(),
+) {
+	return stems
+		.filter((s) => s.playbackStatus === "ready" && s.playbackUrl && s.waveUrl === null)
+		.filter((s) => now - (s.waveStartedAt?.getTime() ?? 0) > PLAYBACK_STALE_MS)
+		.map((s) => s.id);
+}
+
+/** The lock on making a rendition's detail peaks: the rendition, once, unless an earlier claim stalled. */
+export async function claimStemWave(stemId: string) {
+	const now = new Date();
+	const [row] = await db
+		.update(stem)
+		.set({ waveStartedAt: now })
+		.where(
+			and(
+				eq(stem.id, stemId),
+				eq(stem.playbackStatus, "ready"),
+				isNull(stem.waveUrl),
+				sql`(${stem.waveStartedAt} is null or ${stem.waveStartedAt} < ${now.getTime() - PLAYBACK_STALE_MS})`,
+			),
+		)
+		.returning({
+			id: stem.id,
+			playbackUrl: stem.playbackUrl,
+			playbackPathname: stem.playbackPathname,
+		});
+	return row?.playbackUrl && row.playbackPathname
+		? { id: row.id, url: row.playbackUrl, pathname: row.playbackPathname }
+		: null;
+}
+
+/**
+ * Records the detail peaks on every row that plays the rendition they were
+ * made from (an arrangement's copy shares it); false when none does any
+ * more (rendered again, replaced or deleted meanwhile), and the caller
+ * drops the file.
+ */
+export async function finishStemWave(playbackUrl: string, waveUrl: string) {
+	const rows = await db
+		.update(stem)
+		.set({ waveUrl, waveStartedAt: null })
+		.where(and(eq(stem.playbackUrl, playbackUrl), eq(stem.playbackStatus, "ready")))
+		.returning({ id: stem.id });
+	return rows.length > 0;
 }
 
 export async function failPlayback(stemId: string) {

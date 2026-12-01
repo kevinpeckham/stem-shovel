@@ -81,6 +81,16 @@ export const stem = table(
 		playbackBytes: t.integer("playback_bytes"),
 		playbackStartedAt: t.integer("playback_started_at", { mode: "timestamp_ms" }),
 		/**
+		 * The rendition's detail peaks (constants/stemWave.ts), a small file in
+		 * Blob beside it that a zoomed row of a streamed stem draws from
+		 * (docs/stem-engine.md "Zoom"). Made with the rendition, or after the
+		 * fact for one rendered earlier, `waveStartedAt` the claim on that.
+		 * It goes wherever the rendition goes: a copy shares it, a new source
+		 * or a new render replaces it. Null until made.
+		 */
+		waveUrl: t.text("wave_url"),
+		waveStartedAt: t.integer("wave_started_at", { mode: "timestamp_ms" }),
+		/**
 		 * Optional MIDI version of the stem, in Blob under `…/midi/`. `midiPathname`
 		 * is set when an upload is reserved and `midiUrl` when it lands.
 		 */

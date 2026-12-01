@@ -3,6 +3,7 @@
 	import type { MidiSummary } from "#lib/audio/midi.js";
 	import { FADER_MAX, type StemEngine } from "#lib/audio/engine.svelte.js";
 	import type { StemState } from "#lib/audio/types.js";
+	import { stemWaves } from "#lib/audio/stemWaves.svelte.js";
 	import { formatTime } from "#lib/utils/formatTime.js";
 	import type { Snippet } from "svelte";
 	import Waveform from "#lib/components/Waveform.svelte";
@@ -68,6 +69,16 @@
 	);
 	/** The decoded audio for a zoomed waveform's detail; none when streamed (the peaks draw it, coarser). */
 	const buffer = $derived(viewFractions && stem.decoded ? engine.bufferOf(stem.id) : null);
+	/**
+	 * Zoomed with no decoded audio to draw from (a streamed stem): the rendition's detail peaks,
+	 * fetched on the first ask (audio/stemWaves.svelte.ts), with the bins in the stem's whole length.
+	 * Null at fit, for a stem decoded in memory, and until the file lands: the stored peaks draw then.
+	 */
+	const wave = $derived.by(() => {
+		if (!viewFractions || buffer || engine.mode !== "streamed" || !stem.waveUrl) return null;
+		const held = stemWaves.of(stem.waveUrl);
+		return held ? { pairs: held.pairs, length: stem.duration * held.perSecond } : null;
+	});
 	const selectRange = (from: number, to: number) =>
 		engine.setLoop({ start: from * engine.duration, end: to * engine.duration });
 	/** The row's tint (constants/stemTints.ts): the name and the waveform wear it; nothing else does, so it stays a hint. */
@@ -228,6 +239,7 @@
 				onrange={selectRange}
 				view={viewFractions}
 				{buffer}
+				{wave}
 			/>
 		{/if}
 	</div>

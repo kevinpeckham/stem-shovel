@@ -40,6 +40,7 @@ const fake = vi.hoisted(() => {
 			songId: col("songId"),
 			url: col("url"),
 			playbackUrl: col("playbackUrl"),
+			waveUrl: col("waveUrl"),
 			midiUrl: col("midiUrl"),
 		},
 		demo: { name: "demo", songId: col("songId"), url: col("url"), playbackUrl: col("playbackUrl") },
@@ -89,7 +90,7 @@ describe("deleteProject", () => {
 		fake.state.status = "archived";
 		fake.state.rows = {
 			song: [{ id: "s1", mixUrl: "mix1" }],
-			stem: [{ url: "st1", playbackUrl: "pl1", midiUrl: null }],
+			stem: [{ url: "st1", playbackUrl: "pl1", waveUrl: "wv1", midiUrl: null }],
 			demo: [{ url: "d1", playbackUrl: null }],
 			song_pdf: [{ url: "file1", thumbnailUrl: "th1" }],
 			song_notation: [{ url: "mxl1", thumbnailUrl: null, pdfUrl: "nPdf1" }],
@@ -99,6 +100,7 @@ describe("deleteProject", () => {
 		expect(fake.deleteBlobs).toHaveBeenCalledWith([
 			"st1",
 			"pl1",
+			"wv1",
 			"",
 			"d1",
 			"",

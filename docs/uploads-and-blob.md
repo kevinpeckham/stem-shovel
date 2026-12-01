@@ -54,6 +54,11 @@ in three steps driven by `src/lib/upload.ts`:
   than 15 minutes), so uploads that predate renditions get them on first
   view. `claimPlayback` is the lock. The manifest points at the rendition
   once `playbackStatus` is "ready"; deleting or replacing a stem removes it.
+  Each rendition has its **detail peaks** beside it
+  (`….play-<stamp>.wave`, about 90 KB for four minutes, `stem.wave_url`):
+  what a zoomed row of a streamed stem draws from, made with the
+  rendition or on a later visit, and deleted, copied and moved with it
+  (docs/stem-engine.md, "Detail for a streamed stem").
   Vercel's tracer has a special case for `ffmpeg-static`, and `bun install`
   needs it in `trustedDependencies` for its postinstall download.
 - **MP3 mixdowns** (`src/lib/server/mix.ts`, `GET /api/songs/[id]/mix`).

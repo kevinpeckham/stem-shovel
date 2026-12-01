@@ -26,6 +26,8 @@
 		view?: { from: number; to: number } | null;
 		/** The stem's decoded audio, when the player holds it: a zoomed view draws from it at the screen's resolution (else from the peaks, coarser). */
 		buffer?: AudioBuffer | null;
+		/** The stem's detail peaks with the bins in its whole length (utils/waveWindowColumns.ts), when there is no decoded audio and they are fetched: a streamed stem's zoomed view draws from them. */
+		wave?: { pairs: Int8Array; length: number } | null;
 	}
 
 	let {
@@ -41,6 +43,7 @@
 		onrange,
 		view = null,
 		buffer = null,
+		wave = null,
 	}: Props = $props();
 	/** A drag in progress: where it began, and whether it has gone far enough to be a selection rather than a click. */
 	let drag: { pointerId: number; x: number; from: number; selecting: boolean } | null = null;
@@ -62,7 +65,7 @@
 		$effect(() => {
 			if (width === 0 || height === 0) return;
 			void color; // the canvas's color is a style; a change redraws
-			if (view) drawView(canvas, ctx, view, buffer, width, height);
+			if (view) drawView(canvas, ctx, view, { buffer, wave }, width, height);
 			else draw(canvas, ctx, peaks, span, dimmed, width, height);
 		});
 	};
@@ -99,16 +102,18 @@
 
 	/**
 	 * Zoomed: the stretch in view, a column per device pixel (utils/waveWindowColumns.ts),
-	 * each its lowest to its highest sample (decoded audio) or its peak mirrored (stored peaks).
+	 * each its lowest to its highest sample (decoded audio), the extremes of its detail peaks
+	 * (a streamed stem) or its peak mirrored (stored peaks).
 	 */
 	function drawView(
 		el: HTMLCanvasElement,
 		ctx: CanvasRenderingContext2D,
 		v: { from: number; to: number },
-		audio: AudioBuffer | null,
+		detail: { buffer: AudioBuffer | null; wave: Props["wave"] },
 		w: number,
 		h: number,
 	): void {
+		const audio = detail.buffer;
 		const dpr = window.devicePixelRatio || 1;
 		const bw = Math.max(1, Math.round(w * dpr));
 		const bh = Math.max(1, Math.round(h * dpr));
@@ -119,7 +124,12 @@
 		const channels = audio
 			? Array.from({ length: audio.numberOfChannels }, (_, c) => audio.getChannelData(c))
 			: null;
-		const cols = waveWindowColumns({ channels, peaks }, v.from / span, v.to / span, bw);
+		const cols = waveWindowColumns(
+			{ channels, wave: detail.wave, peaks },
+			v.from / span,
+			v.to / span,
+			bw,
+		);
 		const mid = bh / 2;
 		for (let x = 0; x < bw; x++) {
 			const lo = cols[x * 2]!;

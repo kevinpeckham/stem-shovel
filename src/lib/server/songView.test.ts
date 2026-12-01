@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import "../../../tests/helpers/fakeServerModules";
-import { data, resetRemoteMocks } from "../../../tests/helpers/fakeServerModules";
+import { data, jobs, resetRemoteMocks } from "../../../tests/helpers/fakeServerModules";
 
 // A chart drawn with columns per row says so, so a test sees the song's choice reach the renderer.
 const perRow = (o?: { columns?: string }) => (o?.columns === "row" ? " [row]" : "");
@@ -32,11 +32,22 @@ beforeEach(() => {
 	for (const fn of [
 		"stemsWantingPlayback",
 		"stemsWantingMetadata",
+		"stemsWantingWave",
 		"demosWantingPlayback",
 		"demosWantingPeaks",
 		"mixesWantingPlayback",
 	])
 		data[fn].mockReturnValue([]);
+});
+
+describe("songView: the stems' detail peaks", () => {
+	it("asks the jobs function for those of the stems whose rendition has none", async () => {
+		const stems = [{ id: "st1" }, { id: "st2" }];
+		data.stemsWantingWave.mockReturnValue(["st2"]);
+		await songView(row({ stems }));
+		expect(data.stemsWantingWave).toHaveBeenCalledWith(stems);
+		expect(jobs.scheduleStemWave).toHaveBeenCalledWith(["st2"]);
+	});
 });
 
 describe("songView: a stem's notes are the band's", () => {

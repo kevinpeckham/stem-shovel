@@ -21,14 +21,19 @@ import {
 	finishSessionPlayback,
 	finishSessionSpectrum,
 	finishStemMetadata,
+	finishStemWave,
+	claimStemWave,
 	stemForMetadata,
 	replaceRecordingSource,
 	replaceStudioSourceFile,
 	studioSourceForTranscode,
 	unsharedStemBlobs,
 } from "#lib/server/data.js";
-import { accessOfUrl } from "#lib/utils/blobAccess.js";
+import { accessOfUrl, type BlobAccess } from "#lib/utils/blobAccess.js";
 import { createPcm16Peaks } from "#lib/utils/pcm16Peaks.js";
+import { createStemWave } from "#lib/utils/createStemWave.js";
+import { stemWavePathname } from "#lib/utils/stemWavePathname.js";
+import { STEM_WAVE_RATE, STEM_WAVE_SAMPLES_PER_BIN } from "#lib/constants/stemWave.js";
 import { studioSourceWantsFlac } from "#lib/utils/studioSourceWantsFlac.js";
 import { silenceBounds, type SilenceBounds } from "#lib/utils/silenceBounds.js";
 import { peakLevels, silentRightChannel } from "#lib/utils/silentRightChannel.js";
@@ -241,20 +246,93 @@ function transcodeStem(stemId: string): Job<string | null> {
 
 		const bytes = yield* readBytes(output);
 		const pathname = playbackPathname(claim.pathname);
+		const access = accessOfUrl(claim.url);
 		const store = yield* BlobStore;
-		const blob = yield* store.put(pathname, bytes, "audio/mp4", accessOfUrl(claim.url));
+		const blob = yield* store.put(pathname, bytes, "audio/mp4", access);
+		// The rendition's detail peaks, from the file just made. A failure here leaves a good rendition without them: the song's next visit asks again (`stemsWantingWave`).
+		const waveUrl = yield* putStemWave(output, pathname, access).pipe(
+			Effect.catch(() => Effect.succeed(null)),
+		);
 		const db = yield* Db;
 		yield* db.call("stem-playback:finish", () =>
-			finishPlayback(stemId, { url: blob.url, pathname, bytes: bytes.byteLength }),
+			finishPlayback(stemId, { url: blob.url, pathname, bytes: bytes.byteLength, waveUrl }),
 		);
-		// The old rendition goes unless another arrangement's copy of the stem still plays it (docs/arrangements.md).
-		const old = claim.playbackUrl;
-		const gone = old
-			? yield* db.call("stem-playback:unshared", () => unsharedStemBlobs([old]))
-			: [];
+		// The old rendition and its detail peaks go unless another arrangement's copy of the stem still plays it (docs/arrangements.md).
+		const old = [claim.playbackUrl, claim.waveUrl].filter((u): u is string => !!u);
+		const gone =
+			old.length > 0 ? yield* db.call("stem-playback:unshared", () => unsharedStemBlobs(old)) : [];
 		if (gone.length > 0) yield* store.delete(gone);
 		return claim.songId;
 	}).pipe(Effect.scoped, Effect.withSpan("transcode.stem", { attributes: { stemId } }));
+}
+
+/**
+ * A rendition's detail peaks (constants/stemWave.ts; docs/stem-engine.md
+ * "Zoom"): ffmpeg decodes the rendition, what the player plays, to 16-bit
+ * PCM on its stdout, both channels at 48 kHz, folded as it streams into a
+ * lowest and a highest value every 256 samples (utils/createStemWave.ts),
+ * so a long stem never sits decoded in memory. The file goes beside the
+ * rendition in its store; its URL is the result.
+ */
+function putStemWave(rendition: string, playbackPathname: string, access: BlobAccess) {
+	return Effect.gen(function* () {
+		const fold = createStemWave({
+			channels: 2,
+			samplesPerBin: STEM_WAVE_SAMPLES_PER_BIN,
+			rate: STEM_WAVE_RATE,
+		});
+		yield* streamFfmpeg(
+			[
+				"-hide_banner",
+				"-loglevel",
+				"error",
+				"-i",
+				rendition,
+				"-vn",
+				"-ac",
+				"2",
+				"-ar",
+				String(STEM_WAVE_RATE),
+				"-f",
+				"s16le",
+				"-",
+			],
+			(chunk) => fold.push(chunk),
+			"transcode.stemWave",
+		);
+		const store = yield* BlobStore;
+		const put = yield* store.put(
+			stemWavePathname(playbackPathname),
+			fold.finish(),
+			"application/octet-stream",
+			access,
+		);
+		return put.url;
+	});
+}
+
+/**
+ * The detail peaks of renditions made before they existed (or whose
+ * making failed with the render): the rendition is fetched and folded, one
+ * at a time, and recorded on every row that plays it. `claimStemWave` is
+ * the lock; a failure leaves the claim to go stale, so the song's visit
+ * after that asks again.
+ */
+export async function measureStemWaves(stemIds: string[]): Promise<void> {
+	await eachRun("stem-wave", stemIds, (id) =>
+		Effect.gen(function* () {
+			const db = yield* Db;
+			const claimed = yield* db.call("stem-wave:claim", () => claimStemWave(id));
+			if (!claimed) return;
+			yield* requireFfmpeg;
+			const file = join(yield* tempDir("stem-wave-"), "rendition.m4a");
+			yield* downloadToFile(claimed.url, file);
+			const waveUrl = yield* putStemWave(file, claimed.pathname, accessOfUrl(claimed.url));
+			const kept = yield* db.call("stem-wave:finish", () => finishStemWave(claimed.url, waveUrl));
+			// Rendered again, replaced or deleted while this ran: nothing names the file.
+			if (!kept) yield* (yield* BlobStore).delete([waveUrl]);
+		}).pipe(Effect.scoped, Effect.withSpan("transcode.stemWaves", { attributes: { id } })),
+	);
 }
 
 /** Demo recordings become MP3s (192 kbps, source channels up to stereo), one at a time, each with its waveform measured. */

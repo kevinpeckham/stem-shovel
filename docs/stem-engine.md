@@ -437,9 +437,61 @@ sticky-header layout.
   player holds it (buffered: `engine.bufferOf`), each column's lowest to
   highest sample, at most 64 samples read a column (`columnPeak`, Dawn's
   loop lifted out); streamed, there is no buffer, so the row draws from
-  the stored 1,024 peaks (`peakAt`), which is coarse when zoomed far in.
-  No audio is fetched to draw. The comments row's mix waveform is the
-  summed peaks either way. At fit the rows draw exactly as before.
+  the rendition's detail peaks (below) once they are fetched, and from
+  the stored 1,024 peaks (`peakAt`) until then and for a stem that has
+  none. No audio is fetched to draw. The comments row's mix waveform is
+  the summed peaks either way. At fit the rows draw exactly as before.
+
+### Detail for a streamed stem (2026-12-01)
+
+Kevin: sharper zoom for streamed stems. The 1,024 stored peaks cover a
+four-minute stem a quarter of a second each, so a streamed row went
+blocky one step past fit. Decoding the stretch in view in the browser
+was turned down: every pan would fetch and decode for every row, on the
+devices that stream because they are short of memory, beside the decoder
+that is playing. More peaks in the row was turned down too: the peaks
+ride in every song page.
+
+- **The file** (`constants/stemWave.ts`). A lowest and a highest value
+  every 256 samples of the rendition at 48 kHz (187.5 a second, so a
+  transient lands within 5 ms), as signed bytes behind a 16-byte header:
+  about 90 KB for four minutes. It sits beside the rendition in Blob
+  under the rendition's stamped name with `.wave` for its extension
+  (`stemWavePathname`), in the same store, so each render's file has its
+  own address and the 30-day cache header is safe.
+- **Made in the jobs function, from the rendition** (`putStemWave` in
+  `transcode.ts`): ffmpeg decodes what the player plays to PCM on its
+  stdout, both channels, folded as it streams (`createStemWave`), the
+  extremes across the channels so a hard-panned stem shows at its
+  height. The render job makes it with the rendition; a failure there
+  leaves a good rendition without it. For renditions made earlier, the
+  song's visit schedules `stem-wave` for the stems `stemsWantingWave`
+  names, `claimStemWave` the lock (`stem.wave_started_at`), and the file
+  is recorded on every row that plays that rendition (`finishStemWave`:
+  an arrangement's copy shares it). Nothing is backfilled until a song
+  is opened.
+- **It goes where the rendition goes.** `stem.wave_url` is one of a
+  row's files (`STEM_FILES` in data.ts): counted by `unsharedStemBlobs`,
+  deleted with the stem, the arrangement, the song, the project and the
+  account, cleared and deleted with a new source (`NO_PLAYBACK`) or a
+  new render, copied into an arrangement with the rendition, and moved
+  between the public and the private store with the song (`relocate.ts`).
+- **In the browser** (`audio/stemWaves.svelte.ts`). The manifest carries
+  the file's address (`waveUrl`, presigned for a private song). A row
+  asks for it only when zoomed, streamed and without decoded audio
+  (`StemRow`), so a song played at fit or decoded in memory never
+  fetches one. The cache fetches each file once, holds the newest 96,
+  keys them without the signature, and tries a failed fetch again after
+  30 s; the row redraws when its file lands. `waveWindowColumns` reads
+  it between the decoded audio and the stored peaks: each column is the
+  extremes of the bins it covers (`waveBinsPeak`).
+- **What it is not.** At the top zoom (400 px a second) on a
+  double-density screen a bin is about four device pixels, so the row
+  shows the envelope and every hit in its place, not the single cycles
+  the decoded audio shows. Measured against the decoded audio on dev at
+  81 and at 400 px a second: the columns' heights correlate at 0.9 with
+  no shift. The comments row's mix waveform and Dawn's clips before
+  their source decodes still draw from the 1,024 peaks.
 
 Shared with Dawn (StudioTimeline and the page), with Dawn's behavior
 unchanged: `stepZoom` for its buttons and wheel, `zoomAnchor` for the

@@ -16,11 +16,15 @@ const h = vi.hoisted(() => ({
 	/** Each execFile child's stdin, by the index of its run in `runs`. */
 	stdins: new Map<unknown, number>(),
 	answer: vi.fn<(args: string[]) => { stderr: string } | Error>(),
+	/** What a spawned ffmpeg (a decode to PCM on its stdout) exits with. */
+	spawnExit: 0,
 	data: {
 		claimPlayback: vi.fn(),
 		finishPlayback: vi.fn(),
 		failPlayback: vi.fn(),
 		unsharedStemBlobs: vi.fn(async (urls: string[]) => urls),
+		claimStemWave: vi.fn(),
+		finishStemWave: vi.fn(),
 		claimDemoPlayback: vi.fn(),
 		finishDemoPlayback: vi.fn(),
 		failDemoPlayback: vi.fn(),
@@ -79,7 +83,7 @@ vi.mock("node:child_process", () => ({
 			const pcm = Buffer.alloc(8000 * 2);
 			pcm.writeInt16LE(16384, 4000 * 2);
 			for (const fn of listeners.data ?? []) fn(pcm);
-			for (const fn of listeners.close ?? []) fn(0);
+			for (const fn of listeners.close ?? []) fn(h.spawnExit);
 		});
 		return child;
 	},
@@ -177,6 +181,7 @@ beforeEach(() => {
 	h.fs.removed.length = 0;
 	h.fs.written.clear();
 	h.ffmpegPath = "/opt/ffmpeg";
+	h.spawnExit = 0;
 	h.answer.mockReturnValue({ stderr: "" });
 	// No other arrangement shares a file unless a test says so.
 	h.data.unsharedStemBlobs.mockImplementation(async (urls: string[]) => urls);
@@ -196,7 +201,8 @@ describe("renderStems", () => {
 		h.data.claimPlayback.mockResolvedValue(stemClaim());
 		await renderStems(["stem-1"]);
 		expect(h.data.claimPlayback).toHaveBeenCalledWith("stem-1");
-		expect(h.runs).toHaveLength(1);
+		// The encode, then the rendition decoded once for its detail peaks.
+		expect(h.runs).toHaveLength(2);
 		const args = h.runs[0];
 		expect(args.slice(0, 5)).toEqual(["-hide_banner", "-loglevel", "error", "-y", "-i"]);
 		expect(args[5]).toMatch(/\/stem-abc\/source$/);
@@ -224,18 +230,50 @@ describe("renderStems", () => {
 			url: `${PUBLIC}/accounts/a/songs/s/stem1.play-x.m4a`,
 			pathname: "accounts/a/songs/s/stem1.play-x.m4a",
 			bytes: expect.any(Number),
+			waveUrl: `${PUBLIC}/accounts/a/songs/s/stem1.play-x.wave`,
 		});
 		expect(h.blob.deleteBlobs).not.toHaveBeenCalled();
 		expect(h.mix.ensureOriginalMix).toHaveBeenCalledWith("song-1");
 		expect(h.notes.ensureSongNotes).toHaveBeenCalledWith("song-1");
 		expect(h.fs.removed).toEqual([expect.stringMatching(/stem-abc$/)]);
 	});
-	it("downmixes a mono stem to one channel at 128k, keeps the store private, and retires the old rendition", async () => {
+	it("makes the rendition's detail peaks from the rendition itself: both channels at 48 kHz, folded to a file beside it in the same store", async () => {
+		h.data.claimPlayback.mockResolvedValue(
+			stemClaim({ url: `${PRIVATE}/accounts/a/songs/s/stem1.wav` }),
+		);
+		await renderStems(["stem-1"]);
+		const args = h.runs[1];
+		expect(args.slice(0, 4)).toEqual(["-hide_banner", "-loglevel", "error", "-i"]);
+		expect(args[4]).toMatch(/\/playback\.m4a$/);
+		expect(args.slice(5)).toEqual(["-vn", "-ac", "2", "-ar", "48000", "-f", "s16le", "-"]);
+		const put = h.blob.putBlob.mock.calls.find((c) => String(c[0]).endsWith(".wave"));
+		expect(put?.[0]).toBe("accounts/a/songs/s/stem1.play-x.wave");
+		expect(put?.slice(2)).toEqual(["application/octet-stream", "private"]);
+		// The double's PCM is 4,000 stereo frames with one loud sample: 16 bins of 256 behind the header.
+		const file = new Uint8Array(put?.[1] as Buffer);
+		expect(String.fromCharCode(...file.subarray(0, 4))).toBe("SSW1");
+		expect(file).toHaveLength(16 + 16 * 2);
+		expect(Math.max(...new Int8Array(file.buffer, file.byteOffset + 16))).toBe(64);
+	});
+	it("a rendition whose detail peaks could not be made is still the rendition: recorded without them, to be asked for again", async () => {
+		h.data.claimPlayback.mockResolvedValue(stemClaim());
+		h.spawnExit = 1;
+		await renderStems(["stem-1"]);
+		expect(h.data.finishPlayback).toHaveBeenCalledWith(
+			"stem-1",
+			expect.objectContaining({ waveUrl: null }),
+		);
+		expect(h.data.failPlayback).not.toHaveBeenCalled();
+		expect(h.blob.putBlob).toHaveBeenCalledTimes(1);
+		expect(h.mix.ensureOriginalMix).toHaveBeenCalledWith("song-1");
+	});
+	it("downmixes a mono stem to one channel at 128k, keeps the store private, and retires the old rendition with its detail peaks", async () => {
 		h.data.claimPlayback.mockResolvedValue(
 			stemClaim({
 				channels: 1,
 				url: `${PRIVATE}/accounts/a/songs/s/stem1.wav`,
 				playbackUrl: `${PRIVATE}/accounts/a/songs/s/stem1.play-old.m4a`,
+				waveUrl: `${PRIVATE}/accounts/a/songs/s/stem1.play-old.wave`,
 			}),
 		);
 		await renderStems(["stem-1"]);
@@ -251,6 +289,7 @@ describe("renderStems", () => {
 		);
 		expect(h.blob.deleteBlobs).toHaveBeenCalledWith([
 			`${PRIVATE}/accounts/a/songs/s/stem1.play-old.m4a`,
+			`${PRIVATE}/accounts/a/songs/s/stem1.play-old.wave`,
 		]);
 	});
 	it("keeps the old rendition while another arrangement's copy of the stem still plays it", async () => {
@@ -271,7 +310,8 @@ describe("renderStems", () => {
 			)
 			.mockResolvedValueOnce(stemClaim({ songId: "song-2" }));
 		await renderStems(["a", "b", "c", "d"]);
-		expect(h.runs).toHaveLength(3);
+		// An encode and a detail peaks pass each.
+		expect(h.runs).toHaveLength(6);
 		expect(h.mix.ensureOriginalMix.mock.calls).toEqual([["song-1"], ["song-2"]]);
 		expect(h.chords.ensureSongChords.mock.calls).toEqual([["song-1"], ["song-2"]]);
 		expect(h.notes.ensureSongNotes.mock.calls).toEqual([["song-1"], ["song-2"]]);
@@ -324,6 +364,55 @@ describe("renderStems", () => {
 		expect(h.data.finishPlayback).toHaveBeenCalledTimes(1);
 		expect(h.mix.ensureOriginalMix.mock.calls).toEqual([["song-2"]]);
 		expect(h.notes.ensureSongNotes.mock.calls).toEqual([["song-2"]]);
+	});
+});
+
+describe("measureStemWaves", () => {
+	const rendition = `${PRIVATE}/accounts/a/songs/s/stem1.play-x.m4a`;
+	const claim = () => ({
+		id: "stem-1",
+		url: rendition,
+		pathname: "accounts/a/songs/s/stem1.play-x.m4a",
+	});
+	it("fetches a rendition made earlier, folds it to its detail peaks beside it and records them against that rendition", async () => {
+		const { measureStemWaves } = await import("./transcode");
+		h.data.claimStemWave.mockResolvedValueOnce(claim()).mockResolvedValueOnce(null);
+		h.data.finishStemWave.mockResolvedValue(true);
+		await measureStemWaves(["stem-1", "stem-held"]);
+		expect(h.blob.readBlob).toHaveBeenCalledTimes(1);
+		expect(h.blob.readBlob).toHaveBeenCalledWith(rendition);
+		expect(h.runs).toHaveLength(1);
+		expect(h.runs[0].slice(-8)).toEqual(["-vn", "-ac", "2", "-ar", "48000", "-f", "s16le", "-"]);
+		expect(h.blob.putBlob).toHaveBeenCalledWith(
+			"accounts/a/songs/s/stem1.play-x.wave",
+			expect.anything(),
+			"application/octet-stream",
+			"private",
+		);
+		expect(h.data.finishStemWave).toHaveBeenCalledWith(
+			rendition,
+			`${PRIVATE}/accounts/a/songs/s/stem1.play-x.wave`,
+		);
+		expect(h.blob.deleteBlobs).not.toHaveBeenCalled();
+		expect(h.fs.removed).toHaveLength(1);
+	});
+	it("drops the file when no row plays that rendition any more", async () => {
+		const { measureStemWaves } = await import("./transcode");
+		h.data.claimStemWave.mockResolvedValue(claim());
+		h.data.finishStemWave.mockResolvedValue(false);
+		await measureStemWaves(["stem-1"]);
+		expect(h.blob.deleteBlobs).toHaveBeenCalledWith([
+			`${PRIVATE}/accounts/a/songs/s/stem1.play-x.wave`,
+		]);
+	});
+	it("a decode that fails is reported and writes nothing; the claim stands until it is stale", async () => {
+		const { measureStemWaves } = await import("./transcode");
+		h.data.claimStemWave.mockResolvedValue(claim());
+		h.spawnExit = 1;
+		await measureStemWaves(["stem-1"]);
+		expect(h.reportError).toHaveBeenCalled();
+		expect(h.blob.putBlob).not.toHaveBeenCalled();
+		expect(h.data.finishStemWave).not.toHaveBeenCalled();
 	});
 });
 

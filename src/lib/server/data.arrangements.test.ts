@@ -263,8 +263,19 @@ describe("createArrangement", () => {
 	test("copies Main's ready stems into a new alternate, last in order, sharing their files", async () => {
 		withAlternates({
 			stem: [
-				{ ...stemOf("m1", 0), midiUrl: "https://blob/m1.mid", midiPathname: "m1.mid", tint: "red" },
-				{ ...stemOf("m2", 1), playbackStatus: "pending", playbackStartedAt: at(5) },
+				{
+					...stemOf("m1", 0),
+					midiUrl: "https://blob/m1.mid",
+					midiPathname: "m1.mid",
+					tint: "red",
+					waveUrl: "https://blob/m1-play.wave",
+				},
+				{
+					...stemOf("m2", 1),
+					playbackStatus: "pending",
+					playbackStartedAt: at(5),
+					waveUrl: "https://blob/stale.wave",
+				},
 				{ ...stemOf("m3", 2), status: "uploading" },
 				stemOf("alt1", 9, "arr1"),
 			],
@@ -287,6 +298,7 @@ describe("createArrangement", () => {
 			pathname: "accounts/a1/songs/s1/m1.wav",
 			playbackStatus: "ready",
 			playbackUrl: "https://blob/m1-play.m4a",
+			waveUrl: "https://blob/m1-play.wave",
 			midiUrl: "https://blob/m1.mid",
 			tint: "red",
 			status: "ready",
@@ -298,6 +310,7 @@ describe("createArrangement", () => {
 			playbackStatus: null,
 			playbackUrl: null,
 			playbackStartedAt: null,
+			waveUrl: null,
 		});
 		expect(blob.copyBlob).not.toHaveBeenCalled();
 	});
@@ -478,6 +491,53 @@ describe("shared files", () => {
 		expect(blob.deleteBlobs).toHaveBeenCalledWith([
 			"https://blob/m1.wav",
 			"https://blob/m1-play.m4a",
+		]);
+	});
+	test("a rendition's detail peaks are a shared file too: kept while a copy names them, dropped with the last row, and with a new source", async () => {
+		const wave = "https://blob/m1-play.wave";
+		const waved = () =>
+			withAlternates({
+				stem: [
+					{ ...stemOf("m1", 0), waveUrl: wave },
+					{ ...copyOf("c1", "m1", "arr1"), waveUrl: wave },
+				],
+			});
+		waved();
+		expect(await unsharedStemBlobs([wave, "https://blob/gone.wave"])).toEqual([
+			"https://blob/gone.wave",
+		]);
+		await deleteStem("a1", "m1");
+		expect(blob.deleteBlobs).not.toHaveBeenCalled();
+		await deleteStem("a1", "c1");
+		expect(blob.deleteBlobs).toHaveBeenCalledWith([
+			"https://blob/m1.wav",
+			"https://blob/m1-play.m4a",
+			wave,
+		]);
+		waved();
+		await deleteStem("a1", "c1");
+		blob.deleteBlobs.mockClear();
+		fake.rows("stem").find((r) => r.id === "m1")!.waveStartedAt = at(5);
+		await reserveStemReplacement("a1", "m1", file);
+		expect(blob.deleteBlobs).toHaveBeenCalledWith([
+			"https://blob/m1.wav",
+			"https://blob/m1-play.m4a",
+			wave,
+		]);
+		expect(fake.rows("stem").find((r) => r.id === "m1")).toMatchObject({
+			waveUrl: null,
+			waveStartedAt: null,
+		});
+	});
+	test("an alternate's stems go with their detail peaks", async () => {
+		withAlternates({
+			stem: [stemOf("m1", 0), { ...stemOf("alt1", 9, "arr1"), waveUrl: "https://blob/alt1.wave" }],
+		});
+		await deleteArrangement("a1", "arr1");
+		expect(blob.deleteBlobs).toHaveBeenCalledWith([
+			"https://blob/alt1.wav",
+			"https://blob/alt1-play.m4a",
+			"https://blob/alt1.wave",
 		]);
 	});
 	test("a MIDI file a copy shares survives a new one, a webhook's and a removal on the other row", async () => {

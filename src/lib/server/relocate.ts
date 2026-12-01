@@ -63,6 +63,9 @@ function mover(to: BlobAccess) {
 	return { move, count: () => moves.size };
 }
 
+/** A stem row's file addresses: all four move with the song. */
+const STEM_URLS = ["url", "playbackUrl", "waveUrl", "midiUrl"] as const;
+
 export async function relocateSongFiles(songId: string): Promise<number> {
 	const to = await accessOfSongId(songId);
 	if (!to) return 0;
@@ -72,12 +75,12 @@ export async function relocateSongFiles(songId: string): Promise<number> {
 	for (const s of stems) {
 		const url = s.url ? await move(s.url) : s.url;
 		const playbackUrl = await move(s.playbackUrl);
+		// The rendition's detail peaks say as much about a private song as its waveform does: they move with it.
+		const waveUrl = await move(s.waveUrl);
 		const midiUrl = await move(s.midiUrl);
-		if (url !== s.url || playbackUrl !== s.playbackUrl || midiUrl !== s.midiUrl) {
-			await db
-				.update(stem)
-				.set({ url: url ?? "", playbackUrl, midiUrl })
-				.where(eq(stem.id, s.id));
+		const next = { url: url ?? "", playbackUrl, waveUrl, midiUrl };
+		if (STEM_URLS.some((k) => next[k] !== s[k])) {
+			await db.update(stem).set(next).where(eq(stem.id, s.id));
 		}
 	}
 	const demos = await db.query.demo.findMany({ where: eq(demo.songId, songId) });

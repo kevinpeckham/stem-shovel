@@ -207,7 +207,14 @@ describe("deleteSong", () => {
 		reset({
 			song: [{ ...s1, mixUrl: "mix" }],
 			stem: [
-				{ accountId: "a1", songId: "s1", url: "st", playbackUrl: "stp", midiUrl: "stm" },
+				{
+					accountId: "a1",
+					songId: "s1",
+					url: "st",
+					playbackUrl: "stp",
+					waveUrl: "stw",
+					midiUrl: "stm",
+				},
 				{ accountId: "a1", songId: "s2", url: "other" },
 			],
 			demo: [{ accountId: "a1", songId: "s1", url: "d", playbackUrl: null }],
@@ -218,6 +225,7 @@ describe("deleteSong", () => {
 		expect(blob.deleteBlobs).toHaveBeenCalledWith([
 			"st",
 			"stp",
+			"stw",
 			"stm",
 			"d",
 			"",

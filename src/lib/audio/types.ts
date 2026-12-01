@@ -11,6 +11,8 @@ export interface StemSource {
 	/** The file's own rate, when the upload read one; the player decodes every stem at its own rate either way. */
 	sampleRate?: number;
 	peaks?: number[];
+	/** Where the rendition's detail peaks are (constants/stemWave.ts), when it has them: a zoomed row of a streamed stem draws from them. */
+	waveUrl?: string;
 	/** The song's default mix fader for this stem (1 when absent). */
 	gain?: number;
 	/** The song's default mix pan for this stem, -1 to 1 (center when absent). */
@@ -35,6 +37,8 @@ export interface StemState {
 	collapsed: boolean; // file was stereo with identical channels; kept as mono
 	decodedBytes: number; // PCM footprint in RAM (length * channels * 4)
 	peaks: number[]; // PEAK_BINS values in 0..1, max-abs per bin
+	/** The address of the rendition's detail peaks (audio/stemWaves.svelte.ts), when the manifest gave one. */
+	waveUrl?: string | null;
 	decoded: boolean; // false while the row shows manifest data only
 }
 

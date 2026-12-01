@@ -180,6 +180,24 @@ describe("manifestFor", () => {
 	});
 });
 
+describe("manifestFor: the detail peaks", () => {
+	it("a ready rendition's detail peaks ride with it, presented; a stem playing its source has none", async () => {
+		const { stems } = await manifestFor({
+			title: "T",
+			stems: [
+				stemOf("a", {
+					playbackStatus: "ready",
+					playbackUrl: "https://b/a.m4a",
+					waveUrl: "https://b/a.wave",
+				}),
+				stemOf("b", { playbackStatus: "ready", playbackUrl: "https://b/b.m4a", waveUrl: null }),
+				stemOf("c", { playbackStatus: "pending", waveUrl: "https://b/stale.wave" }),
+			],
+		});
+		expect(stems.map((s) => s.waveUrl)).toEqual(["signed:https://b/a.wave", undefined, undefined]);
+	});
+});
+
 describe("presentSongFiles", () => {
 	it("every file URL through presentUrl, a null one staying null, the rest of the song as it was", async () => {
 		expect(

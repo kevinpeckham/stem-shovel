@@ -4,7 +4,12 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { createRawSnippet } from "svelte";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, test, vi } from "vite-plus/test";
-import StemRow from "./StemRow.svelte";
+
+// The detail peaks cache: a spy, so a test sees which rows ask for their file.
+const waves = vi.hoisted(() => ({ of: vi.fn<(url: string) => null>(() => null) }));
+vi.mock("#lib/audio/stemWaves.svelte.js", () => ({ stemWaves: waves }));
+
+const { default: StemRow } = await import("./StemRow.svelte");
 
 // The waveform is a canvas; jsdom has no 2D context, and the attachment bails on null.
 beforeAll(() => {
@@ -137,6 +142,31 @@ describe("StemRow", () => {
 		expect(spies.seek).toHaveBeenCalledWith(125);
 		await fireEvent.click(wave, { clientX: 50, clientY: 7, metaKey: true });
 		expect(oncontext).toHaveBeenCalledWith(s, 150, 50, 7);
+	});
+
+	describe('a streamed stem\'s detail peaks (docs/stem-engine.md "Zoom")', () => {
+		const waveUrl = "https://b/s1.play-x.wave";
+		const view = { start: 100, end: 200 };
+		const streamed = () => engineWithSpies({ duration: 400, mode: "streamed" }).engine;
+		test("zoomed in, a streamed stem asks for its file", () => {
+			waves.of.mockClear();
+			render(StemRow, {
+				props: { stem: stem({ waveUrl, decoded: false }), engine: streamed(), view },
+			});
+			expect(waves.of).toHaveBeenCalledWith(waveUrl);
+		});
+		test("at fit nothing is asked for, nor for a stem without the file", () => {
+			waves.of.mockClear();
+			render(StemRow, { props: { stem: stem({ waveUrl, decoded: false }), engine: streamed() } });
+			render(StemRow, { props: { stem: stem({ decoded: false }), engine: streamed(), view } });
+			expect(waves.of).not.toHaveBeenCalled();
+		});
+		test("a stem decoded in memory draws from its audio and asks for nothing", () => {
+			waves.of.mockClear();
+			const { engine } = engineWithSpies({ duration: 400, mode: "buffered" });
+			render(StemRow, { props: { stem: stem({ waveUrl }), engine, view } });
+			expect(waves.of).not.toHaveBeenCalled();
+		});
 	});
 
 	test("zoomed in, a MIDI roll maps through the seconds in view too", async () => {

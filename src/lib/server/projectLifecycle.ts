@@ -52,7 +52,12 @@ export async function deleteProject(
 	// every arrangement: every row's files go with the project.
 	const stems = songIds.length
 		? await db
-				.select({ url: stem.url, playbackUrl: stem.playbackUrl, midiUrl: stem.midiUrl })
+				.select({
+					url: stem.url,
+					playbackUrl: stem.playbackUrl,
+					waveUrl: stem.waveUrl,
+					midiUrl: stem.midiUrl,
+				})
 				.from(stem)
 				.where(inArray(stem.songId, songIds))
 		: [];
@@ -78,7 +83,7 @@ export async function deleteProject(
 				.where(inArray(songNotation.songId, songIds))
 		: [];
 	await deleteBlobs([
-		...stems.flatMap((r) => [r.url, r.playbackUrl ?? "", r.midiUrl ?? ""]),
+		...stems.flatMap((r) => [r.url, r.playbackUrl ?? "", r.waveUrl ?? "", r.midiUrl ?? ""]),
 		...demos.flatMap((d) => [d.url, d.playbackUrl ?? ""]),
 		...files.flatMap((f) => [f.url, f.thumbnailUrl ?? ""]),
 		...notation.flatMap((n) => [n.url, n.thumbnailUrl ?? "", n.pdfUrl ?? ""]),

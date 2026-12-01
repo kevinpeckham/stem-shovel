@@ -74,6 +74,11 @@ erDiagram
   single-value `bpm` / `musical_key` columns are gone (migration 0016).
 - **stem.midi_url / midi_pathname / midi_filename / midi_size_bytes** — the
   stem's optional MIDI file in Blob (migration 0020); null when none.
+- **stem.wave_url / wave_started_at** — the address in Blob of the
+  playback rendition's detail peaks, which a zoomed row of a streamed
+  stem draws from, and the claim on making them for a rendition rendered
+  earlier (migration 0128; docs/stem-engine.md, "Detail for a streamed
+  stem"). Null until made; the file goes wherever the rendition goes.
 - **song.version** — the song's own semantic version ("0.0.1" by default),
   managed by the user: nothing bumps it automatically, but after a stem is
   added, replaced or removed the song page offers a patch, minor or major

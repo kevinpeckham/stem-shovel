@@ -46,7 +46,12 @@ describe("accessOfSongId", () => {
 describe("relocateSongFiles", () => {
 	test("a file two arrangements' rows share moves once, and both rows take its new URL", async () => {
 		const pub = (p: string) => `https://x.public.blob.vercel-storage.com/${p}`;
-		const shared = { url: pub("s1/a.wav"), playbackUrl: pub("s1/a.play.m4a"), midiUrl: null };
+		const shared = {
+			url: pub("s1/a.wav"),
+			playbackUrl: pub("s1/a.play.m4a"),
+			waveUrl: pub("s1/a.play.wave"),
+			midiUrl: null,
+		};
 		fake.reset({
 			song: [{ id: "s1", projectId: "p1", isPrivate: true, mixUrl: null }],
 			project: [{ id: "p1", isPrivate: false }],
@@ -58,11 +63,14 @@ describe("relocateSongFiles", () => {
 		vi.mocked(moveBlob).mockImplementation(async (url) =>
 			url.replace(".public.", ".private.").replace(".wav", ".m1.wav"),
 		);
-		expect(await relocateSongFiles("s1")).toBe(2);
-		expect(moveBlob).toHaveBeenCalledTimes(2);
+		// The source, the rendition and the rendition's detail peaks.
+		expect(await relocateSongFiles("s1")).toBe(3);
+		expect(moveBlob).toHaveBeenCalledTimes(3);
 		const rows = fake.rows("stem");
 		expect(rows[0].url).toBe(rows[1].url);
 		expect(rows[0].playbackUrl).toBe(rows[1].playbackUrl);
+		expect(rows[0].waveUrl).toMatch(/\.private\..*\.wave$/);
+		expect(rows[0].waveUrl).toBe(rows[1].waveUrl);
 		expect(rows[0].url).toMatch(/\.private\./);
 	});
 });

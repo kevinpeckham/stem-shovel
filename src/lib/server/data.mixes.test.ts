@@ -18,8 +18,10 @@ vi.mock("#lib/server/blob.js", () => blob);
 const {
 	claimPlayback,
 	claimSongMix,
+	claimStemWave,
 	failPlayback,
 	finishPlayback,
+	finishStemWave,
 	releaseSongMix,
 	setSongMix,
 	songForMix,
@@ -27,6 +29,7 @@ const {
 	songPicker,
 	songsWantingMix,
 	stemsWantingPlayback,
+	stemsWantingWave,
 } = await import("./data");
 
 const MINUTE = 60_000;
@@ -83,6 +86,8 @@ const stemOf = (
 	playbackPathname: null,
 	playbackBytes: null,
 	playbackStartedAt: null,
+	waveUrl: null,
+	waveStartedAt: null,
 	...extra,
 });
 const fixtures = {
@@ -255,6 +260,7 @@ describe("claimPlayback", () => {
 			pathname: "accounts/a1/songs/s1/st1.wav",
 			channels: 2,
 			playbackUrl: null,
+			waveUrl: null,
 		});
 		expect(stemRow("st1").playbackStatus).toBe("pending");
 		expect((stemRow("st1").playbackStartedAt as Date).getTime()).toBeGreaterThanOrEqual(before);
@@ -289,10 +295,87 @@ describe("finishPlayback / failPlayback", () => {
 			playbackBytes: 9,
 		});
 	});
+	it("records the rendition's detail peaks with it, or none when they could not be made, and lifts a claim on them", async () => {
+		stemRow("st1").waveStartedAt = ago(MINUTE);
+		await finishPlayback("st1", {
+			url: "https://b/st1.m4a",
+			pathname: "p/st1.m4a",
+			bytes: 9,
+			waveUrl: "https://b/st1.wave",
+		});
+		expect(stemRow("st1")).toMatchObject({ waveUrl: "https://b/st1.wave", waveStartedAt: null });
+		await finishPlayback("st1", { url: "https://b/st1b.m4a", pathname: "p/st1b.m4a", bytes: 9 });
+		expect(stemRow("st1").waveUrl).toBeNull();
+	});
 	it("marks the failure", async () => {
 		await failPlayback("st1");
 		expect(stemRow("st1").playbackStatus).toBe("failed");
 		expect(stemRow("st2").playbackStatus).toBeNull();
+	});
+});
+
+describe("a rendition's detail peaks, made after the fact", () => {
+	const now = 1_800_000_000_000;
+	const ws = (
+		id: string,
+		playbackStatus: string | null,
+		waveUrl: string | null,
+		ageMs: number | null,
+	) => ({
+		id,
+		playbackStatus: playbackStatus as "pending" | "ready" | "failed" | null,
+		playbackUrl: playbackStatus === "ready" ? `https://b/${id}.m4a` : null,
+		waveUrl,
+		waveStartedAt: ageMs == null ? null : new Date(now - ageMs),
+	});
+	it("stemsWantingWave: a ready rendition with none, and no making under way (or one that stalled)", () => {
+		expect(
+			stemsWantingWave(
+				[
+					ws("never", "ready", null, null),
+					ws("stuck", "ready", null, 16 * MINUTE),
+					ws("busy", "ready", null, 14 * MINUTE),
+					ws("done", "ready", "https://b/done.wave", null),
+					ws("unrendered", null, null, null),
+					ws("pending", "pending", null, null),
+				],
+				now,
+			),
+		).toEqual(["never", "stuck"]);
+	});
+	const rendered = () => {
+		Object.assign(stemRow("st1"), {
+			playbackStatus: "ready",
+			playbackUrl: "https://b/st1.m4a",
+			playbackPathname: "accounts/a1/songs/s1/st1.play-x.m4a",
+		});
+	};
+	it("claimStemWave is the lock: the rendition once, again only when the claim stalled", async () => {
+		rendered();
+		expect(await claimStemWave("st1")).toEqual({
+			id: "st1",
+			url: "https://b/st1.m4a",
+			pathname: "accounts/a1/songs/s1/st1.play-x.m4a",
+		});
+		expect(await claimStemWave("st1")).toBeNull();
+		stemRow("st1").waveStartedAt = ago(16 * MINUTE);
+		expect(await claimStemWave("st1")).not.toBeNull();
+	});
+	it("claimStemWave leaves a stem with no rendition, or with its detail peaks, alone", async () => {
+		expect(await claimStemWave("st2")).toBeNull();
+		rendered();
+		stemRow("st1").waveUrl = "https://b/st1.wave";
+		expect(await claimStemWave("st1")).toBeNull();
+		expect(await claimStemWave("nope")).toBeNull();
+	});
+	it("finishStemWave records the file on every row that plays that rendition, and only while it still does", async () => {
+		rendered();
+		Object.assign(stemRow("st2"), { playbackStatus: "ready", playbackUrl: "https://b/st1.m4a" });
+		expect(await finishStemWave("https://b/st1.m4a", "https://b/st1.wave")).toBe(true);
+		expect(stemRow("st1").waveUrl).toBe("https://b/st1.wave");
+		expect(stemRow("st2").waveUrl).toBe("https://b/st1.wave");
+		// Rendered again while the peaks were made: no row plays that file any more.
+		expect(await finishStemWave("https://b/old.m4a", "https://b/old.wave")).toBe(false);
 	});
 });
 

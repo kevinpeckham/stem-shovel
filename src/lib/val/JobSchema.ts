@@ -15,6 +15,7 @@ export const JOB_KINDS = [
 	"session-peaks",
 	"session-spectrum",
 	"stem-metadata",
+	"stem-wave",
 	"notation-pdf",
 	"dawproject-export",
 	"studio-flac",

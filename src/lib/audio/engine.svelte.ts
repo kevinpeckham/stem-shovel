@@ -376,6 +376,7 @@ export class StemEngine {
 			collapsed: false,
 			decodedBytes: 0,
 			peaks: src.peaks ?? [],
+			waveUrl: src.waveUrl ?? null,
 			decoded: false,
 		}));
 		this.duration = this.stems.reduce((max, s) => Math.max(max, s.duration), 0);

@@ -257,7 +257,7 @@ describe("deleteAccount", () => {
 				{ ...a1, id: "a2", imageUrl: "img/a2" },
 			],
 			stem: [
-				{ accountId: "a1", url: "s1", playbackUrl: "s1p", midiUrl: "s1m" },
+				{ accountId: "a1", url: "s1", playbackUrl: "s1p", waveUrl: "s1w", midiUrl: "s1m" },
 				{ accountId: "a1", url: "s2" },
 				{ accountId: "a2", url: "other" },
 			],
@@ -272,8 +272,10 @@ describe("deleteAccount", () => {
 		expect(blob.deleteBlobs).toHaveBeenCalledWith([
 			"s1",
 			"s1p",
+			"s1w",
 			"s1m",
 			"s2",
+			"",
 			"",
 			"",
 			"d1",
