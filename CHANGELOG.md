@@ -8,6 +8,19 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.283.2] - 2026-12-01
+
+### Fixed
+
+- **Scrolling the drum machine with a finger leaves the pattern alone.**
+  A step flips the moment it is pressed, so a scroll of the page that
+  started on a step left that step switched (and sometimes the one the
+  finger slipped onto). When the browser takes a press back for
+  scrolling, every step that press changed is now put back at the
+  velocity it had. A hold that has already stepped a velocity is kept.
+  The paint moved out of the component into `utils/stepPaint.ts`, with
+  tests; a tap, the paint across steps and a mouse behave as before.
+
 ## [0.283.1] - 2026-12-01
 
 ### Fixed

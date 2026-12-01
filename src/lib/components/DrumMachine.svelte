@@ -40,6 +40,7 @@
 	import { postJson, uploadDemoFile, type DemoReservation } from "#lib/upload.js";
 	import { resizeDrumPattern } from "#lib/utils/resizeDrumPattern.js";
 	import { startingDrumProject } from "#lib/utils/startingDrumProject.js";
+	import { stepPaint } from "#lib/utils/stepPaint.js";
 	import { onMount } from "svelte";
 
 	/**
@@ -399,16 +400,21 @@
 		drumMachine.toggle();
 	}
 
-	// Painting: press a cell and drag across others to set them all the same way.
-	// A long press (or a right click, or shift) on a sounding cell steps its velocity instead.
+	// Painting: press a cell and drag across others to set them all the same way; a long press
+	// (or a right click, or shift) on a sounding cell steps its velocity instead. A press the
+	// browser takes back (a finger scrolling the page from a cell) is undone (utils/stepPaint.ts).
 	const LONG_PRESS_MS = 450;
-	let painting = $state<boolean | null>(null);
-	let pressTimer: ReturnType<typeof setTimeout> | null = null;
+	const paint = stepPaint(
+		{
+			velocityAt: (row, step) => drumMachine.pattern.rows[row]?.cells[step] ?? 0,
+			setCell: (row, step, on) => drumMachine.setCell(row, step, on),
+			setVelocity: (row, step, velocity) => drumMachine.setVelocity(row, step, velocity),
+		},
+		LONG_PRESS_MS,
+	);
 	function paintAt(x: number, y: number) {
-		if (painting === null) return;
 		const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-row][data-step]");
-		if (!el) return;
-		drumMachine.setCell(Number(el.dataset.row), Number(el.dataset.step), painting);
+		if (el) paint.over(Number(el.dataset.row), Number(el.dataset.step));
 	}
 	function press(e: PointerEvent, row: number, step: number, velocity: number) {
 		if (e.button !== 0) return;
@@ -417,20 +423,7 @@
 			drumMachine.cycleVelocity(row, step);
 			return;
 		}
-		painting = !velocity;
-		drumMachine.setCell(row, step, painting);
-		if (velocity) {
-			// Held: the cell comes back at its next velocity and the paint is off.
-			pressTimer = setTimeout(() => {
-				painting = null;
-				drumMachine.setVelocity(row, step, (velocity % 3) + 1);
-			}, LONG_PRESS_MS);
-		}
-	}
-	function release() {
-		painting = null;
-		if (pressTimer) clearTimeout(pressTimer);
-		pressTimer = null;
+		paint.press(row, step);
 	}
 
 	// Keyboard editing (Kevin): a window of eight steps on one row, outlined in blue with a digit in
@@ -623,8 +616,8 @@
 <svelte:window
 	{onkeydown}
 	onpointermove={(e) => paintAt(e.clientX, e.clientY)}
-	onpointerup={release}
-	onpointercancel={release}
+	onpointerup={paint.release}
+	onpointercancel={paint.cancel}
 />
 
 {#if compact}

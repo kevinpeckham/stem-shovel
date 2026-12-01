@@ -4,6 +4,14 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.283.2] - 2026-12-01
+
+### Fixed
+
+- **Scrolling the drum machine on a phone no longer changes your beat.**
+  If your finger landed on a step as you scrolled the page, that step
+  was switched on or off. Scrolling now leaves the pattern as it was.
+
 ## [0.283.1] - 2026-12-01
 
 ### Fixed
