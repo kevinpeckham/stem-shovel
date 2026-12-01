@@ -4,6 +4,14 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.283.1] - 2026-12-01
+
+### Fixed
+
+- **Painting drum steps with a finger.** On a phone, press a step in the
+  drum machine and drag sideways to switch on (or off) every step you
+  pass over, as a mouse drag does. Before, only the first step changed.
+
 ## [0.283.0] - 2026-12-01
 
 ### Changed

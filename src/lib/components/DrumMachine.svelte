@@ -1822,7 +1822,8 @@
 					</div>
 
 					<!-- events. A sounding cell stays lit under the pointer (a touch less opaque, so the hover reads): the device button's hover color is for the empty ones. -->
-					<div class="grid {lineClasses} gap-1 @2xl-gap-6px @4xl-gap-2 touch-pan-y">
+					<!-- touch-action pan-y: a finger's up or down drag scrolls the page and a sideways one is the paint's. Written out: UnoCSS's `touch-pan-y` computes to auto here (FINDINGS.md), and the browser then took the drag back after the first cell. -->
+					<div class="grid {lineClasses} gap-1 @2xl-gap-6px @4xl-gap-2 [touch-action:pan-y]">
 						{#each row.cells as cell, s (s)}
 							{@const now = drumMachine.step === s && drumMachine.playing === drumMachine.current}
 							{@const offBeat = Math.floor(s / group) % 2 === 1}

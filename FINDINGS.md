@@ -15,9 +15,10 @@ other two are never defined in this build, so the declaration is invalid
 and the element keeps `touch-action: auto`: in an emulated phone the
 browser took a sideways drag back (`pointercancel`) after two moves.
 `getComputedStyle(el).touchAction` shows it. `[touch-action:pan-y]`
-works (the stem player's waveforms). `DrumMachine.svelte` still uses
-`touch-pan-y` on its step grid and has the same nothing. `touch-none`
-is a single value and is fine. From the stem player's phone pass.
+works (the stem player's waveforms, and the drum machine's step grid,
+where a finger's drag across a row had painted only its first step since
+the grid was built). `touch-none` is a single value and is fine. From
+the stem player's phone pass.
 
 ## A Playwright element screenshot of a tall element drops the touch media query (2026-12-01)
 

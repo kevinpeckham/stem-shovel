@@ -8,6 +8,19 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.283.1] - 2026-12-01
+
+### Fixed
+
+- **A finger paints across the drum machine's steps.** Pressing a step
+  and dragging sideways sets every step passed over, but under a finger
+  only the first came on: the grid's `touch-pan-y` computes to `auto`
+  in this build (FINDINGS.md), so the browser took the drag back after
+  the first step. The grid now says `touch-action: pan-y` outright. In
+  an emulated phone a drag from step 1 to step 8 lights all eight, an
+  up or down drag scrolls the page, and a tap and the hold for velocity
+  work as before.
+
 ## [0.283.0] - 2026-12-01
 
 ### Changed
