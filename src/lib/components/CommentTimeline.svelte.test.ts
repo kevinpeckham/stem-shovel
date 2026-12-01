@@ -5,6 +5,9 @@ import { createRawSnippet } from "svelte";
 import { describe, expect, test, vi } from "vite-plus/test";
 import CommentTimeline from "./CommentTimeline.svelte";
 
+const waves = vi.hoisted(() => ({ of: vi.fn<(url: string) => null>(() => null) }));
+vi.mock("#lib/audio/stemWaves.svelte.js", () => ({ stemWaves: waves }));
+
 const card = createRawSnippet((id: () => string) => ({
 	render: () => `<p data-testid="card">comment ${id()}</p>`,
 }));
@@ -83,5 +86,29 @@ describe("CommentTimeline", () => {
 		row.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 28 }) as DOMRect;
 		await user.pointer({ target: row, coords: { clientX: 50, clientY: 10 }, keys: "[MouseRight]" });
 		expect(oncontext).toHaveBeenLastCalledWith(62.5, 50, 10);
+	});
+	describe('the mix\'s detail peaks (docs/stem-engine.md "Detail for a streamed stem")', () => {
+		const stems = [
+			{ peaks: [0.5], duration: 100, waveUrl: "https://b/a.wave" },
+			{ peaks: [0.5], duration: 100, waveUrl: "https://b/b.wave" },
+		];
+		const streamed = () =>
+			fakeEngine({ duration: 100, mixPeaks: [0.1, 0.9], mode: "streamed", stems } as never);
+
+		test("zoomed in on a streamed song, the row asks for every stem's file", () => {
+			waves.of.mockClear();
+			render(CommentTimeline, {
+				props: { engine: streamed(), comments: [], card, view: { start: 50, end: 100 } },
+			});
+			expect(waves.of.mock.calls.map((c) => c[0])).toEqual([
+				"https://b/a.wave",
+				"https://b/b.wave",
+			]);
+		});
+		test("at fit nothing is fetched", () => {
+			waves.of.mockClear();
+			render(CommentTimeline, { props: { engine: streamed(), comments: [], card } });
+			expect(waves.of).not.toHaveBeenCalled();
+		});
 	});
 });

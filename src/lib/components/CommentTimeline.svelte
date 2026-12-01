@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { mixWaveOf, type MixWaveSource } from "#lib/audio/mixWave.js";
 	import { combinePeaks } from "#lib/audio/peaks.js";
 	import Waveform from "#lib/components/Waveform.svelte";
 	import type { Snippet } from "svelte";
@@ -6,7 +7,9 @@
 	/**
 	 * A row under the stems, on the stem-row grid: the mix's waveform (the
 	 * stems summed, or their stored peaks combined until they are decoded)
-	 * with an icon at each located comment. Clicking an icon marks that
+	 * with an icon at each located comment. Zoomed in, the waveform draws
+	 * from the mix's detail peaks when the player has them (audio/mixWave.ts).
+	 * Clicking an icon marks that
 	 * point on the waveform and opens a card anchored to the icon. A ⌘-click,
 	 * Ctrl-click or right-click on the row asks the page for its menu, as a
 	 * stem's waveform does, so a comment can start here too. The card's
@@ -24,7 +27,10 @@
 		duration: number;
 		position: number;
 		mixPeaks: number[];
-		stems: { peaks: number[]; duration: number }[];
+		stems: { peaks: number[]; duration: number; waveUrl?: string | null }[];
+		/** The stem engine's, for the zoomed row's detail (audio/mixWave.ts); a mix's player has neither. */
+		mode?: MixWaveSource["mode"];
+		mixWave?: MixWaveSource["mixWave"];
 		seek: (seconds: number) => void;
 		/** The selected stretch (the stem engine's loop), shown as a band and set by a drag; a mix's player has neither. */
 		loop?: { start: number; end: number } | null;
@@ -80,6 +86,11 @@
 	let viewFractions = $derived(
 		view ? { from: view.start / duration, to: view.end / duration } : null,
 	);
+	/** The mix's detail peaks with the bins in the player's whole length, read only when zoomed: the read is what fetches a streamed song's files. */
+	let wave = $derived.by(() => {
+		const held = view ? mixWaveOf(engine) : null;
+		return held ? { pairs: held.pairs, length: engine.duration * held.perSecond } : null;
+	});
 	/** A second as a percentage of the row's width: of the song, or of the seconds in view. */
 	const pos = (t: number) =>
 		view ? ((t - view.start) / (view.end - view.start)) * 100 : (t / duration) * 100;
@@ -143,6 +154,7 @@
 					? (from, to) => engine.setLoop?.({ start: from * duration, end: to * duration })
 					: undefined}
 				view={viewFractions}
+				{wave}
 			/>
 		</div>
 		{#if canComment && comments.length === 0 && showTip}

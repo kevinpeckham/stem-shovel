@@ -5,8 +5,9 @@ import { monoPan } from "#lib/utils/monoPan.js";
 import { mediaCache } from "#lib/audio/mediaCache.js";
 import { mediaCacheKey } from "#lib/utils/mediaCacheKey.js";
 import { collapseDualMono } from "./mono";
-import { computeMixPeaks, computePeaks, PEAK_BINS } from "./peaks";
+import { computeMix, computePeaks, PEAK_BINS } from "./peaks";
 import type { EngineStatus, MixSnapshot, StemSource, StemState } from "./types";
+import type { StemWave } from "#lib/utils/parseStemWave.js";
 
 /** Upper limit of a stem fader. Slight boost is handy when auditioning quiet parts. */
 import { FADER_MAX } from "#lib/constants/fader.js";
@@ -194,6 +195,8 @@ export class StemEngine {
 	stems = $state<StemState[]>([]);
 	/** Waveform of every stem summed, filled once all of them are decoded. */
 	mixPeaks = $state.raw<number[]>([]);
+	/** The mix's detail peaks, from the same pass as `mixPeaks` (buffered mode): what the Comments row draws zoomed in (audio/mixWave.ts). Streamed mode has no audio to sum and leaves it null. */
+	mixWave = $state.raw<StemWave | null>(null);
 	/**
 	 * How the stems play (docs/stem-streaming.md): "buffered" holds every
 	 * stem decoded; "streamed" decodes a window around the playhead in a
@@ -496,7 +499,9 @@ export class StemEngine {
 				for (let src = queue.shift(); src; src = queue.shift()) await loadOne(src);
 			});
 			await Promise.all(workers);
-			this.mixPeaks = Array.from(computeMixPeaks([...this.#buffers.values()], PEAK_BINS));
+			const mix = computeMix([...this.#buffers.values()], PEAK_BINS);
+			this.mixPeaks = Array.from(mix.peaks);
+			this.mixWave = mix.wave;
 			this.#applyGains(true);
 			this.status = "ready";
 			marker.clear();
@@ -589,6 +594,7 @@ export class StemEngine {
 			});
 		});
 		this.mixPeaks = sumPeaks(this.stems.map((s) => s.peaks));
+		this.mixWave = null;
 		this.status = "ready";
 		this.#seekStream(0);
 	}
@@ -1354,6 +1360,7 @@ export class StemEngine {
 		this.#buffers.clear();
 		this.stems = [];
 		this.mixPeaks = [];
+		this.mixWave = null;
 		this.duration = 0;
 		this.position = 0;
 		this.#offset = 0;

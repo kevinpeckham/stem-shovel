@@ -439,8 +439,8 @@ sticky-header layout.
   loop lifted out); streamed, there is no buffer, so the row draws from
   the rendition's detail peaks (below) once they are fetched, and from
   the stored 1,024 peaks (`peakAt`) until then and for a stem that has
-  none. No audio is fetched to draw. The comments row's mix waveform is
-  the summed peaks either way. At fit the rows draw exactly as before.
+  none. No audio is fetched to draw. The comments row's mix waveform has
+  detail peaks of its own (below). At fit the rows draw exactly as before.
 
 ### Detail for a streamed stem (2026-12-01)
 
@@ -490,8 +490,25 @@ ride in every song page.
   shows the envelope and every hit in its place, not the single cycles
   the decoded audio shows. Measured against the decoded audio on dev at
   81 and at 400 px a second: the columns' heights correlate at 0.9 with
-  no shift. The comments row's mix waveform and Dawn's clips before
-  their source decodes still draw from the 1,024 peaks.
+  no shift.
+- **The Comments row's mix** (2026-12-01, `audio/mixWave.ts`). Zoomed
+  in, the row draws from detail peaks of the mix in the same shape, so
+  `Waveform` and `waveWindowColumns` treat it as a stem's. A buffered
+  player makes its own from the audio it decoded, in the pass that
+  already made the row's 1,024 peaks (`computeMix` in `audio/peaks.ts`):
+  the sum's lowest and highest sample every 256 frames, the loudest
+  sample at full scale. A streamed player has no audio to sum, so the
+  row combines its stems' files once every one is held
+  (`combineStemWaves`): each bin's lows summed and its highs summed,
+  stopped at full scale, the rule the row's peaks follow at fit
+  (`sumPeaks`), so it overstates where stems cancel and stands taller
+  than the buffered row. The zoomed stem rows ask the same cache for the
+  same files, so the row fetches nothing of its own; a song with a stem
+  that has no file yet keeps the row on its peaks.
+- **Not Dawn.** A Dawn clip draws from its source's 1,024 peaks only
+  until the source has downloaded and decoded, then from the audio. A
+  detail file there would need a column, a job and the Blob lifecycle
+  above for the seconds a load takes, so there is none.
 
 Shared with Dawn (StudioTimeline and the page), with Dawn's behavior
 unchanged: `stepZoom` for its buttons and wheel, `zoomAnchor` for the
