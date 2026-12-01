@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.281.0] - 2026-12-01
+
 ### Added
 
 - **The report triage can close a bug report** (Kevin, 2026-12-01). The
