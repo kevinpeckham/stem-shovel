@@ -613,21 +613,37 @@ short token:
   complete"), which `/admin/audit-log` shows as the report triage's.
 - **Who decides.** Never the agent. The daily run (`closeReleased` in
   `scripts/report-triage.ts`) closes a report as complete only when it is
-  still open on the scanned stage, an earlier run's record names the pull
-  request the script opened for it, GitHub says that pull request is
+  still open on the scanned stage and either a commit on main names it
+  (the next bullet) or an earlier run's record names the pull request the
+  script opened for it, GitHub says that pull request is
   merged (`mergedPrCommit`, a full hash or nothing) and git says its merge
   commit is on `origin/main`, fetched first: the fix is on production. It
   does not run with `--dry`, with `--no-pr` (how the dev stage runs) or
   for a `--db` scan, and the digest lists what it closed with the pull
   request. Everything else is attended: `bun run reports:close <id…>
-  [--status complete|closed] [--dry]` for a report fixed by hand, already
-  fixed, or not to be fixed.
+  [--status complete|closed] [--dry]` for a report already fixed, or not
+  to be fixed.
+- **A fix made by hand.** A commit that fixes a bug report without the
+  triage's pull request names it in a trailer, `Fixes-Report: <report id>`,
+  in the message's last paragraph beside `Co-Authored-By:`. Once that
+  commit is on `origin/main`, the same daily run (after the same fetch)
+  closes the report as complete, if the id is one of the scan's open bug
+  reports. Git's own trailer parsing reads it (`git log` with
+  `%(trailers:key=Fixes-Report,…)`, `reportFixCommits`): the key in any
+  letter case, several trailers for several reports, the newest commit
+  when two name one; the words in a subject or a body paragraph do not
+  count, nor an id outside the report-id alphabet. A report is tried once
+  a run, by its pull request first. The same off switches apply (`--dry`,
+  `--no-pr`, a `--db` scan, no `TRIAGE_WRITE_TOKEN`), and the digest links
+  the commit. Since a merged pull request's text can end up in a commit on
+  main, the triage never opens one whose title, body or commit message has
+  a line starting with `Fixes-Report:` (any letter case, leading spaces
+  allowed; `reportPrivacyRefusal`): the agent's words could otherwise close
+  some other report. A refusal keeps the fix as a proposal, as the privacy
+  check's do.
 - **Where the token goes.** As for the scan: to the stage's own origin
   only, with the firewall's bypass header, and a redirect is not followed
   (`closeTriageReport`); an error never carries it.
-
-Not built: a way for a commit made by hand to say which report it fixes,
-so the daily run could close that one too.
 
 ## Error reports
 

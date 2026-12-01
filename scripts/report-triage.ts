@@ -14,8 +14,9 @@
  * lint, no build; GitHub's CI is the gate, and vercel.json gives bugfix/*
  * no preview build. Approved feature requests become lines of
  * docs/backlog.md through one pull request (no agent involved). A report
- * still open whose pull request from an earlier run is merged and on main
- * is closed as complete through the token-gated route (git and gh decide,
+ * still open whose pull request from an earlier run is merged and on main,
+ * or that a `Fixes-Report: <id>` trailer of a commit on main names, is
+ * closed as complete through the token-gated route (git and gh decide,
  * never the agent; not with --no-pr or --dry, nor for a --db scan). One
  * digest goes to the owner by email.
  *
@@ -71,6 +72,7 @@ import { insertBacklogLines } from "../src/lib/utils/insertBacklogLines";
 import { isTriageAnswer } from "../src/lib/utils/isTriageAnswer";
 import { numstatPaths } from "../src/lib/utils/numstatPaths";
 import { patchAddedLines } from "../src/lib/utils/patchAddedLines";
+import { REPORT_FIX_LOG_FORMAT, reportFixCommits } from "../src/lib/utils/reportFixCommits";
 import { reportPatchRefusal } from "../src/lib/utils/reportPatchRefusal";
 import { reportPrDecision } from "../src/lib/utils/reportPrDecision";
 import { reportPrivacyRefusal } from "../src/lib/utils/reportPrivacyRefusal";
@@ -800,37 +802,105 @@ async function closeOnStage(id: string): Promise<string | null> {
 }
 
 /**
+ * The scan's open reports that a `Fixes-Report` trailer on production's branch (fetched first)
+ * names, with the newest such commit, leaving out those in `skip`; null when git failed.
+ */
+function fixedByHand(skip: Set<string>): { report: TriageReport; sha: string }[] | null {
+	const log = run("git", [
+		"log",
+		"--regexp-ignore-case",
+		"--grep=fixes-report",
+		`--format=${REPORT_FIX_LOG_FORMAT}`,
+		`origin/${PRODUCTION_BRANCH}`,
+		"--",
+	]);
+	if (!log.ok) return null;
+	const fixes = reportFixCommits(log.stdout);
+	return scan.bugs.flatMap((report) => {
+		const sha = fixes.get(report.id);
+		return sha && !skip.has(report.id) ? [{ report, sha }] : [];
+	});
+}
+
+/** The repository's address on GitHub, for a commit's link in the digest; null when gh does not say. */
+function repoUrl(): string | null {
+	const url = run("gh", ["repo", "view", "--json", "url", "--jq", ".url"]).stdout.trim();
+	return /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(url) ? url : null;
+}
+/** Asked of gh once, and only when a commit closes something. */
+let repo: string | null | undefined;
+/** A commit's address on GitHub for the digest, or its bare hash when gh does not say. */
+function commitUrl(sha: string): string {
+	if (repo === undefined) repo = repoUrl();
+	return repo ? `${repo}/commit/${sha}` : sha;
+}
+
+type Closed = NonNullable<ReportTriageDigestInput["closed"]>;
+
+/** Closes one report on the stage and notes it in `closed`, or its refusal in `failed`; `how` names the fix for the console. */
+async function closeFixed(
+	report: TriageReport,
+	fix: string,
+	how: string,
+	closed: Closed,
+	failed: ReportTriageDigestInput["failures"],
+) {
+	const refused = await closeOnStage(report.id);
+	if (refused) failed.push({ what: `closing ${report.id}`, error: refused });
+	else {
+		closed.push({ id: report.id, title: report.title, fix });
+		console.log(`${report.id}  closed as complete: ${how} is on ${PRODUCTION_BRANCH}`);
+	}
+}
+
+/**
  * Closes, as complete, the open bug reports whose fix is released
  * (docs/security.md "Closing a report"): the report is still open on the
- * scanned stage, an earlier run's record names the pull request it opened,
- * GitHub says that pull request is merged, and git says its merge commit
- * is on main. Nothing the agent wrote decides this. Left alone with --dry,
- * with --no-pr (which is how the dev stage runs), for a scan that did
- * not come from a stage's own https origin, and without TRIAGE_WRITE_TOKEN
+ * scanned stage, and either an earlier run's record names the pull request
+ * it opened, GitHub says that pull request is merged and git says its merge
+ * commit is on main, or a commit on main carries a `Fixes-Report: <id>`
+ * trailer (a fix made by hand). A report is tried once, the pull request
+ * first. Nothing the agent wrote decides this: the privacy check refuses a
+ * pull request whose text has a Fixes-Report line. Left alone with --dry,
+ * with --no-pr (which is how the dev stage runs), for a scan that did not
+ * come from a stage's own https origin, and without TRIAGE_WRITE_TOKEN
  * (closing is not set up: nothing is asked of GitHub or sent).
  */
-async function closeReleased(
-	failed: ReportTriageDigestInput["failures"],
-): Promise<NonNullable<ReportTriageDigestInput["closed"]>> {
-	const closed: NonNullable<ReportTriageDigestInput["closed"]> = [];
+async function closeReleased(failed: ReportTriageDigestInput["failures"]): Promise<Closed> {
+	const closed: Closed = [];
 	const off =
 		args.dry || args.noPr || !scan.source.startsWith("https://") || !process.env.TRIAGE_WRITE_TOKEN;
-	const fixed = off ? [] : withPullRequest();
-	if (!fixed.length) return closed;
+	// The trailers are known only after the fetch, so any open bug report is reason enough to fetch.
+	if (off || !scan.bugs.length) return closed;
 	const fetched = run("git", ["fetch", "--quiet", "origin", PRODUCTION_BRANCH]);
 	if (!fetched.ok) {
 		failed.push({ what: "closing fixed reports", error: firstLine(fetched.stderr) });
 		return closed;
 	}
-	for (const { report, pr } of fixed.filter((f) => released(f.pr))) {
-		const refused = await closeOnStage(report.id);
-		if (refused) failed.push({ what: `closing ${report.id}`, error: refused });
-		else {
-			closed.push({ id: report.id, title: report.title, pr });
-			console.log(`${report.id}  closed as complete: ${pr} is on ${PRODUCTION_BRANCH}`);
-		}
+	const tried = new Set<string>();
+	for (const { report, pr } of withPullRequest().filter((f) => released(f.pr))) {
+		tried.add(report.id);
+		await closeFixed(report, pr, `pull request ${pr}`, closed, failed);
 	}
+	await closeFixedByHand(tried, closed, failed);
 	return closed;
+}
+
+/** The second half of closeReleased, after the fetch: the reports a Fixes-Report trailer on main names, except those `tried`. */
+async function closeFixedByHand(
+	tried: Set<string>,
+	closed: Closed,
+	failed: ReportTriageDigestInput["failures"],
+) {
+	const byHand = fixedByHand(tried);
+	if (!byHand) {
+		failed.push({ what: "closing fixed reports", error: "git log of main failed" });
+		return;
+	}
+	for (const { report, sha } of byHand) {
+		const how = `commit ${sha.slice(0, 12)} (Fixes-Report trailer)`;
+		await closeFixed(report, commitUrl(sha), how, closed, failed);
+	}
 }
 
 // ---- run --------------------------------------------------------------------------------

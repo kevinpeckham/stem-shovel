@@ -9,6 +9,8 @@ const EMAIL = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/gi;
 const KEY_BLOCK = /-----BEGIN [A-Z ]*PRIVATE KEY-----/;
 const JWT = /\beyJ[\w-]{8,}\.[\w-]{8,}\./;
 const LONG_TOKEN = /[A-Za-z0-9_+=-]{32,}/g; // no "/": a long path is not a token
+/** A line git could read as a `Fixes-Report` trailer: any letter case, spaces before the key or the colon. */
+const FIXES_REPORT_LINE = /^[ \t]*fixes-report[ \t]*:/im;
 const looksLikeSecret = (text: string) =>
 	KEY_BLOCK.test(text) ||
 	JWT.test(text) ||
@@ -62,7 +64,9 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * word; and an email address that `knownEmails` (those already in the
  * files being patched) does not hold; anything shaped like a credential
  * (the reason never repeats it); and, in `texts` only, a GitHub
- * @-mention (GitHub would notify that account).
+ * @-mention (GitHub would notify that account) and a line starting with
+ * `Fixes-Report:` (merged to main, it would close a report: docs/security.md
+ * "Closing a report").
  */
 export function reportPrivacyRefusal(input: {
 	report: { title: string; body: string; pageUrl: string };
@@ -100,5 +104,8 @@ export function reportPrivacyRefusal(input: {
 		.replace(EMAIL, "")
 		.match(/(?:^|[^\w.@/-])(@[a-z0-9][a-z0-9-]*)/im);
 	if (mention) return `the text @-mentions ${mention[1]}`;
+	// Merged to main, a Fixes-Report line would be the trailer that closes some other report.
+	if (FIXES_REPORT_LINE.test(input.texts.join("\n")))
+		return "the text has a Fixes-Report line (merged, it would close a report)";
 	return null;
 }

@@ -91,22 +91,26 @@ describe("reportTriageDigest", () => {
 		);
 		expect(subject).not.toMatch(/Play|Weird|Mandolin/);
 	});
-	test("reports the triage closed (its fix merged and on production) are counted in the subject and listed with their pull request, escaped", () => {
+	test("reports the triage closed (its fix merged and on production) are counted in the subject and listed with their pull request or commit, escaped", () => {
+		const commit = `https://github.com/kevinpeckham/stem-shovel/commit/${"a1".repeat(20)}`;
 		const closed = [
 			{
 				id: "bugCCCC0001",
 				title: "Play <b>does</b> nothing",
-				pr: "https://github.com/kevinpeckham/stem-shovel/pull/300",
+				fix: "https://github.com/kevinpeckham/stem-shovel/pull/300",
 			},
+			{ id: "bugCCCC0002", title: "Fixed by hand", fix: commit },
 		];
 		const d = reportTriageDigest({ ...input, records: [], closed });
-		expect(d.subject).toContain("1 closed");
+		expect(d.subject).toContain("2 closed");
 		expect(d.text).toContain("## Closed: the fix is on production");
 		expect(d.text).toContain(
 			"- Play <b>does</b> nothing (report bugCCCC0001): https://github.com/kevinpeckham/stem-shovel/pull/300",
 		);
+		expect(d.text).toContain(`- Fixed by hand (report bugCCCC0002): ${commit}`);
 		expect(d.html).toContain("Play &lt;b&gt;does&lt;/b&gt; nothing (report bugCCCC0001)");
 		expect(d.html).toContain('<a href="https://github.com/kevinpeckham/stem-shovel/pull/300">');
+		expect(d.html).toContain(`<a href="${commit}">`);
 		// Nothing closed: the section still says so, and the subject leaves it out.
 		const none = reportTriageDigest({ ...input, records: [] });
 		expect(none.subject).not.toContain("closed");

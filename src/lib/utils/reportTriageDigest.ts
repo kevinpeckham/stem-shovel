@@ -42,8 +42,12 @@ export interface ReportTriageDigestInput {
 	/** The approved feature requests added to docs/backlog.md, and its pull request; `wouldAdd` when nothing was pushed. */
 	backlog: { titles: string[]; pr?: string; wouldAdd?: boolean };
 	failures: { what: string; error: string }[];
-	/** Reports this run closed as complete: still open, and the pull request the triage opened for them is merged and on production. */
-	closed?: { id: string; title: string; pr: string }[];
+	/**
+	 * Reports this run closed as complete: still open, and their fix is on production, either the
+	 * pull request the triage opened for them (merged) or a commit whose `Fixes-Report` trailer
+	 * names them. `fix` is that pull request's or commit's address on GitHub.
+	 */
+	closed?: { id: string; title: string; fix: string }[];
 	/** Open bug reports with no record after the run. */
 	waiting: number;
 	dryRun?: boolean;
@@ -92,7 +96,7 @@ function subjectOf(
  * triage"): a subject of counts only (no user text reaches a header), and
  * the same sections as plain text (also the Markdown kept under
  * `.report-triage/digests/`) and as HTML with every user text escaped and
- * only http(s) pull request addresses linked. In order: what needs the
+ * only http(s) addresses linked. In order: what needs the
  * owner's direction (with the report's own words, which the email may
  * quote: it is private), the pull requests opened, the reports closed
  * because their fix reached production, fixes proposed but not
@@ -167,7 +171,7 @@ export function reportTriageDigest(input: ReportTriageDigestInput): {
 			"Closed: the fix is on production",
 			closed.map((c) => {
 				const line = `${oneLine(c.title, 120)} (report ${c.id}): `;
-				return { text: `${line}${c.pr}`, html: `${escape(line)}${link(c.pr)}` };
+				return { text: `${line}${c.fix}`, html: `${escape(line)}${link(c.fix)}` };
 			}),
 		),
 		list(

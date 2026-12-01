@@ -65,6 +65,20 @@ describe("reportPrivacyRefusal", () => {
 		expect(check(["(@someone)"])).toMatch(/@someone/);
 		expect(check([], ['import { error } from "@sveltejs/kit";'])).toBeNull();
 	});
+	test("a Fixes-Report line in the pull request's text is refused in any letter case and indent; the words mid-line and in the patch's code are not", () => {
+		// Merged to main, such a line would be the trailer that closes some other report.
+		for (const text of [
+			"Fixes-Report: Other00000000001",
+			"The summary.\n\nfixes-report: Other00000000001",
+			"The summary.\n   FIXES-REPORT : Other00000000001",
+			"The summary.\n\tFixes-Report:Other00000000001",
+		])
+			expect(check([text])).toMatch(/Fixes-Report/);
+		expect(check(["fix: the Fixes-Report: line is mid-sentence here"])).toBeNull();
+		expect(check(["A Fixes-Report trailer names a report."])).toBeNull();
+		expect(check([], ['const line = "Fixes-Report: Other00000000001";'])).toBeNull();
+		expect(check([], ["Fixes-Report: Other00000000001"])).toBeNull();
+	});
 	test("anything shaped like a credential is refused, without repeating it", () => {
 		// Built here, not written out: the repository's secret scan flags a token-shaped literal (v0.273.0's push to main).
 		const token = `ops_${"aB3".repeat(11)}`;

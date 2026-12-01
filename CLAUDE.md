@@ -85,7 +85,7 @@ bun run sentry:scan [--hours 24] [--json out]    # production's unresolved Sentr
 bun run sentry:diagnose --scan out [--max 3] [--mode diagnose|fix] [--dry]   # headless Claude Code diagnoses the newest issues in a worktree with read-only tools and proposes a patch (diagnose, the default and the schedule); fix mode edits, gates and opens a PR against dev, attended only; records under .sentry-triage/
 bunx varlock run -- swamp workflow run sentry-triage [--input mode=scan]   # Swamp: scan + diagnose as data; scheduled once swamp serve runs (the swamp-serve-stem-shovel user unit)
 bun run reports:scan [--db] [--json out]    # production's open bug reports and approved feature requests through the token-gated /api/triage/reports (TRIAGE_READ_TOKEN); --db from the stage's own database (docs/security.md "Report triage")
-bun run reports:triage --scan out [--max 5] [--report <id>] [--no-pr] [--no-email] [--dry]   # a read-only headless Claude Code diagnoses each new bug report; the script alone opens a draft PR against dev for a confident, small, private-safe fix (nothing runs on the VM: CI is the gate), adds approved requests to docs/backlog.md by PR, closes a still-open report whose own PR is merged and on main, and emails one digest; records under .report-triage/
+bun run reports:triage --scan out [--max 5] [--report <id>] [--no-pr] [--no-email] [--dry]   # a read-only headless Claude Code diagnoses each new bug report; the script alone opens a draft PR against dev for a confident, small, private-safe fix (nothing runs on the VM: CI is the gate), adds approved requests to docs/backlog.md by PR, closes a still-open report whose own PR is merged and on main or that a `Fixes-Report: <id>` trailer of a commit on main names, and emails one digest; records under .report-triage/
 bun run reports:close <id...> [--status complete|closed] [--dry]   # set open bug reports on production to complete (the default) or closed through the token-gated POST (TRIAGE_WRITE_TOKEN, its own secret); the route changes only an open bug report and leaves an audit line; REPORTS_BASE for another stage (docs/security.md "Closing a report")
 bunx varlock run -- swamp workflow run report-triage [--input stage=dev] [--input mode=scan]   # Swamp: the report triage as data; production by default and on the daily schedule (the swamp-serve-stem-shovel user unit); stage=dev reads the dev server and never opens a PR or sends email
 bun run audit:effects # every $effect in the components with the rationale on the line before it; exits 1 on one without (docs/testing.md "The $effect audit")
@@ -264,6 +264,10 @@ varlock + 1Password, adapter-vercel. Full picture: README.md and docs/.
   time), carrying only what a user would notice (features, changes,
   fixes), never permissions, admin actions, security or architecture. A
   release writes its section at the top of both files.
+- **A commit that fixes a bug report by hand** ends with the trailer
+  `Fixes-Report: <report id>` (in the last paragraph, beside
+  `Co-Authored-By:`); once it is on `main`, the daily report triage closes
+  the report (docs/security.md "Closing a report").
 - **FINDINGS.md** collects gotchas and insights about packages, browser
   APIs and tools as they surface: add an entry whenever one does, with
   where the lesson came from. Conventions go to this file or docs/;
