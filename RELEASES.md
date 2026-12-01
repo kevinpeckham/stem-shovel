@@ -4,6 +4,29 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.279.0] - 2026-12-01
+
+### Added
+
+- **Zoom in on the waveforms.** The stem player has zoom out, zoom in
+  and fit buttons beside the Tracks / Stage switch, and ⌘-wheel (Ctrl
+  on Windows) over the waveforms zooms too. Everything on the timeline
+  zooms together: the stems, the sections, the comments row, the
+  playhead and the loop. When zoomed, a strip above the waveforms
+  scrolls the view, and the view follows the playhead as the song
+  plays. Your browser remembers the zoom.
+- **Instrument, player and notes for each stem.** A stem's ⋯ menu now
+  starts with its name, its instrument and who played it: type into a
+  field and it saves when you leave it. The instrument and the player
+  show beside the stem's name. **Notes…** opens a larger panel for
+  anything the band should know about the stem; notes are shown to the
+  band only, never to visitors.
+
+### Changed
+
+- **Renaming a stem** is the Name field at the top of its menu; the
+  separate Rename item is gone.
+
 ## [0.278.0] - 2026-11-30
 
 ### Changed

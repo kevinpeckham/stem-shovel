@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.279.0] - 2026-12-01
+
 ### Added
 
 - **A stem's instrument, player and notes** (Kevin, 2026-11-30). The
