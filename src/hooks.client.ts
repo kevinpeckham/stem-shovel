@@ -3,6 +3,7 @@ import { navigating, page, updated } from "$app/state";
 import * as Sentry from "@sentry/sveltekit";
 import type { HandleClientError } from "@sveltejs/kit/hooks";
 import { SENTRY_DSN } from "#lib/constants/sentryDsn.js";
+import { versionNotice } from "#lib/state/versionNotice.svelte.js";
 import { isChunkLoadError } from "#lib/utils/isChunkLoadError.js";
 import { hmrFailedModule, isViteHmrFailure } from "#lib/utils/isViteHmrFailure.js";
 import { isNetworkFetchError } from "#lib/utils/isNetworkFetchError.js";
@@ -27,8 +28,30 @@ Sentry.init({
 	replaysOnErrorSampleRate: 1.0,
 	integrations: [Sentry.replayIntegration()],
 	dataCollection: { userInfo: false, httpBodies: [] },
-	beforeSend: (event) => (dev && isViteHmrFailure(event) ? recordHmrFailure(event) : event),
+	beforeSend: async (event, hint) => {
+		if (dev && isViteHmrFailure(event)) return recordHmrFailure(event);
+		return (await noticeRetiredImport(hint.originalException)) ? null : event;
+	},
 });
+
+/**
+ * A tab still on the release before a deploy loads part of its page late, with
+ * an in-page import() (a lazily loaded module, not a navigation), and the
+ * chunk it asks for is gone (STEM-SHOVEL-1C: Mobile Safari's "Importing a
+ * module script failed." on /multitrack-recorder). That rejection never goes
+ * through handleError below: it reaches Sentry's unhandled-rejection handler
+ * directly, so it is caught here. It is not a fault, so it is not reported,
+ * but the member pressed a control that did nothing: the new-version notice
+ * says why and offers Reload, and comes back if it was dismissed. A failed
+ * chunk with no new version out is a real fault and is still reported. In
+ * development updated.check() answers false without asking, so nothing is
+ * dropped there.
+ */
+async function noticeRetiredImport(error: unknown): Promise<boolean> {
+	if (!isChunkLoadError(error) || !(await updated.check())) return false;
+	versionNotice.importFailed();
+	return true;
+}
 
 /**
  * In development, a hot update Vite could not apply (the edited file has a

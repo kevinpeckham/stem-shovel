@@ -7,6 +7,22 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## An in-page `import()` that fails skips SvelteKit's `handleError` (2026-12-01)
+
+SvelteKit's client `handleError` hook sees a chunk that fails to load
+during a navigation or a preload, and `hooks.client.ts` already let one
+pass when `updated.check()` said a new release was out. A dynamic
+`import()` made by the page's own code (a module loaded lazily when a
+control is used) is not SvelteKit's: when its chunk is gone after a
+deploy, the rejection is unhandled and goes straight to Sentry's global
+`onunhandledrejection` handler, never through `handleError`. So it was
+reported as an error, and the control silently did nothing. Catch it in
+Sentry's `beforeSend` instead (it may return a promise), reading the
+error from `hint.originalException`; there the app can also tell the
+member (the new-version notice). `updated.check()` answers `false` in
+dev without fetching. From STEM-SHOVEL-1C, Mobile Safari's "Importing a
+module script failed." on `/multitrack-recorder`.
+
 ## A popover opened from inside another is its child, and closes with it (2026-12-01)
 
 A `popover="auto"` shown by a `popovertarget` button that sits inside

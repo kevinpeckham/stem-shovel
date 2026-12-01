@@ -8,10 +8,13 @@ const h = vi.hoisted(() => ({ updated: { current: false } }));
 vi.mock("$app/state", () => ({ updated: h.updated }));
 
 const { default: Notifications } = await import("./Notifications.svelte");
+const { versionNotice } = await import("#lib/state/versionNotice.svelte.js");
 
 describe("Notifications", () => {
 	beforeEach(() => {
 		h.updated.current = false;
+		versionNotice.dismissed = false;
+		versionNotice.failedImport = false;
 		// Snapshot the ids first: dismiss() replaces the list while we iterate.
 		for (const id of notifications.items.map((n) => n.id)) notifications.dismiss(id);
 	});
@@ -33,5 +36,13 @@ describe("Notifications", () => {
 		const [first] = screen.getAllByRole("status");
 		expect(first).toHaveTextContent("A new version of Stem Shovel is ready.");
 		expect(screen.getByRole("button", { name: "Reload" })).toBeInTheDocument();
+	});
+	test("the notice dismissed: the stack holds only the other notices", async () => {
+		h.updated.current = true;
+		const user = userEvent.setup();
+		render(Notifications);
+		await user.click(screen.getByRole("button", { name: "Dismiss" }));
+		expect(versionNotice.showing).toBe(false);
+		expect(screen.queryByRole("status")).toBeNull();
 	});
 });

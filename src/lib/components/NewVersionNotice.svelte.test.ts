@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({ updated: { current: false } }));
 vi.mock("$app/state", () => ({ updated: h.updated }));
 
 const { default: NewVersionNotice } = await import("./NewVersionNotice.svelte");
+const { versionNotice } = await import("#lib/state/versionNotice.svelte.js");
 
 const reload = vi.fn();
 /** The tab goes to the background or comes back, as the browser reports it. */
@@ -21,6 +22,8 @@ async function tabBecomes(state: "hidden" | "visible") {
 beforeEach(() => {
 	vi.clearAllMocks();
 	h.updated.current = false;
+	versionNotice.dismissed = false;
+	versionNotice.failedImport = false;
 	vi.stubGlobal("location", { reload });
 });
 afterEach(() => {
@@ -53,5 +56,28 @@ describe("NewVersionNotice", () => {
 		expect(screen.queryByRole("status")).toBeNull();
 		await tabBecomes("visible");
 		expect(screen.getByRole("status")).toBeInTheDocument();
+	});
+
+	test("after a part of the page failed to load for a new release: says why, with Reload", async () => {
+		h.updated.current = true;
+		const user = userEvent.setup();
+		render(NewVersionNotice);
+		versionNotice.importFailed();
+		const notice = await screen.findByText(/Part of this page could not load/);
+		expect(notice).toHaveTextContent(
+			"Part of this page could not load because a new version of Stem Shovel is out.",
+		);
+		await user.click(screen.getByRole("button", { name: "Reload" }));
+		expect(reload).toHaveBeenCalledTimes(1);
+	});
+
+	test("a failed import brings a dismissed notice back", async () => {
+		h.updated.current = true;
+		const user = userEvent.setup();
+		render(NewVersionNotice);
+		await user.click(screen.getByRole("button", { name: "Dismiss" }));
+		expect(screen.queryByRole("status")).toBeNull();
+		versionNotice.importFailed();
+		expect(await screen.findByRole("status")).toHaveTextContent("Part of this page could not load");
 	});
 });

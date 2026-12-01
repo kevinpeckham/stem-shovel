@@ -22,7 +22,7 @@ vi.mock("$app/env", () => ({
 	},
 }));
 vi.mock("$app/state", () => ({
-	updated: { check: h.check },
+	updated: { check: h.check, current: false },
 	navigating: h.navigating,
 	page: h.page,
 }));
@@ -44,6 +44,7 @@ vi.stubGlobal("sessionStorage", {
 });
 
 const { handleError } = await import("./hooks.client");
+const { versionNotice } = await import("#lib/state/versionNotice.svelte.js");
 
 const event = {
 	params: {},
@@ -60,6 +61,8 @@ beforeEach(() => {
 	h.navigating.to = null;
 	h.dev = false;
 	store.clear();
+	versionNotice.dismissed = false;
+	versionNotice.failedImport = false;
 });
 
 describe("handleError", () => {
@@ -145,10 +148,18 @@ describe("handleError", () => {
 	});
 });
 
-/** STEM-SHOVEL-1A: a hot update Vite could not apply is left as a breadcrumb in development only. */
+/**
+ * STEM-SHOVEL-1A: a hot update Vite could not apply is left as a breadcrumb in
+ * development only. STEM-SHOVEL-1C: an in-page import() of a chunk a deploy
+ * retired never reaches handleError; it arrives here as an unhandled rejection.
+ */
 describe("beforeSend", () => {
-	const beforeSend = (event: object) =>
-		(h.options as { beforeSend: (event: object) => object | null }).beforeSend(event);
+	const beforeSend = async (event: object, hint: object = {}) =>
+		(
+			h.options as {
+				beforeSend: (event: object, hint: object) => object | null | Promise<object | null>;
+			}
+		).beforeSend(event, hint);
 	const hmrFailure = {
 		exception: {
 			values: [
@@ -165,9 +176,9 @@ describe("beforeSend", () => {
 			],
 		},
 	};
-	it("drops a failed hot update in development, leaving a breadcrumb", () => {
+	it("drops a failed hot update in development, leaving a breadcrumb", async () => {
 		h.dev = true;
-		expect(beforeSend(hmrFailure)).toBeNull();
+		expect(await beforeSend(hmrFailure)).toBeNull();
 		expect(h.breadcrumb).toHaveBeenCalledWith(
 			expect.objectContaining({
 				category: "sveltekit.dev-hmr",
@@ -175,13 +186,33 @@ describe("beforeSend", () => {
 			}),
 		);
 	});
-	it("reports it outside development", () => {
-		expect(beforeSend(hmrFailure)).toBe(hmrFailure);
+	it("reports it outside development", async () => {
+		expect(await beforeSend(hmrFailure)).toBe(hmrFailure);
 		expect(h.breadcrumb).not.toHaveBeenCalled();
 	});
-	it("reports other errors in development", () => {
+	it("reports other errors in development", async () => {
 		h.dev = true;
 		const other = { exception: { values: [{ type: "Error", value: "boom" }] } };
-		expect(beforeSend(other)).toBe(other);
+		expect(await beforeSend(other)).toBe(other);
+	});
+
+	const safariChunk = new TypeError("Importing a module script failed.");
+	const rejection = {
+		exception: { values: [{ type: "TypeError", value: "Importing a module script failed." }] },
+	};
+	it("drops an in-page import a deploy retired, and tells the notice", async () => {
+		h.check.mockResolvedValue(true);
+		expect(await beforeSend(rejection, { originalException: safariChunk })).toBeNull();
+		expect(versionNotice.failedImport).toBe(true);
+	});
+	it("reports a failed import with no new version out", async () => {
+		h.check.mockResolvedValue(false);
+		expect(await beforeSend(rejection, { originalException: safariChunk })).toBe(rejection);
+		expect(versionNotice.failedImport).toBe(false);
+	});
+	it("reports any other error without asking for the version", async () => {
+		const other = { exception: { values: [{ type: "Error", value: "boom" }] } };
+		expect(await beforeSend(other, { originalException: new Error("boom") })).toBe(other);
+		expect(h.check).not.toHaveBeenCalled();
 	});
 });

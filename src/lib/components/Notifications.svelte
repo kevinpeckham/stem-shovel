@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { updated } from "$app/state";
 	import NewVersionNotice from "#lib/components/NewVersionNotice.svelte";
 	import { notifications } from "#lib/state/notifications.svelte.js";
+	import { versionNotice } from "#lib/state/versionNotice.svelte.js";
 
 	/**
 	 * The notification stack: fixed to the bottom-right corner so it never
@@ -22,10 +22,7 @@
 	 * popover.
 	 */
 	/** The new-version notice sits in the stack too (NewVersionNotice.svelte): it counts when the stack is raised. */
-	let versionDismissed = $state(false);
-	const count = $derived(
-		notifications.items.length + (updated.current && !versionDismissed ? 1 : 0),
-	);
+	const count = $derived(notifications.items.length + (versionNotice.showing ? 1 : 0));
 
 	const onTop = (count: number) => (el: HTMLElement) => {
 		if (typeof el.showPopover !== "function") return;
@@ -48,7 +45,7 @@
 	aria-live="polite"
 	aria-relevant="additions"
 >
-	<NewVersionNotice bind:dismissed={versionDismissed} />
+	<NewVersionNotice />
 	{#each notifications.items as n (n.id)}
 		<div
 			class="pointer-events-auto flex max-w-sm items-start gap-3 rounded-md border-l-4 bg-oxford-800 px-4 py-3 text-15px text-neutral-100 shadow-lg shadow-black/50 {tone[
