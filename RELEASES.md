@@ -4,6 +4,20 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.283.0] - 2026-12-01
+
+### Changed
+
+- **The stem player is easier to use on a phone.** The zoom buttons, the
+  Tracks / Stage switch and the scroll strip are larger under a finger.
+  When zoomed in, swipe sideways over a waveform to move along the song;
+  a tap still jumps to that spot.
+
+### Fixed
+
+- **Selecting a loop with a finger.** Dragging across a waveform on a
+  phone now selects the whole stretch you dragged, not a sliver of it.
+
 ## [0.282.1] - 2026-12-01
 
 Maintenance release with no user-visible changes.

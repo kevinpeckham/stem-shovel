@@ -8,6 +8,33 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.283.0] - 2026-12-01
+
+### Changed
+
+- **The stem player under a finger** (after a check in an emulated
+  phone). The zoom buttons are 44 by 36 pixels (from 26 by 19), the
+  Tracks / Stage switch as tall, and the zoomed view's scroll strip 24
+  pixels (from 12) when the pointer is coarse (`media-touch:`, a media
+  entry in `uno.config.ts`); a mouse sees no change. Zoomed in, a
+  finger's sideways drag over a waveform pans the view with the
+  waveform under the finger (`laneSwipe`, an attachment on the rows, and
+  `laneSwipeStart`); a tap still seeks, an up or down drag scrolls the
+  page, and at fit the drag still selects a stretch
+  (docs/stem-engine.md, "Zoom").
+
+### Fixed
+
+- **A finger's drag over a waveform selects what was dragged.** The
+  browser took a sideways touch drag back after a move or two, so the
+  loop it selected was a sliver. Every `Waveform` now says
+  `touch-action: pan-y`, written out because UnoCSS's `touch-pan-y`
+  computes to `auto` in this build (FINDINGS.md).
+- **A tap after a finger's selection seeks.** A touch drag ends with no
+  click, so the waveform's "skip the click after a selection" stayed
+  set and swallowed the next tap when that tap began no drag of its own.
+  A new press now clears it.
+
 ### Technical
 
 - **Vite+ 1.5.1** (from 1.4.0, with its Vite core alias; Vitest 5.1.0 and
