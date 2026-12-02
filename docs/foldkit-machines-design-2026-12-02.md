@@ -1,0 +1,281 @@
+# Foldkit machines behind Svelte components: design
+
+2026-12-02, for Kevin. Status: **proposed, not approved.** Nothing here is
+built in this repository. It follows a two-round spike on the local branch
+`spike/foldkit-tuner-embed` and the playbook in
+`kevinpeckham/ok-tuner-foldkit`
+(`docs/sveltekit-to-foldkit-playbook.md`, "Embedding, not moving").
+
+## The short answer
+
+**Workable, and worth a pilot on the tuner. Not yet worth a commitment
+beyond it.** A Foldkit program can hold a tool's state and decisions while
+Svelte goes on drawing it, and the spike showed the result is the same
+page: the same DOM, the same styles, the same props, the same behaviour.
+What it buys is logic that is one pure function with tests in Node, states
+that cannot contradict each other, a microphone that is open exactly while
+the state says so, and a crash report with the state in it.
+
+**It costs about 93 kB of script (Brotli) on a page, once,** for Effect
+and Foldkit, and that is the whole argument against. It is paid again by
+no second tool on the same visit: the spike's second machine added 1 kB.
+
+**It changes a rule this repository already has.** See the next section
+before reading further.
+
+## What this changes in the record
+
+`docs/effect-adoption.md` holds Kevin's rule for the client, of
+2026-10-31: "a class adopts Effect when it has the shape (cancellation,
+retry, timeout, a resource to release) and sits on a page that already
+carries it, or the gain is worth the ~11.6 kB first copy; plain state
+classes and components never do." A first client pilot had been reverted
+the day before over +11.6 kB gzip on one page.
+
+This design asks for about **106 kB gzip** on the tuner's pages: nine
+times that copy. It would put Effect and Foldkit on `/tuner`,
+`/practice-amp`, `/looper`, `/idea-recorder` and, unless the load is
+deferred, the home page, none of which carry Effect today (measured: one
+client chunk of 262 holds any Effect, the song page's).
+
+So approving this is amending that rule, knowingly. The proposed wording
+is under "Rules" below. If the answer to that is no, approach D below is
+what is left, and it is not a bad one.
+
+## What the spike showed
+
+Two rounds on 2026-12-02, in a worktree, never pushed, in headless Chrome
+only, signed out. The numbers are from production builds served locally.
+
+- **The same tuner.** Against the original on the dev server: no
+  difference in elements, classes, ARIA attributes or 37 computed styles
+  (off, listening, list open; 1280 and 390 px), and the same behaviour on
+  32 of 32 items compared. It replaced `Tuner.svelte` at all five call
+  sites by changing one import, the Practice Amp's `source` and the
+  floating panels included.
+- **Leaving closes the microphone** by a link, by Back, by the host
+  removing the component and on a hot update. A crash inside the machine
+  left the page working, closed the microphone and produced one Sentry
+  event with the Model attached (captured, not sent).
+- **Bytes on `/tuner`, first visit:** 666.8 to 984.1 kB raw, 230.1 to
+  335.7 kB gzip, 198.4 to 291.1 kB Brotli. Effect is 176 kB of the raw
+  difference and Foldkit 133 kB, of which its renderer, unused here,
+  cannot be shed in 0.170.0.
+- **Speed, local and cold:** a press takes effect about 100 ms later than
+  the original's, because the machine's script arrives after the page. A
+  press before then is kept and replayed. While listening, about 14% more
+  script time. Layout shift unchanged.
+- **Effect 4.0.6 to 4.1.0,** which Foldkit requires: the same 6,412 tests
+  and the same type check before and after.
+- **This repository's own tools accepted it:** the formatter reformatted
+  the Foldkit files and nothing broke, lint passed, 15 new tests ran under
+  `vite-plus/test` with no setup. Fallow wants the machines' unused
+  exports dealt with.
+
+Not seen: a real device, Safari, iOS, the keyboard, a signed-in page, the
+function's size and a cold start on Vercel.
+
+## Goals
+
+- A tool's state and every decision about it in one pure `update`, tested
+  in Node with no browser, no audio and no Svelte.
+- The component a drop-in: same props, same exported methods, same markup,
+  server-rendered as now.
+- The glue written once, so the second tool's component and machine hold
+  only what is about that tool.
+- A measured go or no-go after the pilot, by criteria fixed here.
+
+## Non-goals
+
+Each is deliberately out, not forgotten.
+
+- Moving any page, route, form or remote function to Foldkit.
+- Foldkit drawing anything. No `@foldkit/ui`, no Foldkit view.
+- The audio engines themselves (`src/lib/audio/*`: the DSP, the Web Audio
+  graphs, the workers). A machine decides when; the engine does.
+- A package shared with OK Tuner. After parity the two tuners differ in
+  six behaviours, and what is common is the bridge.
+- A plan for every tool. One pilot, then one more, then a decision.
+
+## Anti-goals
+
+- State in two places. A component that keeps a `$state` of its own about
+  the tool, or decides anything in its template, brings back the bugs
+  this is for.
+- Bytes on a page for a visitor who never touches the tool.
+- A second code style that the house lint, format, Fallow and tests do
+  not cover.
+- Foldkit's Vite plugin as shipped (it turns every hot update into a full
+  reload and rewrote 470 of this app's modules in the spike).
+
+## Approaches considered
+
+- **A. Leave the tools as they are.** No cost. The tuner works. What is
+  given up is the testing: its rules (hover start, manual off, the hold)
+  live across flags in a component and are covered only in a browser.
+- **B. Foldkit draws the tool as an embedded element.** The first spike
+  round. Works, but: 111 kB Brotli, no server rendering, a second
+  styling path, lists painted behind a native popover, fixed ids that
+  collide when a tool appears twice, and it needs a plugin. Rejected.
+- **C. Svelte draws, Foldkit decides.** The second round, and this
+  design. 93 kB Brotli, none of B's limits, no plugin.
+- **D. The same split with no Foldkit: a tagged-union state and a pure
+  `update` in plain TypeScript,** called from the existing `.svelte.ts`
+  classes. No new bytes, no new dependency, and most of the testing gain:
+  a pure function is a pure function. What it does not give: side effects
+  as values a test can assert on, a resource tied to the state by the
+  runtime and not by discipline, Schemas at the edge, the devtools'
+  history of Messages, the Model in a crash report. Each can be written
+  by hand, and then it is a small Foldkit of our own to maintain.
+
+**Recommended: C, as a pilot with a gate, and D named as the fallback.**
+C is what Kevin asked to explore and the spike supports it. D is where to
+land if the gate says the bytes are not earning their keep.
+
+## The design
+
+**The machine.** One Foldkit program per tool under
+`src/lib/machines/<tool>/`: `machine.ts` (Model, Message, `update`,
+Subscriptions, managed resources), `snapshot.ts` (the pure function that
+gives the server its first drawing, held to `init` by a test), and the
+tool's own modules for anything live (`input.ts` for the tuner). It
+imports this app's pure modules (`audio/pitch.ts`, `constants/tunings.ts`,
+`utils/tunerPreferences.ts`), not copies. It has no view.
+
+**The edge.** Two things cross it, each with a Schema: a snapshot out, on
+one Port, sent only when it changes; and what the person did in, as one
+tagged union on one Port. A live object (the tuner's `source`, an audio
+node) is handed in when the machine starts, through a closure.
+
+**The bridge,** in `src/lib/machines/`, host infrastructure:
+
+- `defineMachine.ts`, the Foldkit half: a machine's parts in, a `start`
+  function out.
+- `createMachine.svelte.ts`, the Svelte half: `createMachine({ load,
+  initial, flags, live, id, feature, onchange })` returns `{ snapshot,
+  status, send }`. It owns the import in the browser, the queue of early
+  events, `dispose`, the reset after a crash and the Sentry report.
+
+**The component,** in `src/lib/components/`, keeps the original's
+template and reads `machine.snapshot` where it read its own `$state`. No
+`$effect`.
+
+**When the machine's script loads.** By default when the browser is idle
+after the page has drawn, and at once on the first event. Where a tool is
+only one of several things on a page (the tuner on the home page), on the
+first event only: the server's drawing is complete without it, and a
+visitor who never touches it downloads nothing. This is the one part of
+the design the spike did not measure: it loaded on mount.
+
+**The plugin.** None in a build. For development, a wrapper of about
+twenty lines in `vite.config.ts` that limits Foldkit's plugin to the
+Foldkit files under `src/lib/machines/` and is off unless an environment
+switch asks for it: it brings the devtools and a Model that survives an
+edit, keeps Svelte's hot reload and rewrites no other module.
+
+## Rules, if this is approved
+
+For `CLAUDE.md` and `docs/effect-adoption.md`'s decision record:
+
+- **The client rule, amended.** A tool may be backed by a Foldkit machine
+  when its hard bugs are about state and time in the browser (it has
+  states that can contradict, a clock, and something live to hold open),
+  and the page either already carries a machine or the tool is the reason
+  people open that page. Everything else on the client stays as the rule
+  of 2026-10-31 has it.
+- **A machine-backed component decides nothing.** It reads the snapshot,
+  sends events, and holds no `$state` about the tool. One or two display
+  values worked out from the snapshot are fine. A house rule in
+  `fallow-rules.json` warns on `$state` in such a component, if Fallow
+  can express it, and a test does if it cannot.
+- **Nothing under `src/lib/machines/` is imported statically by a
+  component or a route.** The bridge loads it. A test holds that.
+- **Foldkit's own lint runs over `src/lib/machines/`** as part of
+  `bun run lint`.
+- **`foldkit` is pinned exactly,** and upgraded with Effect in one change,
+  never by a range: Foldkit asks for `effect ~4.1.0`, so from here the
+  server's Effect version moves when Foldkit allows it.
+- **Tests:** Story tests for every rule in `update`, a test of the first
+  snapshot against `init`, component tests with a stub machine, and
+  whatever browser tests touch the tool today, unchanged and passing.
+
+## The plan
+
+### Phase 1: the pilot, the tuner (three to four days, then two weeks on dev and staging)
+
+1. Effect to 4.1.0 and the `foldkit` dependency, as its own commit, with
+   the full suite before and after.
+2. The bridge as real code, with its tests: the loose types the spike
+   left inside `defineMachine` tightened, the silent "container has no
+   id" failure caught, the load policy above.
+3. The tuner's machine written from today's `Tuner.svelte` (eleven
+   tunings since v0.286.0), with a Story test for each rule, and the
+   three behaviours the spike read and did not run settled: `stop()`
+   while starting, an empty A4 field, a moment of "starting" with a
+   `source`.
+4. The component swapped in at the five call sites. `Tuner.svelte` kept
+   for one release, unrendered, then removed.
+5. Measured again on a production build: bytes per page, the delay
+   before a press takes effect, the home page with the deferred load.
+6. To `dev`. Kevin tries it on a phone and in Safari. Then `staging`,
+   then `main`, each on Kevin's word, as any change.
+
+### The gate, after two weeks
+
+Go on to Phase 2 only if all of these hold. Otherwise revert the swap
+(one import per call site) and take approach D for the tuner.
+
+- Parity: every row of the spike's table "same", the keyboard and a real
+  iPhone and Android phone included.
+- No Sentry issue from the tuner that the original did not have.
+- The home page's first visit no heavier than today, and `/tuner` no
+  heavier than the spike measured.
+- A press takes effect within 150 ms of the original's on a production
+  build.
+- Kevin finds the machine's tests and a crash report with the Model in it
+  worth the second way of writing state. This one is a judgement, and it
+  is his.
+
+### Phase 2: a second, small machine (two to three days)
+
+The metronome: `metronome.svelte.ts` is 152 lines and its component 180,
+it has a clock and a running state, and four of the six pages it is on
+already carry the tuner. It tests the claim the pattern rests on: that the second
+tool costs its own code and nothing else, in bytes and in lines.
+
+### Phase 3: one at a time, each its own decision
+
+The looper, the practice amp, the drum machine, the chord player and the
+piano are each a thousand lines or more of state around an engine. None
+is planned here. Each would start from its own short design, and from a
+bug or a rule in that tool that the present code makes hard to test.
+
+## Risks
+
+- **Foldkit is before 1.0 and moves fast.** Ports and `embed` are what
+  this rests on. An API change there is the bridge's to absorb, in two
+  files, which is the reason the bridge exists.
+- **Its renderer is dead weight here,** about half of Foldkit's share. If
+  a later release can leave it out, the cost falls by perhaps a fifth.
+  Worth raising with Foldkit.
+- **Effect in lockstep.** The server's Effect code now upgrades when
+  Foldkit's peer range allows.
+- **Two idioms.** The bridge hides the wiring, not the idea. Whoever
+  changes a machine reads `FOLDKIT.md` first.
+- **The spike was one tool, in one browser, in one day.**
+
+## What is left to the builder
+
+The names inside the bridge, the exact shape of the snapshot, how the
+idle load is scheduled, the Fallow rule's wording, and the layout of the
+tests, within the rules above.
+
+## For Kevin to decide
+
+1. **Amend the client rule at this cost?** About 106 kB gzip where the
+   rule allowed 11.6. This is the decision the rest hangs on.
+2. **The load policy on the home page:** first event only, as proposed,
+   or keep the tuner there as it is today and leave the home page out of
+   the pilot.
+3. **The gate's numbers** above: right, or stricter?
+4. **The spike branch:** keep it until Phase 1 lands, then delete.
