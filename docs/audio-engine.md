@@ -1358,8 +1358,9 @@ What changed for the app:
   use it to tell written bars apart (`chartReadWarnings`,
   `reflowChartRows`, `barmarkChartBars`) still do.
 - **The menu still says "As written"**: its tip now says a replayed
-  section counts again. Whether the label wants another word is Kevin's
-  call (issue #27).
+  section counts again. Kevin kept the label (2026-12-02): it is still
+  true of every chart without a replayed section, and "As played" is the
+  other thing.
 
 ### The 0.26 bump (2026-11-30)
 
