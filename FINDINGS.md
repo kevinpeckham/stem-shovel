@@ -7,6 +7,147 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A Foldkit program in a container with no id runs nothing and says nothing (2026-12-02)
+
+`Runtime.makeElement` and `embed` given an element whose `id` is empty
+boot no program, throw nothing and log nothing, in a production build as
+in development: the tool simply never answers. The spike lost time to it
+(branch `spike/foldkit-tuner-embed`). Both halves of the bridge now
+throw on an empty id (`defineMachine.ts`, `createMachine.svelte.ts`,
+each with a test), and a component passes `$props.id()`, which is also
+unique when a tool is on a page twice.
+
+## Without its Vite plugin, a Foldkit runtime waits 500 ms in development and warns (2026-12-02)
+
+In development (`import.meta.hot` set) every Foldkit start first asks
+`@foldkit/vite-plugin` over Vite's socket for a preserved Model, and with
+no answer waits 500 ms (`Effect.timeout`) and logs "No response from
+@foldkit/vite-plugin…" before booting (`modelPreservationBridge.js` in
+foldkit 0.170.0). There is no option to switch it off. Events sent
+meanwhile are kept, so nothing is lost, but the first press on the dev
+server is half a second late and the console warns on every start. A
+build is unaffected (no `import.meta.hot`). `vite.config.ts` answers the
+request itself with Foldkit's own "nothing preserved" reply (`{ id }`)
+when the plugin is off (`foldkit:no-preserved-model`). Found by the
+machines pilot's browser pass.
+
+## Foldkit's "Slow update" warnings are development-only (2026-12-02)
+
+Foldkit times `update`, the view and the patch, and warns past a budget
+(4 ms for `update`) only when `import.meta.hot` is set. On the dev server
+the tuner machine's updates sometimes took 5 to 7 ms in headless Chrome;
+none of it reaches a build. They are noise in a browser check of the dev
+server, not a failure; `slow: false` or `slow.thresholdOverrides` would
+change them, and are not used. From the machines pilot.
+
+## SvelteKit has no `transformIndexHtml`, so Foldkit's devtools overlay cannot be injected (2026-12-02)
+
+`@foldkit/vite-plugin` adds the devtools overlay through Vite's
+`transformIndexHtml`, which SvelteKit does not call (`vp check` prints
+`transform_index_html_unsupported` for UnoCSS's plugins too). The scoped
+wrapper in `vite.config.ts` drops `foldkit:devtools-overlay`, and
+`@foldkit/devtools` is not installed. From the machines pilot.
+
+## Foldkit releases nothing on a crash, and `dispose` or a crash sends nothing on a Port (2026-12-02)
+
+A managed resource is released when its requirements go away or the
+runtime is disposed of, but a crash in `update` or a subscription stops
+the runtime without running the release: the tuner's microphone stayed
+open (the spike, then `machine.test.ts`). Neither a crash nor `dispose`
+sends a last value on an outbound Port either, so a host that draws from
+the Port keeps drawing the last state. The bridge handles both:
+`withLive` returns an `onCrash` that closes whatever is open
+(`makeInputs().closeAll`), and `createMachine` resets the snapshot to
+`initial` on unmount and on a crash.
+
+## A managed resource's `acquire` cannot require a service, and cannot be interrupted (2026-12-02)
+
+Foldkit 0.170.0 types a managed resource's `acquire` with no
+requirements, so a live object from the host (the Practice Amp's input
+node) cannot reach it as a Layer service: build the resources around the
+object in a closure, once per start (`withLive` in `defineMachine.ts`,
+`makeInputs` in `tuner/input.ts`). `acquire` runs under
+`Effect.acquireRelease`, so it is uninterruptible: a stop while the
+permission prompt is open cannot cancel `getUserMedia`, and the runtime
+releases the microphone once it opens. The spike found the first, the
+pilot's runtime test the second.
+
+## A Foldkit Port sends the latest value of a task, not every step (2026-12-02)
+
+Messages are processed on a microtask scheduler and the snapshot
+subscription publishes through a PubSub, so a burst of events sent in
+one task comes out on the outbound Port as one snapshot, the last. A
+host that needs every transition (the tuner's `onrunning`) hears the
+changes that were seen, not each step. `defineMachine.test.ts` holds
+both: one snapshot per visible change when events are spaced, the
+latest for a burst. From the machines pilot.
+
+## `Runtime.hydrate` cannot adopt HTML that Svelte rendered (2026-12-02)
+
+Foldkit hydrates only markup it rendered itself, so a Foldkit view
+cannot take over a server-rendered Svelte component's DOM: it would
+redraw it, with a flash and a second styling path. One reason the
+machines have no view and Svelte keeps drawing (the spike, round 1;
+`docs/foldkit-machines-design-2026-12-02.md`, approach B).
+
+## A static import of a machine puts Effect in the page's server chunk; a dynamic one still ships it in the server output (2026-12-02)
+
+A component that imports a machine statically pulls Effect and Foldkit
+into that page's server bundle and runs them at render (the spike). The
+bridge's `load` is a dynamic `import()`, so the server draws `initial`
+and never loads the machine; `staticMachineImports.test.ts` keeps it so.
+The dynamic import is still bundled for the server: the build's server
+output gains `chunks/machine.js` (181 kB) beside `chunks/TunerMachine.js`,
+loaded by nothing at runtime. Measured by file names and sizes only.
+
+## Foldkit's renderer stays in the bundle of a machine with no view (2026-12-02)
+
+`Runtime.makeElement` brings Foldkit's virtual DOM and renderer whether
+or not the program draws anything (a machine's view is `h.empty`): about
+half of Foldkit's share of the machine's chunk in 0.170.0, and nothing in
+Foldkit lets a program leave it out. Worth raising with Foldkit. From the
+spike's bundle stats.
+
+## Effect shared by a machine and the song page moves into its own chunk (2026-12-02)
+
+Before the machines, the song page's Effect was inlined into its node
+(`nodes/19`). With a second dynamic consumer, the build splits Effect
+into one shared chunk that both import, holding the union of what the
+two use: the song page's node and its Effect went from 106.1 to 114.2 kB
+gzip (331.4 to 356.6 kB raw; Effect 4.1.0 alone accounts for 0.4 kB of
+it). The machine then costs that chunk nothing on a visit that has
+already loaded the song page. On the server, `chunks/Effect.js` grew
+from 314.7 to 383.6 kB, most likely the same merge (read by file size
+only, never contents). Measured on production builds by the machines
+pilot.
+
+## `fallow audit` blames an inherited unused export on a change to `package.json` (2026-12-02)
+
+With `package.json` and `bun.lock` changed, the audit counted
+`listTriageReports` (src/lib/server/data.ts, unused on `dev` too, as a
+full `fallow dead-code` shows) as introduced by the change, and failed.
+The dependency commit alone reproduces it. Check a surprising
+"introduced" dead-code finding against `fallow dead-code --format json`
+on the base before acting on it. From the machines pilot's dependency
+commit (Effect 4.1.0, Foldkit 0.170.0).
+
+## Bun 1.4.2 drops the `libc` fields from `bun.lock` (2026-12-02)
+
+`bun install` with the pinned bun 1.4.2, adding Foldkit, rewrote the
+platform-binding entries of `bun.lock` without their `libc` fields. The
+install and CI's frozen install are unaffected; it is diff noise to
+expect after any install with 1.4.2. From the machines pilot.
+
+## In a component test, call `cleanup()` before restoring stubbed globals, and stub `scrollIntoView` (2026-12-02)
+
+testing-library's automatic cleanup runs after the test file's own
+`afterEach`, so a component whose teardown calls a stubbed global
+(`cancelIdleCallback`) failed with "not defined" once `vi.unstubAllGlobals()`
+had run. Call `cleanup()` first in `afterEach`. jsdom also has no
+`Element.scrollIntoView`, which the ComboBox calls when its list opens:
+stub it on the prototype. From `createMachine.svelte.test.ts` and
+`TunerMachine.svelte.test.ts`.
+
 ## `structuredClone` throws on a list that holds `$state` proxies (2026-12-02)
 
 A component that edits a list from reactive state by `map`, `filter` or

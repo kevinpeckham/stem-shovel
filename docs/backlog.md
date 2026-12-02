@@ -12,6 +12,19 @@ Everything else is added by hand.
 
 ## Kept for later
 
+- **OK Tuner's accessibility and usability work in the tuner** (Kevin,
+  2026-12-02: "there were some a11y and usability improvements made in
+  the standalone tuner that should also be included perhaps in a second
+  pass"). After the machines pilot's strict parity lands, each is
+  offered to Kevin for a yes or a no; the list and the rule for where
+  the two tuners differ by decision are in
+  `docs/foldkit-machines-design-2026-12-02.md`, "A second pass, after
+  Phase 1", and the reasons in `~/projects/ok-tuner-foldkit/FINDINGS.md`.
+- **Remove `Tuner.svelte`** one release after `TunerMachine.svelte`
+  replaced it at every call site (the machines pilot). It is kept,
+  unrendered, with a `fallow-ignore-file unused-file`, so the swap can be
+  undone by one import per call site until then; if the gate says no,
+  the swap is reverted instead (`docs/machines.md`).
 - **A stem splitter** (Kevin, 2026-11-13). A tool that takes a stereo or
   mono recording and makes a set of stems from it. Nothing in the app
   separates sources today. A natural home is a tool page beside Convert

@@ -2,7 +2,8 @@
 
 2026-12-02, for Kevin. Status: **approved by Kevin on 2026-12-02** ("yes
 amend the rule; proceed with your best recommendations"), with the
-decisions at the end. Nothing here is built in this repository yet. It follows a two-round spike on the local branch
+decisions at the end. Phase 1, steps 1 to 5, is built (see "As built"
+under Phase 1). It follows a two-round spike on the local branch
 `spike/foldkit-tuner-embed` and the playbook in
 `kevinpeckham/ok-tuner-foldkit`
 (`docs/sveltekit-to-foldkit-playbook.md`, "Embedding, not moving").
@@ -220,6 +221,65 @@ For `CLAUDE.md` and `docs/effect-adoption.md`'s decision record:
    before a press takes effect, the home page with the deferred load.
 6. To `dev`. Kevin tries it on a phone and in Safari. Then `staging`,
    then `main`, each on Kevin's word, as any change.
+
+#### As built (2026-12-02)
+
+Steps 1 to 5 as planned; `docs/machines.md` is the reference. Where the
+build differs from the text above, or the text left it open:
+
+- **Two deliberate differences from `Tuner.svelte`,** both defects there,
+  each a Story test named "DIFFERENCE": `stop()` while the permission
+  prompt is open now wins (the original went on to open the microphone
+  and listen, and never closed it), and an emptied A4 field keeps the
+  last A4 (the original read every string as 0.00 Hz and saved
+  `"a4":null`). The third behavior the spike only read, a moment of
+  "starting" with a `source`, matches: the machine passes through
+  Starting within one task and no frame paints it.
+- **`status`** is `idle`, `loading`, `running`, `crashed` or `stopped`. A
+  script that fails to load or start is a crash too, reported once.
+- **`withLive`** is how a machine gets its live objects: called once per
+  start with the host's `live`, it returns the managed resources built
+  around them and an `onCrash` that closes whatever is open, because
+  Foldkit releases nothing on a crash.
+- **`send(event, { load: false })`** queues without loading, so a host's
+  `stop()` never fetches the script. `loadOn` is a prop of
+  `TunerMachine.svelte`; only the home page sets it (`"first-event"`).
+- **The `$state` rule is a test,** in
+  `src/lib/utils/staticMachineImports.test.ts` with the static-import
+  gate, not a Fallow rule.
+- **In development, without the plugin,** a stand-in in `vite.config.ts`
+  answers Foldkit's request for a preserved Model, which otherwise
+  delays every start by 500 ms and warns. The plugin itself, under
+  `FOLDKIT_DEV=1`, is limited to the machines' Foldkit files, and its
+  devtools overlay is left out (SvelteKit cannot inject it).
+- **Fallow:** `Tuner.svelte` carries a `fallow-ignore-file unused-file`
+  with its reason until it is removed, and `TunerMachine.svelte` an
+  ignore for the template complexity it inherits unchanged.
+- **The measurements of step 5** are in `docs/machines.md`, "The cost,
+  measured".
+
+### A second pass, after Phase 1
+
+Kevin, 2026-12-02: "there were some a11y and usability improvements made
+in the standalone tuner that should also be included perhaps in a second
+pass". Phase 1 is strict parity with `Tuner.svelte`. Once it lands, OK
+Tuner's improvements are offered to Kevin one by one, each for a yes or
+a no:
+
+- one live region that speaks the note and which way it is off;
+- controls named by their content;
+- string chips read with their octave, and a sharp as a word;
+- the waiting and failure lines on the tuner's screen, so the page does
+  not move;
+- a missing, a busy and an unplugged microphone each told apart;
+- saying what the tuner is waiting for during the permission prompt;
+- contrast measured;
+- the detector's floor low enough for a five-string bass's low B.
+
+The reasons for each are in `~/projects/ok-tuner-foldkit/FINDINGS.md`.
+Where the two tuners differ by decision and not by quality (OK Tuner
+starts only from On / Off; Stem Shovel's own page starts on hover),
+Stem Shovel's behavior stays unless Kevin says otherwise.
 
 ### The gate, after two weeks
 

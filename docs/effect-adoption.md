@@ -297,3 +297,16 @@ provoked on dev and seen in Sentry with their tags.
   the rule". The pilot is the tuner alone, with a gate after two weeks
   and a plain-TypeScript fallback; nothing is built yet
   (docs/foldkit-machines-design-2026-12-02.md).
+- 2026-12-02: the pilot's Phase 1 built (`docs/machines.md`): the tuner's
+  state and decisions in a Foldkit machine with no view, drawn by
+  `TunerMachine.svelte` at all five call sites, Effect 4.1.0 and Foldkit
+  0.170.0 pinned exactly. Measured on production builds against `dev`:
+  `/tuner` 230.1 → 333.3 kB gzip (under the spike's 335.7), the machine
+  102.8 kB gzip in two chunks loaded when the browser is idle; the home
+  page +0.4 kB gzip until the first press, which then fetches the
+  machine; a press takes effect 20 ms later on `/tuner` from the first
+  moment (331 → 351 ms) and 129 ms later on the home page (1126 → 1255
+  ms), within the gate's 150 ms; layout shift unchanged. Effect's core
+  is now one chunk shared with the song page, whose node and Effect grew
+  106.1 → 114.2 kB gzip. The gate runs after two weeks on dev and
+  staging.
