@@ -4,6 +4,28 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.284.0] - 2026-12-02
+
+### Changed
+
+- **Bar numbers count a section that is played again.** When a chart
+  repeats a section by its heading alone, the chart now numbers those
+  bars on from where it has got to, where it showed the section's first
+  numbers a second time. The player's bar readout follows, so the two
+  still agree. A chart with no such section is numbered as before.
+
+### Fixed
+
+- **Songs with dozens of stems.** A song with forty or more stems could
+  fail to get its mix and its notes, and on a phone could close the tab
+  each time it was opened. Both are fixed; if such a song cannot be
+  streamed, the player now says so and asks you to reload.
+- **A second effect on a track in Dawn.** Adding a second insert to a
+  track, a bus or the master did nothing, as did changing or removing
+  one of two. They work now.
+- **The address field in a project's settings** sits on one line, in one
+  typeface, however long the band's name.
+
 ## [0.283.2] - 2026-12-01
 
 ### Fixed

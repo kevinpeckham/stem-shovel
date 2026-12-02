@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.284.0] - 2026-12-02
+
 ### Changed
 
 - **A replayed section's bars count on in the chart, and in the app's
@@ -56,6 +58,16 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
   memory.** The marker that tells a dead tab from a finished load is now
   removed when the player is closed, a new load begins, or the page is
   left or reloaded; only a tab that died leaves it.
+- **The URL field in the project's settings sits on one line** (Kevin,
+  2026-12-02). The fixed start of the address ("/band/projects/") was
+  set in another font and size than the slug beside it and wrapped onto
+  two lines under a long account name, so the two parts sat at
+  different heights. Both are now one font, size and line
+  (`slug-field`, `slug-prefix` and `slug-input` in `uno.config.ts`);
+  the start never wraps and is cut at its left when the two do not fit,
+  with the whole of it as a tip. The same field in a song's settings and
+  on the doc and blog pages uses it too, and the field is as tall as the
+  one beside it.
 - **A strip in Dawn takes a second insert** (Sentry STEM-SHOVEL-5Y and
   83). Adding a second insert to a track, a bus or the master, or
   changing, moving, bypassing or removing one of two, threw "could not
