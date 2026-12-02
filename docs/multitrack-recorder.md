@@ -1389,8 +1389,9 @@ A track's or bus's `colour` is a tint id from the stem player's palette
 back as it is, so the timeline, the mixer and the writers need nothing
 new, and the engine's `setTint`/`setBusTint` keep a hex in lower case
 (`colourValue`). The tint groups in a track's menu and a bus's strip end
-in an **Any color** swatch over the browser's color picker; it wears the
-color once one is chosen. Reading: `utils/colourOfHex.ts` turns a file's
+in an **Any color** swatch over the browser's color picker
+(`AnyColorSwatch.svelte`, shared with the stem player's menu): a bright
+color wheel with a plus until a color is chosen, which it then wears. Reading: `utils/colourOfHex.ts` turns a file's
 color into the palette tint when it is one of Dawn's own exactly (a
 color Dawn wrote, coming back) and keeps any other, so a DAWproject's
 `color`, a Reaper `PEAKCOL` and a Live palette index all come in as the

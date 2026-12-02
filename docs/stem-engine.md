@@ -185,7 +185,10 @@ color is committed; while it is dragged, `input` only previews:
 `retint` option, and a save that fails puts back the tint the row had
 before the preview. All ten swatches stay on one row: 20 px in a menu
 256 px wide, and for a finger (`media-touch:`) 24 px in a menu 288 px
-wide.
+wide. The swatch is `AnyColorSwatch.svelte`, the
+one Dawn's tracks and buses use. Unchosen it is a bright color wheel
+with a plus on a dark dot: in the palette's own pastels it read as one
+more preset and was missed (Kevin, the day it shipped).
 
 ## The Stage (2026-10-16)
 

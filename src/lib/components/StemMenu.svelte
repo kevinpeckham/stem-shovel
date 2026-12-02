@@ -3,7 +3,8 @@
 	import type { StemState } from "#lib/audio/types.js";
 	import { MIDI_ACCEPT } from "#lib/constants/midiFormats.js";
 	import { STEM_ACCEPT } from "#lib/constants/stemFormats.js";
-	import { HEX_COLOR, STEM_TINTS, stemTintHex } from "#lib/constants/stemTints.js";
+	import AnyColorSwatch from "#lib/components/AnyColorSwatch.svelte";
+	import { HEX_COLOR, STEM_TINTS } from "#lib/constants/stemTints.js";
 	import { deleteStem, removeStemMidi } from "#lib/remote/songs.remote.js";
 	import type { StemActions } from "#lib/state/stemActions.svelte.js";
 	import { saveAs } from "#lib/upload.js";
@@ -71,9 +72,8 @@
 	/** The stem wears a color of its own, not one of the presets. */
 	const custom = $derived(HEX_COLOR.test(stem.tint ?? ""));
 	/** A tint swatch: 20 px for a mouse, 24 px for a finger (the menu widens to hold ten of them). */
-	const SWATCH = "h-5 w-5 shrink-0 rounded-full media-touch:h-6 media-touch:w-6";
-	/** Any color's swatch before one is chosen: the palette's hues around the wheel, as Dawn's. */
-	const ANY_COLOR = "conic-gradient(#c98a9c, #d2bc8f, #95b59a, #7fb2c2, #a99bc9, #c98a9c)";
+	const SWATCH_SIZE = "h-5 w-5 media-touch:h-6 media-touch:w-6";
+	const SWATCH = `${SWATCH_SIZE} shrink-0 rounded-full`;
 </script>
 
 {#if row}
@@ -269,24 +269,12 @@
 			{/each}
 			<!-- Any color, as a Dawn track has (docs/multitrack-recorder.md "Track colors"): a round swatch over the browser's
 			     color picker that wears the color once one is chosen. A drag previews on the row; the committed color saves. -->
-			<label
-				class="{SWATCH} relative overflow-hidden border cursor-pointer {custom
-					? 'border-white ring-1 ring-white/60'
-					: 'border-white/30 hover:border-white/70'}"
-				style:background={custom ? stem.tint : ANY_COLOR}
-				title={custom ? `Any color (${stem.tint})` : "Any color"}
-				data-chosen={custom}
-			>
-				<input
-					type="color"
-					class="absolute -inset-2 h-[calc(100%+1rem)] w-[calc(100%+1rem)] cursor-pointer opacity-0"
-					aria-label="Any color"
-					value={stemTintHex(stem.tint) ?? "#7fb2c2"}
-					oninput={(e) =>
-						actions.preview(stem.id, e.currentTarget.value.toLowerCase(), stem.tint ?? null)}
-					onchange={(e) => actions.tint(stem.id, e.currentTarget.value.toLowerCase())}
-				/>
-			</label>
+			<AnyColorSwatch
+				class={SWATCH_SIZE}
+				color={custom ? (stem.tint ?? null) : null}
+				oninput={(hex) => actions.preview(stem.id, hex, stem.tint ?? null)}
+				onchange={(hex) => actions.tint(stem.id, hex)}
+			/>
 		</div>
 	</div>
 {/snippet}

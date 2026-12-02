@@ -8,6 +8,18 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.285.1] - 2026-12-02
+
+### Changed
+
+- **The Any color swatch reads as a picker** (Kevin, 2026-12-02: he
+  missed it in the stem player's menu). Before a color is chosen it was
+  a wheel in the palette's own pastels, one more soft swatch beside the
+  eight presets. It is now a bright color wheel with a plus on a dark
+  dot. The three copies of the swatch (a stem's menu, a Dawn track's
+  menu, a bus's strip) are one component, `AnyColorSwatch.svelte`; a
+  chosen color still wears the swatch with a ring.
+
 ## [0.285.0] - 2026-12-02
 
 ### Added

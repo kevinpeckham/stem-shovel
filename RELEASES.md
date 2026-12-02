@@ -4,6 +4,14 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.285.1] - 2026-12-02
+
+### Changed
+
+- **The "any color" swatch is easier to spot.** In a stem's menu and on
+  Dawn's tracks and buses, the last tint swatch is now a bright color
+  wheel with a plus, so it no longer looks like one more preset.
+
 ## [0.285.0] - 2026-12-02
 
 ### Added

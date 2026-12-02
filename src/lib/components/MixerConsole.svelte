@@ -4,6 +4,7 @@
 	import InsertPanel from "#lib/components/InsertPanel.svelte";
 	import Knob from "#lib/components/Knob.svelte";
 	import LevelMeter from "#lib/components/LevelMeter.svelte";
+	import AnyColorSwatch from "#lib/components/AnyColorSwatch.svelte";
 	import { STEM_TINTS, stemTintHex } from "#lib/constants/stemTints.js";
 	import { STUDIO_FADER_MAX } from "#lib/constants/studio.js";
 	import { sendLaneKey } from "#lib/constants/studioInserts.js";
@@ -316,25 +317,10 @@
 								></button>
 							{/each}
 							<!-- Any color (docs/multitrack-recorder.md "Track colors"): a round swatch over the browser's color picker; it wears the color once one is chosen. -->
-							<label
-								class="relative h-5 w-5 overflow-hidden rounded-full border cursor-pointer {(bus.colour?.startsWith(
-									'#',
-								) ?? false)
-									? 'border-white ring-1 ring-white/60'
-									: 'border-white/30 hover:border-white/70'}"
-								style:background={(bus.colour?.startsWith("#") ?? false)
-									? bus.colour
-									: "conic-gradient(#c98a9c, #d2bc8f, #95b59a, #7fb2c2, #a99bc9, #c98a9c)"}
-								title="Any color"
-							>
-								<input
-									type="color"
-									class="absolute -inset-2 h-9 w-9 cursor-pointer opacity-0"
-									aria-label="Any color"
-									value={stemTintHex(bus.colour) ?? "#7fb2c2"}
-									oninput={(e) => engine.setBusTint(bus.id, e.currentTarget.value)}
-								/>
-							</label>
+							<AnyColorSwatch
+								color={(bus.colour?.startsWith("#") ?? false) ? (bus.colour ?? null) : null}
+								oninput={(hex) => engine.setBusTint(bus.id, hex)}
+							/>
 						</div>
 					</div>
 				{/snippet}
