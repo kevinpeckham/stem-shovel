@@ -8,6 +8,30 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.285.0] - 2026-12-02
+
+### Added
+
+- **Any color for a stem's tint** (Kevin, 2026-11-30; from
+  docs/backlog.md). The tint row in a stem's ⋯ menu ends in an Any color
+  swatch over the browser's color picker, as a Dawn track has; it wears
+  the color once one is chosen. The color is stored on the stem as a
+  lower-case `#rrggbb` beside the preset ids (`stem.tint` is text, so no
+  migration), and `StemTintSetSchema` takes a preset id, six hex digits
+  after a hash, or null, and nothing else (`HEX_COLOR`: the value goes
+  into a style attribute on every member's page). Dragging in the picker
+  recolors the row at once without saving (`StemActions.preview`, the
+  engine's `retint`); the committed color saves, and a save that fails
+  puts back what the row wore. The row holds ten swatches on one line:
+  20 px for a mouse, 24 px under a finger with the menu 288 px wide. The
+  Stage, arrangement copies, Send to Dawn and the DAW writers already
+  took a hex through `stemTintHex`.
+
+### Changed
+
+- **The Bar numbers menu keeps "As written"** (Kevin, 2026-12-02), now
+  that a replayed section counts on: recorded in docs/audio-engine.md.
+
 ## [0.284.0] - 2026-12-02
 
 ### Changed

@@ -4,6 +4,15 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.285.0] - 2026-12-02
+
+### Added
+
+- **Any color for a stem.** The tint row in a stem's ⋯ menu now ends in
+  a swatch that opens a color picker, beside the eight soft colors. The
+  row takes the color as you pick, and everyone who opens the song sees
+  it.
+
 ## [0.284.0] - 2026-12-02
 
 ### Changed
