@@ -4,6 +4,14 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.286.0] - 2026-12-02
+
+### Added
+
+- **Mandolin and banjo in the tuner.** The tuning menu now has Mandolin
+  (standard) and five-string Banjo (open G) beside the guitar, bass and
+  ukulele tunings.
+
 ## [0.285.1] - 2026-12-02
 
 ### Changed

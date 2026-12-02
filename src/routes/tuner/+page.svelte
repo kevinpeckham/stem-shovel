@@ -10,7 +10,7 @@
 	<title>{data.copy.title || "Tuner"} | Chromatic Instrument Tuner</title>
 	<meta
 		name="description"
-		content="A free chromatic tuner in the browser: guitar, bass and ukulele tunings, a reference pitch you can set, and a needle that reads to the cent. Nothing is recorded."
+		content="A free chromatic tuner in the browser: guitar, bass, ukulele, mandolin and banjo tunings, a reference pitch you can set, and a needle that reads to the cent. Nothing is recorded."
 	/>
 </svelte:head>
 

@@ -8,6 +8,19 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.286.0] - 2026-12-02
+
+### Added
+
+- **Mandolin and banjo tunings in the tuner** (Kevin, 2026-11-24; from
+  docs/backlog.md). Mandolin - Standard is its four courses, G3 D4 A4
+  E5, one target a course. Banjo - Open G is a five-string as its
+  strings lie, the high drone first (g4 D3 G3 B3 D4), re-entrant as the
+  ukulele's row is. A test holds every tuning to notes that differ,
+  since the tuner keys its strings by note. The page's description and
+  the tuner's help text name the two. More banjo tunings are noted in
+  the backlog for Kevin to pick.
+
 ## [0.285.1] - 2026-12-02
 
 ### Changed

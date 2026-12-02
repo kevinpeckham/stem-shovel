@@ -12,13 +12,6 @@ Everything else is added by hand.
 
 ## Kept for later
 
-- **Mandolin and banjo tunings in the tuner** (Kevin, 2026-11-24). The
-  tuner has guitar, bass and ukulele tunings only
-  (`src/lib/constants/tunings.ts`: one row a tuning, MIDI notes low string
-  first). Mandolin is four courses of doubled strings, G3 D4 A4 E5, one
-  target a course. A five-string banjo's open G is re-entrant (the high
-  drone is string 5), as the ukulele row already is. Which banjo tunings
-  beyond open G is Kevin's call.
 - **A stem splitter** (Kevin, 2026-11-13). A tool that takes a stereo or
   mono recording and makes a set of stems from it. Nothing in the app
   separates sources today. A natural home is a tool page beside Convert
@@ -44,6 +37,10 @@ Noticed while working and put to Kevin; he has not said yes to any.
   list the songs whose saved key disagrees with a sure read of their
   chords, for a member to accept one by one. Wait for the bench study of
   the rule before offering it.
+- **More banjo tunings in the tuner.** It has a five-string's open G
+  (v0.286.0, with the mandolin). Double C, open D, sawmill (G modal) and
+  a four-string tenor are one row each in
+  `src/lib/constants/tunings.ts`; which of them is Kevin's call.
 - **A draft that writes a pickup as bar 0.** `@barmark/listen` reports a
   recording's pickup on both paths; drafts leave its beats off (v0.272.0).
 - **A member limit for one account.** An admin can raise one account's
