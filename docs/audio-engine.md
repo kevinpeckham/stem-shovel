@@ -1153,15 +1153,26 @@ the key from them and corrects the first read. Kevin's decision,
 2026-11-30: the rule and the model both on dev, the bench studying the
 same code in parallel.
 
-**The rule** (`utils/keyFromChords.ts`). Each ten-second window
-(`keyWindows`) scores the 24 keys by the chord time whose triad lies in
-the key's scale: 1 a second, the tonic triad half as much again
-(`TONIC_BONUS`), a minor key taking its major V as well. Sevenths and
-sixths count by their triad, a suspended chord by its root and fifth, N
-and X not at all. The best path through the windows with a cost of one
-window's worth per change (`CHANGE_COST`, against the stems' 0.35 of a
-correlation) gives the keys, each from where it begins, named as the
-stems' detector names them. `margin` is the least certain key's lead over
+**The rule** is barmark's since 2026-12-02 (`keyFromLabels`, barmark
+0.29; issue #26): barmark ported the rule this app wrote, and
+`utils/keyFromChords.ts` is now the call and the spelling of its answer,
+so a measured improvement to the rule lands in one place. Before the
+swap, 400 seeded runs gave the same keys and the same margins from the
+app's copy and from barmark's. Each ten-second window scores the 24 keys
+by the chord time whose triad lies in the key's scale: 1 a second, the
+tonic triad half as much again, a minor key taking its major V as well.
+Sevenths and sixths count by their triad, a chord with no third (a
+suspended chord; `C:5`, which the app's copy read as major and the chord
+model never writes) by its root and fifth, N and X not at all. The best
+path through the windows with a cost of one window's worth per change
+(against the stems' 0.35 of a correlation) gives the keys, each from
+where it begins. barmark spells a key with the fewest accidentals (D♭
+major, G♯ minor); `keyName` names it by pitch class as the stems'
+detector does (C♯ major, A♭ minor), so a stored read and a new one are
+spelled alike. `CHORDS_KEY_SURE` is barmark's `KEY_SURE` (a test holds
+them equal). barmark's read also carries `home`, one key for the whole
+song, and a margin and runner-up for each key; the app does not use them
+yet. `margin` is the least certain key's lead over
 the next key as a share of the chord time. A key and its relative hold
 the same chords, so that lead is half the difference of the time spent on
 their tonic chords: on I, IV, V and vi held alike it is 0.
@@ -1308,6 +1319,42 @@ Kevin's machine, like `db:status`). The packages pin each other exactly
 since a caret range would not reach a minor), so they are bumped
 together, with exact pins in package.json.
 
+### The 0.29 bump (2026-12-02)
+
+barmark 0.29.0, `@barmark/render` 0.23.1, `@barmark/score` 0.11.0,
+`@barmark/musicxml` 0.10.0, `@barmark/listen` 0.2.5, `@barmark/sync`
+0.4.5 and `@barmark/midi` 0.4.3 (issues #26 and #27). `db:chart-check`
+read dev's charts the same before and after, and staging's clean. Since
+2026-11-30 each library takes any `barmark` 0.x from a floor, where it
+pinned one minor. `@barmark/fretboard`, which render brings in, was held
+at 0.1.3 by the lockfile with a `barmark` 0.26 of its own: `bun update
+@barmark/fretboard` moved it to 0.1.4 and left one copy of `barmark`.
+What changed for the app:
+
+- **The key rule is barmark's** ("The key from the chords" above).
+- **A replayed section goes on from the count** (render 0.23, Kevin's
+  decision of 2026-11-30). A heading with no bars under it plays its
+  section again, and the grid draws that section's rows again. They
+  showed the numbers the section was written with, so the numbers down
+  the page repeated; now they count on, and every section after counts
+  them too (dev's "Eat All the Clocks" reads 1, 2, 6, 10, 12, 16, 20,
+  24, 26, 30, 34 where it read …20, 10, 12, 12, 24). A repeat still
+  counts its bars once, a chart with no replayed section is numbered as
+  before, and played numbers are unchanged. The engraved Score prints
+  the same numbers (score 0.11).
+- **The app's own bar numbers follow** (`writtenBarsOf`): the transport's
+  bar readout and a draft's "section @ bar" show a chart's number by
+  play position, to match the chart beside them. That number is now the
+  bar's `written` plus the `pageShift` of the heading its pass plays
+  under (`parse.lines`, grammar A.7), which is what the grid draws. On
+  that chart the app's numbers reach 34 with the grid; `written` stops
+  at 24. `PlayedBar.written` itself is unchanged, and the places that
+  use it to tell written bars apart (`chartReadWarnings`,
+  `reflowChartRows`, `barmarkChartBars`) still do.
+- **The menu still says "As written"**: its tip now says a replayed
+  section counts again. Whether the label wants another word is Kevin's
+  call (issue #27).
+
 ### The 0.26 bump (2026-11-30)
 
 barmark 0.26.0, `@barmark/render` 0.22.1, `@barmark/score` 0.10.1,
@@ -1344,19 +1391,21 @@ errors). What changed for the app:
 
 The chart's toolbar on the song page has a Bar numbers menu
 (`BarNumbersChoice`, `src/lib/state/barNumbers.svelte.ts`): **As
-written** (each written bar counted once, what a printed chart and a
-band use; the default) or **As played** (repeats, endings and jumps
+written** (the bars counted down the page, what a printed chart and a
+band use; the default. A repeat's bars count once; since render 0.23 a
+section played again by its heading alone is drawn again and counted
+again, "The 0.29 bump" above) or **As played** (repeats, endings and jumps
 counted out). Played is for lining the chart up with the player beside
 it, which counts bars from the recording's own bar grid: where the two
 disagree, the chart does not reflect the arrangement. The choice is this
 browser's (`stemshovel.song.bar-numbers`), like the spelling.
 
-- The server always draws written numbers. A chart drawn on the server
+- The server always draws the default numbers. A chart drawn on the server
   is drawn in one mode, and changing between the two needs the chart's
   text, so `ChartHtml` sets `bar-numbers="played"` on the element and
   hands it the text, the road numerals and the Key menu already take.
   The editor's preview (`ChartPreview`) carries the attribute too.
-- The engraved Score always prints written numbers, so the menu shows
+- The engraved Score always prints the default numbers, so the menu shows
   only with a grid (the read view's Grid, or the editor's preview).
 - A row played more than once shows each pass (`1 · 5`, `9 … 37` for four
   or more); after an open repeat (`x ...`) the numbers are approximate

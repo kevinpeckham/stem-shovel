@@ -15,6 +15,17 @@ describe("writtenBarsOf", () => {
 		expect(writtenBarsOf("|: C | G :|\n| Am |")).toEqual([1, 2, 1, 2, 3]);
 	});
 
+	it("a section played again by its heading alone goes on from the count, as the grid numbers it (render 0.23, issue #27)", () => {
+		const chart =
+			"## Verse\n| C | F |\n\n## Chorus\n| G | C |\n\n## Verse\n\n## Chorus\n\n## Outro\n| Am | G |\n";
+		expect(writtenBarsOf(chart)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+	});
+	it("a repeat inside a replayed section still shows its bars' numbers again, from where the replay stands on the page", () => {
+		const chart =
+			"## Intro\n| C |\n\n## Verse\n|: C | F :|\n\n## Chorus x2\n| G | C |\n\n## Verse\n\n## Bridge\n| Dm | G |\n\n## Chorus\n";
+		expect(writtenBarsOf(chart)).toEqual([1, 2, 3, 2, 3, 4, 5, 4, 5, 6, 7, 6, 7, 8, 9, 10, 11]);
+	});
+
 	it("is null for a chart that plays no bar", () => {
 		expect(writtenBarsOf("")).toBeNull();
 	});

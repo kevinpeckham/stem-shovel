@@ -25,7 +25,7 @@ export interface BarGrid {
 	meters: { start: number; beatsPerBar: number; beatUnit?: number }[];
 	startAt: number;
 	/**
-	 * The written number of each bar in play order (`written[bar - 1]`),
+	 * The chart's number for each bar in play order (`written[bar - 1]`: its number on the page as the grid shows it by default, utils/writtenBarsOf.ts),
 	 * set only by a grid that follows a chart's timing map
 	 * (barGridOfTiming): the map counts play positions, so after a repeat
 	 * bar 9 may be written bar 5. Readouts show it; every lookup stays on

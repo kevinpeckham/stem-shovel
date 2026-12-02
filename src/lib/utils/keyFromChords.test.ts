@@ -1,4 +1,6 @@
+import { KEY_SURE } from "barmark";
 import { describe, expect, test } from "vite-plus/test";
+import { CHORDS_KEY_SURE } from "#lib/constants/chordsKey.js";
 import type { ChordminiRuns } from "./chordminiRuns";
 import { keyFromChords } from "./keyFromChords";
 
@@ -154,6 +156,38 @@ describe("keyFromChords", () => {
 				),
 			),
 		).toEqual([{ start: 0, value: "B♭ major" }]);
+	});
+
+	test("a key barmark spells another way keeps the detector's name: D♭ major is C♯ major here, G♯ minor is A♭ minor", () => {
+		expect(
+			keysOf(
+				runs(
+					[
+						["Db", 4],
+						["Gb", 2],
+						["Ab", 2],
+						["Db", 4],
+					],
+					4,
+				),
+			),
+		).toEqual([{ start: 0, value: "C♯ major" }]);
+		expect(
+			keysOf(
+				runs(
+					[
+						["G#:min", 4],
+						["C#:min", 2],
+						["D#:7", 2],
+						["G#:min", 4],
+					],
+					4,
+				),
+			),
+		).toEqual([{ start: 0, value: "A♭ minor" }]);
+	});
+	test("the margin the rule is trusted from is the one barmark measured it at", () => {
+		expect(CHORDS_KEY_SURE).toBe(KEY_SURE);
 	});
 
 	test("I and vi held as long as each other: a key and its relative stand level, and the margin says so", () => {

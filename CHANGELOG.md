@@ -8,6 +8,38 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Changed
+
+- **A replayed section's bars count on in the chart, and in the app's
+  own bar numbers** (issue #27; `@barmark/render` 0.23, Kevin's decision
+  of 2026-11-30). A heading with no bars under it plays its section
+  again; the grid draws those rows again and they now go on from the
+  count instead of showing the section's first numbers a second time
+  (dev's "Eat All the Clocks" reads 1, 2, 6, 10, 12, 16, 20, 24, 26, 30,
+  34). The engraved Score prints the same numbers (score 0.11). The
+  transport's bar readout and a draft's "section @ bar" follow
+  (`writtenBarsOf`: a bar's written number plus the `pageShift` of the
+  heading it plays under), so they still match the chart beside them. A
+  chart with no replayed section is numbered as before, and "As played"
+  is unchanged. The Bar numbers menu's tip says a replayed section
+  counts again; its label is still "As written".
+- **The key from the chords is read by barmark's rule** (issue #26).
+  `utils/keyFromChords.ts` held the rule; barmark 0.29 ports it
+  (`keyFromLabels`), and the file is now the call and the app's spelling
+  of the answer (C♯ major where barmark says D♭ major), so stored reads
+  and new ones are named alike. 400 seeded chord runs gave the same keys
+  and margins before and after. No stored song changes.
+
+### Technical
+
+- **barmark 0.29.0**, `@barmark/render` 0.23.1, `@barmark/score` 0.11.0,
+  `@barmark/musicxml` 0.10.0, `@barmark/listen` 0.2.5, `@barmark/sync`
+  0.4.5, `@barmark/midi` 0.4.3 (and `@barmark/fretboard` 0.1.4 in the
+  lockfile, so one copy of `barmark` is installed). `db:chart-check`
+  read dev's charts the same before and after and staging's clean;
+  production's is Kevin's to run (docs/audio-engine.md, "The 0.29
+  bump").
+
 ## [0.283.2] - 2026-12-01
 
 ### Fixed

@@ -2,8 +2,9 @@ import type { ComponentProps } from "svelte";
 import type ContextMenu from "#lib/components/ContextMenu.svelte";
 
 /**
- * How a chart's grid numbers its bars: as written (each written bar counted
- * once, what a printed chart and a band use) or as played (repeats, endings
+ * How a chart's grid numbers its bars: as written (the bars counted down
+ * the page, a repeat's once and a section played again by its heading
+ * counted again, what a printed chart and a band use) or as played (repeats, endings
  * and jumps counted out, `@barmark/render`'s `barNumbers: "played"`), which
  * is what the player beside it counts.
  */
@@ -13,7 +14,8 @@ const BAR_NUMBER_MODES: { id: BarNumbersMode; label: string; short: string; titl
 		id: "written",
 		label: "As written",
 		short: "Written",
-		title: "Each written bar counted once, as on a printed chart",
+		title:
+			"Counted down the page, as on a printed chart: a repeat's bars once, a section played again counted again",
 	},
 	{
 		id: "played",
