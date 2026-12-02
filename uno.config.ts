@@ -703,6 +703,22 @@ export default defineConfig({
 			"field",
 			"block w-full rounded border border-white/15 bg-black/20 px-3 py-2 text-neutral-100 placeholder:text-slate-400 focus:(border-accent outline-none)",
 		],
+		// An address with a fixed start and an editable end ("/band/projects/" + the slug) as one
+		// field: one font, size and line for both parts so they sit on one line, the start never
+		// wrapping. When the two do not fit, the start is cut at its left (its end is what the
+		// slug continues) and the slug keeps at least 6rem.
+		[
+			"slug-field",
+			"mt-1 flex items-center rounded border border-white/15 bg-black/20 pl-3 font-mono text-sm leading-6 focus-within:border-accent",
+		],
+		[
+			"slug-prefix",
+			"flex min-w-0 max-w-[60%] shrink justify-end overflow-hidden whitespace-nowrap",
+		],
+		[
+			"slug-input",
+			"block min-w-24 flex-1 bg-transparent py-2 pr-3 font-mono text-sm leading-6 text-neutral-100 outline-none",
+		],
 		["tab", "px-3 py-1 text-xs"],
 		["tab-active", "tab bg-accent text-oxford"],
 		["tab-idle", "tab hover-current/80"],

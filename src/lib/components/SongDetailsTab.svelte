@@ -82,13 +82,11 @@
 	</label>
 	<label class="block">
 		<span class="text-sm opacity-90">URL</span>
-		<span class="mt-1 flex items-center rounded border border-white/15 bg-black/20">
-			<span class="truncate pl-3 text-sm opacity-90">/projects/{song.project.slug}/</span>
-			<input
-				class="block w-full bg-transparent py-2 pr-3 font-mono text-sm"
-				{...fields.slug.as("text", song.slug)}
-				required
-			/>
+		<span class="slug-field">
+			<span class="slug-prefix opacity-90" title="/projects/{song.project.slug}/"
+				>/projects/{song.project.slug}/</span
+			>
+			<input class="slug-input" {...fields.slug.as("text", song.slug)} required />
 		</span>
 		{@render issues(fields.slug.issues())}
 		<span class="mt-1 block text-xs opacity-80"

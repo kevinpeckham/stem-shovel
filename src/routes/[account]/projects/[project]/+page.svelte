@@ -412,13 +412,12 @@
 					</label>
 					<label class="block">
 						<span class="text-sm text-dim">URL</span>
-						<span class="mt-1 flex items-center rounded border border-white/15 bg-black/20">
-							<span class="pl-3 text-sm text-dim">/{data.account.slug}/projects/</span>
-							<input
-								class="block w-full bg-transparent py-2 pr-3 font-mono text-sm"
-								{...fields.slug.as("text", data.project.slug)}
-								required
-							/>
+						<span class="slug-field">
+							<!-- The whole start as a tip: a long account name is cut at its left. -->
+							<span class="slug-prefix text-dim" title="/{data.account.slug}/projects/"
+								>/{data.account.slug}/projects/</span
+							>
+							<input class="slug-input" {...fields.slug.as("text", data.project.slug)} required />
 						</span>
 						{#each fields.slug.issues() ?? [] as issue (issue.message)}
 							<p class="mt-1 text-sm text-red-400">{issue.message}</p>
