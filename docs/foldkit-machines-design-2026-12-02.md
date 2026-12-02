@@ -1,7 +1,8 @@
 # Foldkit machines behind Svelte components: design
 
-2026-12-02, for Kevin. Status: **proposed, not approved.** Nothing here is
-built in this repository. It follows a two-round spike on the local branch
+2026-12-02, for Kevin. Status: **approved by Kevin on 2026-12-02** ("yes
+amend the rule; proceed with your best recommendations"), with the
+decisions at the end. Nothing here is built in this repository yet. It follows a two-round spike on the local branch
 `spike/foldkit-tuner-embed` and the playbook in
 `kevinpeckham/ok-tuner-foldkit`
 (`docs/sveltekit-to-foldkit-playbook.md`, "Embedding, not moving").
@@ -270,12 +271,14 @@ The names inside the bridge, the exact shape of the snapshot, how the
 idle load is scheduled, the Fallow rule's wording, and the layout of the
 tests, within the rules above.
 
-## For Kevin to decide
+## Decided, 2026-12-02
 
-1. **Amend the client rule at this cost?** About 106 kB gzip where the
-   rule allowed 11.6. This is the decision the rest hangs on.
-2. **The load policy on the home page:** first event only, as proposed,
-   or keep the tuner there as it is today and leave the home page out of
-   the pilot.
-3. **The gate's numbers** above: right, or stricter?
-4. **The spike branch:** keep it until Phase 1 lands, then delete.
+Kevin approved the design and left the open points to the
+recommendations in it:
+
+1. **The client rule is amended,** at this cost: about 106 kB gzip where
+   the rule allowed 11.6. The wording under "Rules" goes into `CLAUDE.md`
+   and the decision record with the pilot.
+2. **On the home page the machine loads on the first event only.**
+3. **The gate's numbers stand** as written.
+4. **The spike branch is kept** until Phase 1 lands, then deleted.

@@ -287,3 +287,13 @@ provoked on dev and seen in Sentry with their tags.
   page that already carries it, or the gain is worth the ~11.6 kB first
   copy; plain state classes and components never do
   (docs/song-page.md "Effect on the client, as a pilot").
+- 2026-12-02: the client rule amended for one more shape, at a far
+  higher price. After a two-round spike on the tuner, Kevin approved a
+  pilot of "Svelte draws, Foldkit decides": a tool's state and decisions
+  in a Foldkit program with no view (Foldkit runs on Effect), drawn by
+  its Svelte component as before. Measured in the spike on `/tuner`:
+  +105.6 kB gzip (230.1 → 335.7), nine times the 11.6 kB copy above,
+  paid once per visit whatever the number of tools. Kevin: "yes amend
+  the rule". The pilot is the tuner alone, with a gate after two weeks
+  and a plain-TypeScript fallback; nothing is built yet
+  (docs/foldkit-machines-design-2026-12-02.md).
