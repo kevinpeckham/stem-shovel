@@ -4619,6 +4619,7 @@ export function songForNotes(songId: string) {
 					id: true,
 					status: true,
 					url: true,
+					sizeBytes: true,
 					playbackStatus: true,
 					playbackUrl: true,
 					gain: true,
@@ -9558,6 +9559,8 @@ export async function songForMix(songId: string, arrangementId: string | null = 
 					id: true,
 					status: true,
 					url: true,
+					// The mix reads a big source without a rendition as a stream (effect/stemInput.ts).
+					sizeBytes: true,
 					channels: true,
 					playbackStatus: true,
 					playbackUrl: true,

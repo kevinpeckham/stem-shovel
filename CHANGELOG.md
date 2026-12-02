@@ -30,6 +30,20 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
   and new ones are named alike. 400 seeded chord runs gave the same keys
   and margins before and after. No stored song changes.
 
+### Fixed
+
+- **A song with dozens of stems gets its mix and its notes** (Sentry
+  STEM-SHOVEL-8E and 6Z). Two songs of 44 and 57 stems failed both jobs
+  on every run with "no space left on device": the jobs function's disk
+  is about 500 MB. The notes job kept every stretch of audio it decoded
+  until the run ended (220 MB for 57 stems before it had transcribed
+  anything); it now deletes each once it is read, and a stem's file once
+  it is found to carry no harmony. A stem with no ready rendition was
+  read as its whole source; the mix and the notes job now encode a
+  source over 64 MB from Blob as it streams (`effect/stemInput.ts`), so
+  it never sits on the disk whole (docs/uploads-and-blob.md, "Jobs that
+  read every stem").
+
 ### Technical
 
 - **barmark 0.29.0**, `@barmark/render` 0.23.1, `@barmark/score` 0.11.0,

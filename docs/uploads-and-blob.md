@@ -464,6 +464,28 @@ MB, so every ffmpeg pass reads it from Blob through its standard input
 lands on the disk (2026-10-28, after a 650 MB recording failed with
 `ENOSPC` on every retry).
 
+**Jobs that read every stem** (2026-12-02; Sentry STEM-SHOVEL-8E and
+6Z). The mix and the notes job put all of a song's stems on that same
+disk, and a song may have sixty. Two songs of 44 and 57 stems failed
+both jobs with `ENOSPC` on every run:
+
+- The notes job kept every stretch it decoded until the run ended: 4 MB
+  a stem for the tonalness pass, 5 MB a tonal stem for each minute
+  transcribed. It now deletes a decoded stretch once it is in memory, a
+  segment's file once it is transcribed, and a stem's file once the
+  tonalness pass finds it carries no harmony (`notes.ts`, "The disk").
+- A stem with no ready rendition was read as its source, whole: one WAV
+  filled the disk before the mix began. `stemInputFile`
+  (`effect/stemInput.ts`), which both jobs use, takes the rendition when
+  there is one, downloads a source of up to 64 MB
+  (`STEM_INPUT_DISK_BYTES`), and encodes a bigger one from Blob as it
+  streams (ffmpeg's stdin to AAC at the rendition's bitrate), so the
+  file on disk is what the rendition would have been.
+
+`/tmp` is shared by every job running on an instance, so a job's own
+budget is not the whole story: a job that holds files should hold as
+few, for as short a time, as it can.
+
 **The page** (`/[account]/sessions`, members only,
 `listRecordingSessions`): a toolbar in the title row, at the right of
 the page copy from sm as the Idea Recorder's (`PageCopyHeader`'s

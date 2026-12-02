@@ -2,7 +2,7 @@ import { accessOfUrl } from "#lib/utils/blobAccess.js";
 import { mixPathname } from "#lib/server/blob.js";
 import type { songForMix } from "#lib/server/data.js";
 import { FADER_MAX } from "#lib/audio/engine.svelte.js";
-import { downloadToFile } from "#lib/server/effect/blobIo.js";
+import { stemInputFile } from "#lib/server/effect/stemInput.js";
 import { BlobError, type DbError, type FfmpegError } from "#lib/server/effect/errors.js";
 import { runFfmpeg } from "#lib/server/effect/ffmpeg.js";
 import { tempDir } from "#lib/server/effect/resources.js";
@@ -152,15 +152,17 @@ function renderMixEffect(
 		for (const r of req.stems) {
 			const stem = song.stems.find((s) => s.id === r.id);
 			if (!stem) return yield* Effect.die(new Error(`stem ${r.id} is not in this song`));
-			inputs.push({ url: playbackOrSource(stem), gain: r.gain, pan: r.pan ?? 0 });
+			inputs.push({ stem, gain: r.gain, pan: r.pan ?? 0 });
 		}
 		const dir = yield* tempDir("mix-");
-		// concurrency 3: one failure interrupts the other downloads.
+		// Each stem's rendition, or its source when it has none: a big source is encoded as it
+		// streams, never stored whole (effect/stemInput.ts). concurrency 3: one failure interrupts
+		// the other downloads.
 		const files = yield* Effect.forEach(
 			inputs,
-			({ url }, i) => {
+			({ stem }, i) => {
 				const file = join(dir, `in-${i}`);
-				return Effect.as(downloadToFile(url, file), file);
+				return Effect.as(stemInputFile(stem, file), file);
 			},
 			{ concurrency: 3 },
 		);

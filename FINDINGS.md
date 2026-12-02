@@ -7,6 +7,22 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A job's temp dir is cleaned at the end, which is too late for a job that decodes per stem (2026-12-02)
+
+`tempDir` (effect/resources.ts) removes a job's directory when its scope
+closes, so nothing leaks between runs. Within a run that is no bound:
+the notes job decoded 30 s of every stem to a 4 MB file and kept them
+all, and a song of 57 stems wrote 220 MB beside its 57 renditions and
+hit the function's 500 MB `/tmp` (`ENOSPC`, reported by ffmpeg as "Error
+closing file" on whichever write came next, and by another job on the
+same instance as a failed Blob read). Sentry showed six events; the
+runtime logs showed it failing on every run for that song, about a
+minute in. Delete a decoded file as soon as it is read
+(`Effect.ensuring`), and size what a job holds by the largest song, not
+the usual one. The events' breadcrumbs gave the stem count (one Blob
+read a stem), which is what made the cause plain. From Sentry
+STEM-SHOVEL-8E and 6Z.
+
 ## UnoCSS's `touch-pan-y` computes to `auto` here; write the property out (2026-12-01)
 
 presetWind4 emits `touch-pan-y` as `touch-action: var(--un-pan-x)

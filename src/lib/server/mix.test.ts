@@ -186,6 +186,8 @@ describe("ensureOriginalMixEffect", () => {
 
 	type Read = (url: string) => Response;
 	interface Options {
+		/** The song the job finds; `ready` without. */
+		song?: Mixable;
 		read?: Read;
 		ffmpeg?: "never";
 		setFails?: boolean;
@@ -193,7 +195,13 @@ describe("ensureOriginalMixEffect", () => {
 	}
 
 	/** Fake layers that record what the job did; the Ffmpeg fake writes the output it is given. */
-	function fakes({ read = () => new Response("audio"), ffmpeg, setFails, claim = true }: Options) {
+	function fakes({
+		song: found = ready,
+		read = () => new Response("audio"),
+		ffmpeg,
+		setFails,
+		claim = true,
+	}: Options) {
 		const log = {
 			reads: [] as string[],
 			puts: [] as string[],
@@ -202,6 +210,8 @@ describe("ensureOriginalMixEffect", () => {
 			released: 0,
 			ran: 0,
 			dir: "",
+			/** Each ffmpeg run: its input, and whether a stream was piped into it. */
+			runs: [] as { input: string; piped: boolean }[],
 		};
 		const layer = Layer.mergeAll(
 			Layer.succeed(BlobStore, {
@@ -212,7 +222,7 @@ describe("ensureOriginalMixEffect", () => {
 			}),
 			Layer.succeed(Db, {
 				call: (op) => Effect.die(new Error(`unexpected Db.call ${op}`)),
-				songForMix: () => Effect.succeed(ready),
+				songForMix: () => Effect.succeed(found),
 				claimSongMix: () => Effect.succeed(claim),
 				releaseSongMix: () => Effect.sync(() => void log.released++),
 				setSongMix: (_id, mix) =>
@@ -221,9 +231,11 @@ describe("ensureOriginalMixEffect", () => {
 						: Effect.sync(() => void log.set.push(mix)),
 			}),
 			Layer.succeed(Ffmpeg, {
-				run: (args) => {
+				run: (args, options) => {
 					const output = args.at(-1)!;
 					log.ran++;
+					log.runs.push({ input: args[args.indexOf("-i") + 1]!, piped: !!options?.input });
+					options?.input?.resume();
 					log.dir = dirname(output);
 					if (ffmpeg === "never") return Effect.never;
 					return Effect.promise(() => writeFile(output, "mp3")).pipe(
@@ -268,6 +280,24 @@ describe("ensureOriginalMixEffect", () => {
 		expect(log.set).toEqual([{ url: "https://blob/new-mix.mp3", key: expect.any(String) }]);
 		expect(log.deleted).toEqual([["https://blob/old-mix.mp3"]]);
 		expect(log.released).toBe(0);
+		await gone(log.dir);
+	});
+
+	test("a stem with no rendition and a source too big for the disk is encoded as it streams, then mixed (Sentry STEM-SHOVEL-6Z)", async () => {
+		const big = {
+			...ready,
+			stems: ready.stems.map((s) =>
+				s.id === "stemB" ? { ...s, playbackStatus: "failed", sizeBytes: 400 * 1024 * 1024 } : s,
+			),
+		} as unknown as Mixable;
+		const { exit, log } = await run({ song: big });
+		expect(Exit.isSuccess(exit)).toBe(true);
+		expect(log.reads).toEqual(["https://blob/a.m4a", "https://blob/b.wav"]);
+		// One run encodes the WAV from its stream; the mix then reads two files.
+		expect(log.runs).toHaveLength(2);
+		expect(log.runs[0]).toEqual({ input: "pipe:0", piped: true });
+		expect(log.runs[1]!.piped).toBe(false);
+		expect(log.puts).toHaveLength(1);
 		await gone(log.dir);
 	});
 

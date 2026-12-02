@@ -10,7 +10,7 @@ import {
 	songForNotes,
 } from "#lib/server/data.js";
 import { mixKeyOf } from "#lib/server/mix.js";
-import { downloadToFile } from "#lib/server/effect/blobIo.js";
+import { stemInputFile } from "#lib/server/effect/stemInput.js";
 import type { BlobError, DbError, FfmpegError } from "#lib/server/effect/errors.js";
 import { requireFfmpeg, runFfmpeg } from "#lib/server/effect/ffmpeg.js";
 import { tempDir } from "#lib/server/effect/resources.js";
@@ -23,7 +23,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 /**
@@ -37,16 +37,31 @@ import { dirname, join } from "node:path";
  *
  * An Effect program (docs/effect-adoption.md, Phase 2) behind the Promise
  * export: the `notesStartedAt` lock is a scoped resource released on any
- * failure or interruption, the temp dir is scoped, Blob reads retry a
- * transient failure, the tonalness decodes run two at a time, and every
+ * failure or interruption, the temp dir is scoped (and what a run decodes
+ * into it is deleted as soon as it is read, "The disk" below), Blob reads
+ * retry a transient failure, the tonalness decodes run two at a time, and every
  * ffmpeg and the transcriber child run under `JobTuning`'s time limit with
  * the child killed when it is reached.
+ */
+/**
+ * The disk. A function's `/tmp` is about 500 MB, shared by every job on the
+ * instance, and a song may have sixty stems. So a run keeps only what it
+ * still needs: a decoded stretch (4 to 5 MB) is deleted once it is in
+ * memory, a segment's file once it is transcribed, and a stem's file once
+ * the tonalness pass finds it carries no harmony. Until 2026-12-02 every
+ * decode stayed until the run ended: a song of 57 stems wrote 220 MB in the
+ * tonalness pass beside its 57 renditions and failed with ENOSPC every run
+ * (Sentry STEM-SHOVEL-8E).
  */
 const SEGMENT = 60;
 const BUDGET_MS = 200_000;
 const MODEL_RATE = 22050;
 /** Decodes in flight at once for the tonalness pass (each a 30 s PCM file and an ffmpeg). */
 const DECODES = 2;
+/** A stem counts as carrying harmony from this share of the most tonal stem's tonalness. */
+const TONAL_MIN = 0.35;
+/** Removes a file the run is done with; a file already gone is fine. */
+const discard = (file: string) => Effect.promise(() => rm(file, { force: true }));
 
 type NotesError = BlobError | DbError | FfmpegError | TranscriberError | Cause.TimeoutError;
 
@@ -191,6 +206,8 @@ function decode(file: string, start: number, seconds: number, rate: number) {
 	).pipe(
 		Effect.andThen(Effect.promise(() => readFile(out))),
 		Effect.map((raw) => new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4)),
+		// In memory now (or the decode failed): the file goes, so decodes do not pile up on the disk.
+		Effect.ensuring(discard(out)),
 	);
 }
 
@@ -225,12 +242,11 @@ function planOf(song: NotesSong | undefined) {
 	return { stems, key, duration, fresh, from: fresh ? 0 : song.notesDoneSeconds };
 }
 
-/** Each stem's rendition (or its source when it has none) into `dir`, one at a time. */
+/** Each stem's rendition (or its source when it has none, a big one encoded as it streams: effect/stemInput.ts) into `dir`, one at a time. */
 function downloadStems(stems: NonNullable<ReturnType<typeof planOf>>["stems"], dir: string) {
 	return Effect.forEach(stems, (s, i) => {
 		const file = join(dir, `stem-${i}`);
-		const url = s.playbackStatus === "ready" && s.playbackUrl ? s.playbackUrl : s.url;
-		return Effect.as(downloadToFile(url, file), file);
+		return Effect.as(stemInputFile(s, file), file);
 	});
 }
 
@@ -263,7 +279,7 @@ function transcribeSegment(
 	return Effect.gen(function* () {
 		let mono: Float32Array | null = null;
 		for (const [i, f] of files.entries()) {
-			if (weights[i] < 0.35) continue;
+			if (weights[i] < TONAL_MIN) continue;
 			const data = yield* decode(f, start, seconds, MODEL_RATE);
 			mono ??= new Float32Array(data.length);
 			for (let k = 0; k < Math.min(data.length, mono.length); k++) mono[k] += data[k] * weights[i];
@@ -275,7 +291,7 @@ function transcribeSegment(
 		const segmentFile = join(dir, `segment-${Math.round(start)}.raw`);
 		const pcm = Buffer.from(mono.buffer, mono.byteOffset, mono.byteLength);
 		yield* Effect.promise(() => writeFile(segmentFile, pcm));
-		const notes = yield* transcribeFile(segmentFile);
+		const notes = yield* transcribeFile(segmentFile).pipe(Effect.ensuring(discard(segmentFile)));
 		return notes.map((n): Note => ({ ...n, start: start + n.start, end: start + n.end }));
 	});
 }
@@ -304,6 +320,10 @@ export function ensureSongNotesEffect(songId: string): Effect.Effect<void, Notes
 		const dir = yield* tempDir("notes-");
 		const files = yield* downloadStems(plan.stems, dir);
 		const weights = yield* tonalWeights(files);
+		// A stem that carries no harmony is never read again.
+		yield* Effect.forEach(files, (file, i) =>
+			weights[i]! < TONAL_MIN ? discard(file) : Effect.void,
+		);
 		let done = plan.from;
 		while (done < plan.duration && Date.now() - started < BUDGET_MS) {
 			const seconds = Math.min(SEGMENT, plan.duration - done);

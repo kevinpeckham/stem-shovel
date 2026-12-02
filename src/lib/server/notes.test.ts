@@ -4,6 +4,7 @@ import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import { readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { dirname } from "node:path";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { DbError, FfmpegError } from "#lib/server/effect/errors.js";
 import { BlobStore, Db, Ffmpeg } from "#lib/server/effect/services.js";
@@ -39,7 +40,8 @@ const stem = (i: number) => ({
 });
 
 function run(failing: (args: string[]) => boolean) {
-	const flight = { now: 0, max: 0, ran: 0 };
+	// `raw`: the most decoded-audio files the job's dir held when a decode began (they are 4 MB a stem in production).
+	const flight = { now: 0, max: 0, ran: 0, raw: 0, dir: "" };
 	const layer = Layer.mergeAll(
 		Layer.succeed(BlobStore, {
 			read: () => Effect.sync(() => new Response("audio")),
@@ -60,6 +62,11 @@ function run(failing: (args: string[]) => boolean) {
 					flight.ran++;
 					flight.now++;
 					flight.max = Math.max(flight.max, flight.now);
+					flight.dir = dirname(args.at(-1)!);
+					const held = (yield* Effect.promise(() => readdir(flight.dir))).filter((f) =>
+						f.endsWith(".raw"),
+					);
+					flight.raw = Math.max(flight.raw, held.length);
 					yield* Effect.sleep("20 millis");
 					if (failing(args))
 						return yield* new FfmpegError({ code: 1, stderr: "Invalid data", timedOut: false });
@@ -98,5 +105,37 @@ describe("ensureSongNotes", () => {
 		expect(h.data.appendSongNotes).not.toHaveBeenCalled();
 		expect(h.data.finishSongNotes).not.toHaveBeenCalled();
 		expect(await notesDirs()).toEqual(before);
+	});
+
+	const song = (stems: number) => ({
+		noAi: false,
+		project: { noAi: false },
+		notesKey: null,
+		notesDoneSeconds: 0,
+		stems: Array.from({ length: stems }, (_, i) => stem(i)),
+	});
+
+	test("decoded audio is deleted as soon as it is read: a song of many stems never holds more than the decodes in flight (Sentry STEM-SHOVEL-8E)", async () => {
+		h.data.songForNotes.mockResolvedValue(song(12));
+		const { flight } = await run(() => false);
+		expect(flight.ran).toBeGreaterThanOrEqual(12);
+		// Two decodes run at once; with the files kept, the twelfth decode would find eleven.
+		expect(flight.raw).toBeLessThanOrEqual(2);
+	});
+
+	test("the stems that carry no harmony are deleted once that is known, and the job reads on without them", async () => {
+		h.data.songForNotes.mockResolvedValue(song(5));
+		const before = await notesDirs();
+		let left: string[] | null = null;
+		h.data.finishSongNotes.mockImplementationOnce(async () => {
+			const [dir] = (await notesDirs()).filter((d) => !before.includes(d));
+			left = await readdir(`${tmpdir()}/${dir}`);
+		});
+		h.data.appendSongNotes.mockClear();
+		// The fake decodes are silence: no stem is tonal, so none is transcribed.
+		const { exit } = await run(() => false);
+		expect(Exit.isSuccess(exit)).toBe(true);
+		expect(h.data.appendSongNotes).toHaveBeenCalled();
+		expect(left).toEqual([]);
 	});
 });
