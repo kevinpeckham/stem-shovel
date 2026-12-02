@@ -141,6 +141,63 @@ describe("StemMenu", () => {
 		expect(screen.getByRole("button", { name: "Remove" })).toBeTruthy();
 	});
 
+	test("Any color: a member picks any color; the row previews it while dragging and the committed one saves in lower case", async () => {
+		const user = userEvent.setup();
+		const { actions, tint } = setup(true);
+		const preview = vi.spyOn(actions, "preview").mockImplementation(() => {});
+		await user.click(screen.getByRole("button", { name: "Bass: options" }));
+		const any = screen.getByLabelText("Any color") as HTMLInputElement;
+		expect(any.type).toBe("color");
+		await fireEvent.input(any, { target: { value: "#C0FFEE" } });
+		expect(preview).toHaveBeenCalledWith("s1", "#c0ffee", "sea");
+		expect(tint).not.toHaveBeenCalled();
+		await fireEvent.change(any, { target: { value: "#C0FFEE" } });
+		expect(tint).toHaveBeenCalledWith("s1", "#c0ffee");
+	});
+
+	test("Any color wears the stem's custom color, with no preset pressed; a preset stem shows it unchosen", async () => {
+		const user = userEvent.setup();
+		const custom = render(StemMenu, {
+			props: {
+				stem: { id: "s2", label: "Keys", tint: "#c0ffee" } as never,
+				row,
+				actions: new StemActions({
+					song: () => ({ id: "song1", version: "1.0.0" }),
+					onsaved: vi.fn(),
+				}),
+				canEdit: true,
+			},
+		});
+		await user.click(screen.getByRole("button", { name: "Keys: options" }));
+		const any = screen.getByLabelText("Any color") as HTMLInputElement;
+		expect(any.value).toBe("#c0ffee");
+		const swatch = any.closest("label") as HTMLElement;
+		expect(swatch.dataset.chosen).toBe("true");
+		expect(swatch.style.background).toMatch(/#c0ffee|rgb\(192, 255, 238\)/);
+		expect(screen.getByRole("button", { name: "No tint" })).toHaveAttribute(
+			"aria-pressed",
+			"false",
+		);
+		for (const b of screen.getAllByRole("button", { name: /^Tint / }))
+			expect(b).toHaveAttribute("aria-pressed", "false");
+		custom.unmount();
+
+		setup(true);
+		await user.click(screen.getByRole("button", { name: "Bass: options" }));
+		const unchosen = (screen.getByLabelText("Any color") as HTMLInputElement).closest(
+			"label",
+		) as HTMLElement;
+		expect(unchosen.dataset.chosen).toBe("false");
+		expect(unchosen.style.background).toMatch(/conic-gradient/);
+	});
+
+	test("a visitor gets no Any color", async () => {
+		const user = userEvent.setup();
+		setup(false, true, false);
+		await user.click(screen.getByRole("button", { name: "Bass: options" }));
+		expect(screen.queryByLabelText("Any color")).toBeNull();
+	});
+
 	test("a replace in flight and a MIDI error show on the menu", async () => {
 		const user = userEvent.setup();
 		const { actions } = setup(true);

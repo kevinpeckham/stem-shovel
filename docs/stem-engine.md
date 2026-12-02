@@ -168,6 +168,25 @@ A muted or un-soloed row drops its tint with its brightness. The
 manifest carries `tint`, the engine keeps it on `StemState.tint`, and a
 refreshed manifest re-tints in place (`retint`), as a rename relabels.
 
+**Any color** (2026-12-02, Kevin's request of 2026-11-30): the tint row
+ends in a round swatch over the browser's `<input type="color">`, as a
+Dawn track's does (docs/multitrack-recorder.md "Track colors"); it
+wears the stem's color once one is chosen. `stem.tint` is plain text,
+so it holds a preset's id or a `#rrggbb` with no migration, and
+`stemTintHex` gives a hex back as it is, so the row, the Stage, Dawn and
+the DAW writers draw it unchanged. `StemTintSetSchema` takes a preset's
+id, null, or six hex digits after a hash (`HEX_COLOR` in
+`stemTints.ts`, either case in, lower case stored); anything else (a
+short form, alpha, a name, `rgb()`, anything after the color) is
+refused, which matters because the value is written into a style
+attribute on every member's page. The picker saves on `change`, once a
+color is committed; while it is dragged, `input` only previews:
+`StemActions.preview` calls the engine's `retint` through the page's
+`retint` option, and a save that fails puts back the tint the row had
+before the preview. All ten swatches stay on one row: 20 px in a menu
+256 px wide, and for a finger (`media-touch:`) 24 px in a menu 288 px
+wide.
+
 ## The Stage (2026-10-16)
 
 A second view of the same mix (docs/visual-mixer.md has the design and

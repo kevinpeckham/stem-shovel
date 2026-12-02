@@ -1,4 +1,3 @@
-import type { StemTint } from "#lib/constants/stemTints.js";
 import { MIDI_MAX_BYTES } from "#lib/constants/midiFormats.js";
 import {
 	renameStem,
@@ -30,6 +29,8 @@ export interface StemActionsOptions {
 	song: () => StemActionsSong;
 	/** After a save: the page's data again (refreshAll). */
 	onsaved: () => Promise<void>;
+	/** Recolor a row in the player without saving, for a color still being picked (the engine's retint); none, no preview. */
+	retint?: (stemId: string, tint: string | null) => void;
 }
 
 /** A stem's new file on its way: the upload's percent, then decoding, or why it failed. */
@@ -62,6 +63,8 @@ export class StemActions {
 	versionOffer = $state(false);
 	versionBusy = $state(false);
 	#opts: StemActionsOptions;
+	/** The tint each previewed row had before its preview began, to put back if the color is not saved. */
+	#beforePreview = new Map<string, string | null>();
 
 	constructor(opts: StemActionsOptions) {
 		this.#opts = opts;
@@ -131,14 +134,32 @@ export class StemActions {
 		}
 	};
 
-	/** The row's tint from the menu: saved on the song, the player retints in place on the refresh. */
-	tint = async (stemId: string, tint: StemTint | null) => {
+	/**
+	 * The row's tint from the menu (a preset's id, a `#rrggbb` or null): saved
+	 * on the song, the player retints in place on the refresh. A save that
+	 * fails puts back what the row wore before a preview.
+	 */
+	tint = async (stemId: string, tint: string | null) => {
+		const before = this.#beforePreview.get(stemId);
+		const previewed = this.#beforePreview.delete(stemId);
 		try {
 			await setStemTint({ id: stemId, tint });
 			await this.#opts.onsaved();
 		} catch (e) {
+			if (previewed) this.#opts.retint?.(stemId, before ?? null);
 			notify(`Could not set the tint: ${errorMessage(e)}`, { kind: "error" });
 		}
+	};
+
+	/**
+	 * A color still being picked: the row wears it at once, nothing is saved
+	 * (a save is a command and a refresh, too much for every step of a drag).
+	 * `current` is what the row wears now; the first preview remembers it.
+	 */
+	preview = (stemId: string, tint: string, current: string | null) => {
+		if (!this.#opts.retint) return;
+		if (!this.#beforePreview.has(stemId)) this.#beforePreview.set(stemId, current);
+		this.#opts.retint(stemId, tint);
 	};
 
 	/** One save from the row menu's fields: refreshes on success; says what failed and answers false otherwise, so the field keeps what was typed. */

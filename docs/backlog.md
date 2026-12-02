@@ -12,14 +12,6 @@ Everything else is added by hand.
 
 ## Kept for later
 
-- **A custom color for a stem's tint** (Kevin, 2026-11-30). The stem
-  row's menu offers no tint and eight presets
-  (`src/lib/constants/stemTints.ts`, stored by id on the stem). Add a
-  color picker beside them for any color, as a Dawn track has (a round
-  swatch over the browser's picker, docs/multitrack-recorder.md "Track
-  colors"). `stem.tint` holds a preset's id today, so a custom color
-  needs the column to take a hex as well, and everything that reads a
-  tint (`stemTintHex`, the waveform, the Stage) to accept one.
 - **Mandolin and banjo tunings in the tuner** (Kevin, 2026-11-24). The
   tuner has guitar, bass and ukulele tunings only
   (`src/lib/constants/tunings.ts`: one row a tuning, MIDI notes low string

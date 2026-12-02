@@ -68,10 +68,30 @@ describe("DefaultMixSchema", () => {
 });
 
 describe("StemTintSetSchema", () => {
-	it("takes a palette id or null, nothing else", () => {
+	it("takes a palette id or null", () => {
 		expect(v.parse(StemTintSetSchema, { id, tint: "sage" }).tint).toBe("sage");
 		expect(v.parse(StemTintSetSchema, { id, tint: null }).tint).toBeNull();
-		expect(v.safeParse(StemTintSetSchema, { id, tint: "#ff0000" }).success).toBe(false);
+	});
+	it("takes any color as six hex digits, in either case, and keeps it in lower case", () => {
+		expect(v.parse(StemTintSetSchema, { id, tint: "#ff0000" }).tint).toBe("#ff0000");
+		expect(v.parse(StemTintSetSchema, { id, tint: "#C0FfEe" }).tint).toBe("#c0ffee");
+	});
+	it("refuses anything else: it is written into a style attribute on other members' pages", () => {
+		for (const tint of [
+			"#f00",
+			"ff0000",
+			"#ff0000aa",
+			"#ff000",
+			"#gg0000",
+			"red",
+			"rgb(255, 0, 0)",
+			"#ff0000;background:url(x)",
+			"#ff0000\n",
+			" #ff0000",
+			"Sage",
+			"",
+		])
+			expect(v.safeParse(StemTintSetSchema, { id, tint }).success, tint).toBe(false);
 	});
 });
 

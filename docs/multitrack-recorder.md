@@ -1395,9 +1395,10 @@ color into the palette tint when it is one of Dawn's own exactly (a
 color Dawn wrote, coming back) and keeps any other, so a DAWproject's
 `color`, a Reaper `PEAKCOL` and a Live palette index all come in as the
 DAW had them; the former "nearest tint" and "left uncolored" notes are
-gone (and with them `nearestStemTint` and the hue match). The stem
-player's own stems keep their picklist of tints: a Dawn color stays in
-Dawn.
+gone (and with them `nearestStemTint` and the hue match). Since
+2026-12-02 the stem player's stems take any color too (docs/stem-engine.md
+"Tints"), and a stem's custom color goes to Dawn with the song's stems
+as it is.
 
 ## Song metadata in the files (2026-10-23, docs/dawproject-plan.md "What the format carries that Dawn lacks" 11)
 

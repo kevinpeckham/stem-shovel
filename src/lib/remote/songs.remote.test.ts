@@ -254,6 +254,15 @@ describe("editor-gated functions", () => {
 			outcome: { id: STEM, tint: "sage" },
 		},
 		{
+			name: "setStemTint, any color: stored in lower case",
+			fn: songs.setStemTint,
+			input: { id: STEM, tint: "#C0FFEE" },
+			arrange: () => data.setStemTint.mockResolvedValue({ id: STEM, tint: "#c0ffee" }),
+			dataFn: "setStemTint",
+			args: [ACCOUNT, STEM, "#c0ffee"],
+			outcome: { id: STEM, tint: "#c0ffee" },
+		},
+		{
 			name: "setStemDetail",
 			fn: songs.setStemDetail,
 			input: { id: STEM, field: "instrument", value: " Bass guitar " },

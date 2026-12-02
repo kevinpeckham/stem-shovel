@@ -3,7 +3,7 @@
 	import type { StemState } from "#lib/audio/types.js";
 	import { MIDI_ACCEPT } from "#lib/constants/midiFormats.js";
 	import { STEM_ACCEPT } from "#lib/constants/stemFormats.js";
-	import { STEM_TINTS } from "#lib/constants/stemTints.js";
+	import { HEX_COLOR, STEM_TINTS, stemTintHex } from "#lib/constants/stemTints.js";
 	import { deleteStem, removeStemMidi } from "#lib/remote/songs.remote.js";
 	import type { StemActions } from "#lib/state/stemActions.svelte.js";
 	import { saveAs } from "#lib/upload.js";
@@ -68,6 +68,12 @@
 	let remove = $derived(deleteStem.for(stem.id));
 	let dropMidi = $derived(removeStemMidi.for(stem.id));
 	let midi = $derived(actions.midiJobs[stem.id]);
+	/** The stem wears a color of its own, not one of the presets. */
+	const custom = $derived(HEX_COLOR.test(stem.tint ?? ""));
+	/** A tint swatch: 20 px for a mouse, 24 px for a finger (the menu widens to hold ten of them). */
+	const SWATCH = "h-5 w-5 shrink-0 rounded-full media-touch:h-6 media-touch:w-6";
+	/** Any color's swatch before one is chosen: the palette's hues around the wheel, as Dawn's. */
+	const ANY_COLOR = "conic-gradient(#c98a9c, #d2bc8f, #95b59a, #7fb2c2, #a99bc9, #c98a9c)";
 </script>
 
 {#if row}
@@ -76,7 +82,7 @@
 	{#snippet stemMenuBody()}
 		<!-- Three sections, a rule between them (Kevin, 2026-11-30): what the stem is, what can be done with it, its tint. -->
 		<div
-			class="w-64 max-w-[calc(100vw-1.5rem)] px-1 text-sm [&>section+section]:(mt-2 border-t border-current/15 pt-2)"
+			class="w-64 max-w-[calc(100vw-1.5rem)] px-1 media-touch:w-72 text-sm [&>section+section]:(mt-2 border-t border-current/15 pt-2)"
 		>
 			<section aria-label="{stem.label}: details">
 				{@render details(row)}
@@ -231,15 +237,16 @@
 {/snippet}
 
 {#snippet tintGroup()}
-	<!-- The row's tint (constants/stemTints.ts): the palette as swatches, none first; shared with the song. -->
-	<div class="px-3 py-1.5" role="group" aria-label="{stem.label}: tint">
+	<!-- The row's tint (constants/stemTints.ts): the palette as swatches, none first, any color last; shared with the song. -->
+	<div class="px-2 py-1.5" role="group" aria-label="{stem.label}: tint">
 		<!-- Named for a screen reader; the swatches say it to the eye. -->
 		<div class="sr-only">Tint</div>
-		<!-- One row, never wrapped: no tint and the eight presets, spread across the menu (Kevin, 2026-11-30). -->
-		<div class="flex justify-between gap-1">
+		<!-- One row, never wrapped: no tint, the eight presets and any color, spread across the menu (Kevin, 2026-11-30).
+		     Ten swatches of 20 px fit the menu's 256 px; for a finger they grow to 24 px and the menu to 288 px. -->
+		<div class="flex justify-between gap-0.5">
 			<button
 				type="button"
-				class="h-5 w-5 shrink-0 rounded-full border {stem.tint
+				class="{SWATCH} border {stem.tint
 					? 'border-white/30 hover:border-white/70'
 					: 'border-white ring-1 ring-white/60'} bg-blue-300/60"
 				aria-label="No tint"
@@ -250,7 +257,7 @@
 			{#each STEM_TINTS as t (t.id)}
 				<button
 					type="button"
-					class="h-5 w-5 shrink-0 rounded-full border {stem.tint === t.id
+					class="{SWATCH} border {stem.tint === t.id
 						? 'border-white ring-1 ring-white/60'
 						: 'border-white/30 hover:border-white/70'}"
 					style:background-color={t.hex}
@@ -260,6 +267,26 @@
 					onclick={() => actions.tint(stem.id, t.id)}
 				></button>
 			{/each}
+			<!-- Any color, as a Dawn track has (docs/multitrack-recorder.md "Track colors"): a round swatch over the browser's
+			     color picker that wears the color once one is chosen. A drag previews on the row; the committed color saves. -->
+			<label
+				class="{SWATCH} relative overflow-hidden border cursor-pointer {custom
+					? 'border-white ring-1 ring-white/60'
+					: 'border-white/30 hover:border-white/70'}"
+				style:background={custom ? stem.tint : ANY_COLOR}
+				title={custom ? `Any color (${stem.tint})` : "Any color"}
+				data-chosen={custom}
+			>
+				<input
+					type="color"
+					class="absolute -inset-2 h-[calc(100%+1rem)] w-[calc(100%+1rem)] cursor-pointer opacity-0"
+					aria-label="Any color"
+					value={stemTintHex(stem.tint) ?? "#7fb2c2"}
+					oninput={(e) =>
+						actions.preview(stem.id, e.currentTarget.value.toLowerCase(), stem.tint ?? null)}
+					onchange={(e) => actions.tint(stem.id, e.currentTarget.value.toLowerCase())}
+				/>
+			</label>
 		</div>
 	</div>
 {/snippet}

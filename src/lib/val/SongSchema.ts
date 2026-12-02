@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { STEM_TINT_IDS } from "../constants/stemTints";
+import { HEX_COLOR, STEM_TINT_IDS } from "../constants/stemTints";
 import { FADER_MAX } from "../constants/fader";
 import { ArrangementRefSchema } from "./ArrangementSchema";
 import { NameSchema } from "./NameSchema";
@@ -118,8 +118,13 @@ export const StemNotesSetSchema = v.object({
 	),
 });
 
-/** A stem's tint (constants/stemTints.ts), or null for none. */
+/**
+ * A stem's tint (constants/stemTints.ts): a preset's id, any color as a
+ * `#rrggbb` (kept in lower case, as Dawn's track colors are), or null for none.
+ */
 export const StemTintSetSchema = v.object({
 	id: NanoIdSchema,
-	tint: v.nullable(v.picklist(STEM_TINT_IDS)),
+	tint: v.nullable(
+		v.union([v.picklist(STEM_TINT_IDS), v.pipe(v.string(), v.regex(HEX_COLOR), v.toLowerCase())]),
+	),
 });

@@ -134,6 +134,48 @@ describe("StemActions", () => {
 		expect(notify).toHaveBeenCalledWith("Could not set the tint: Not allowed", { kind: "error" });
 	});
 
+	test("preview retints the row in the player without saving; a committed color saves", async () => {
+		const retint = vi.fn();
+		const onsaved = vi.fn(async () => {});
+		const actions = new StemActions({
+			song: () => ({ id: "song1", version: "1.2.3" }),
+			onsaved,
+			retint,
+		});
+		actions.preview("s1", "#c0ffee", "sea");
+		actions.preview("s1", "#c0fff0", "#c0ffee");
+		expect(retint).toHaveBeenLastCalledWith("s1", "#c0fff0");
+		expect(remote.setStemTint).not.toHaveBeenCalled();
+		await actions.tint("s1", "#c0fff0");
+		expect(remote.setStemTint).toHaveBeenCalledWith({ id: "s1", tint: "#c0fff0" });
+		expect(onsaved).toHaveBeenCalledOnce();
+		expect(retint).toHaveBeenCalledTimes(2);
+	});
+
+	test("a previewed color that fails to save puts back the tint the row had before the preview", async () => {
+		const retint = vi.fn();
+		const actions = new StemActions({
+			song: () => ({ id: "song1", version: "1.2.3" }),
+			onsaved: vi.fn(async () => {}),
+			retint,
+		});
+		actions.preview("s1", "#c0ffee", "sea");
+		actions.preview("s1", "#c0fff0", "#c0ffee");
+		remote.setStemTint.mockRejectedValueOnce(new Error("Not allowed"));
+		await actions.tint("s1", "#c0fff0");
+		expect(retint).toHaveBeenLastCalledWith("s1", "sea");
+		// The next failure, with no preview before it, has nothing to put back.
+		retint.mockClear();
+		remote.setStemTint.mockRejectedValueOnce(new Error("Not allowed"));
+		await actions.tint("s1", "rose");
+		expect(retint).not.toHaveBeenCalled();
+	});
+
+	test("preview without a player to retint does nothing", () => {
+		const { actions } = setup();
+		expect(() => actions.preview("s1", "#c0ffee", null)).not.toThrow();
+	});
+
 	test("renameTo, setDetail and saveNotes save what the menu's fields hold and refresh; a name left empty or unchanged is not saved", async () => {
 		const { actions, onsaved } = setup();
 		expect(await actions.renameTo("s1", "Bass", "  Bass DI ")).toBe(true);

@@ -109,7 +109,12 @@
 	});
 
 	/** The per-stem actions (the row menu, the pending list, the order) and the stems-changed version offer. */
-	const stemActions = new StemActions({ song: () => data.song, onsaved: refreshAll });
+	const stemActions = new StemActions({
+		song: () => data.song,
+		onsaved: refreshAll,
+		// A custom tint being picked shows on the row before it is saved (docs/stem-engine.md "Tints").
+		retint: (id, tint) => playerEngine?.retint(id, tint),
+	});
 
 	/** Demo recordings, uploaded from settings, the Demos view and the stem actions menu. */
 	const demos = new DemoUploads({ song: () => data.song, onuploaded: refreshAll });
