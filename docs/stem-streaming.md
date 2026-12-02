@@ -171,7 +171,16 @@ staging first.
   0), `#seekStream` (generation++, both sides told), position from the
   worklet's reports run forward on the context clock while not
   buffering, `decodedBuffers()` for the analyses, `meter()`. A streamed
-  load that throws before ready is reported to Sentry and falls back.
+  load that throws before ready is reported to Sentry and falls back to
+  buffered, but only for a song the device could hold whole. Over the
+  budget there is no fallback (2026-12-02, Sentry STEM-SHOVEL-7J): on a
+  phone, one stem's rendition answered 404 (the song had changed since
+  the page was opened), the 57-stem song then loaded whole at 2.7 GB,
+  the tab died, and every visit did the same. The player now shows the
+  error, says the song is too large to load whole and asks for a reload,
+  which fetches the current files. The report carries the worker's
+  words without the stem's name (a member's text) or the file's address
+  (`StreamLoadError.detail`, `withoutUrls`).
   `estimatedBytes` in streamed mode is the windows, so the memory
   banner stays quiet.
 - `StemPlayer.svelte`: the listener's choice in `localStorage`

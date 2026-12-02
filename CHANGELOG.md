@@ -44,6 +44,25 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
   it never sits on the disk whole (docs/uploads-and-blob.md, "Jobs that
   read every stem").
 
+- **A large song whose streaming fails no longer ends the tab** (Sentry
+  STEM-SHOVEL-7J). When a streamed load failed, the player fell back to
+  loading every stem into memory, whatever the song's size: a 57-stem
+  song on a phone, with one stem's file gone, loaded 2.7 GB, the tab
+  died, and each visit repeated it. A song over the device's budget now
+  stops with the error and "Reload the page to try again"; a song the
+  device can hold still falls back. The report to Sentry no longer
+  carries the stem's name or the file's address.
+- **Leaving a song while it loads is not reported as running out of
+  memory.** The marker that tells a dead tab from a finished load is now
+  removed when the player is closed, a new load begins, or the page is
+  left or reloaded; only a tab that died leaves it.
+- **A strip in Dawn takes a second insert** (Sentry STEM-SHOVEL-5Y and
+  83). Adding a second insert to a track, a bus or the master, or
+  changing, moving, bypassing or removing one of two, threw "could not
+  be cloned" in every browser and did nothing: the engine cloned the
+  panel's list while it still held the arrangement's reactive state. It
+  takes a snapshot first.
+
 ### Technical
 
 - **barmark 0.29.0**, `@barmark/render` 0.23.1, `@barmark/score` 0.11.0,

@@ -34,7 +34,13 @@ fields are `$state`, so components read `engine.position` directly.
   found at the next load means the last never finished, and the engine
   sets `lastLoadDied`, the player says so ("the last attempt to load this
   song in this tab did not finish…"), and a warning goes to Sentry with
-  the count and the estimate. A load that fails outright is reported to
+  the count and the estimate. A load left on purpose takes its marker
+  with it (2026-12-02): the player closed (`dispose`), a new load begun
+  in the same player, or the page left or reloaded (`pagehide`, which a
+  tab that died never fires). Before, leaving a long load and coming
+  back within the fifteen minutes read as a death, and a song of thirty
+  stems takes long enough to load that this was most of the reports. A
+  load that fails outright is reported to
   Sentry too, and when the error is a RangeError, mentions memory or
   allocation, or the song is past the soft gigabyte, the message under
   the player says the browser may have run out of memory and what the

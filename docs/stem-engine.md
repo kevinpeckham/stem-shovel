@@ -97,7 +97,10 @@ clock, gains go to the worklet as messages with the same 15 ms ramp, and
 analyses that need whole buffers call `decodedBuffers()`, which decodes
 the stems on demand when streamed. Where the browser has no AudioDecoder
 (Safari before 26, Firefox on Android) the mode is never chosen, and a
-streamed load that fails before it is ready falls back to buffered.
+streamed load that fails before it is ready falls back to buffered,
+unless the song held whole is over the device's budget
+(`stemMemoryBudget`): then it stops with the error and "Reload the page
+to try again", since the fallback would end the tab (below).
 
 ## What sits next to it
 

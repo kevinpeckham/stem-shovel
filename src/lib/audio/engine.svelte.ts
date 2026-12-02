@@ -134,6 +134,22 @@ function sumPeaks(peaks: number[][]): number[] {
 	return out;
 }
 
+/** A report's text without file addresses: they name an account and a song, and a signed one carries its signature. */
+const withoutUrls = (text: string) => text.replace(/https?:\/\/\S+/g, "<url>").trim();
+
+/**
+ * A stem the streamed load could not open. The message, for the listener,
+ * names the stem; `detail`, for a report, is the worker's own words with no
+ * name (a member's text) and no address.
+ */
+class StreamLoadError extends Error {
+	readonly detail: string;
+	constructor(label: string, message: string) {
+		super(`${label}: ${message}`);
+		this.detail = withoutUrls(message);
+	}
+}
+
 /**
  * A stem's compressed bytes for a buffered load: a kept song's (`keep`)
  * from this device's copy when there is one, else fetched, and then kept
@@ -237,6 +253,8 @@ export class StemEngine {
 	 * which is what a tab killed for memory and reloaded looks like.
 	 */
 	lastLoadDied = $state<{ stems: number; bytes: number } | null>(null);
+	/** Clears the marker of the buffered load in flight; set only while one is. */
+	#loadLeft: (() => void) | null = null;
 	/**
 	 * The selected stretch of the song (a section, or a hand-drawn range),
 	 * highlighted on every row, and whether playback loops it (the whole
@@ -397,6 +415,8 @@ export class StemEngine {
 		sources: StemSource[],
 		options: { choice?: StemModeChoice | null; site?: StemStreamingSetting; ahead?: number } = {},
 	): Promise<void> {
+		// A load still in flight is left on purpose: its marker goes before this one looks for one.
+		this.#loadLeft?.();
 		this.#reset();
 		this.status = "loading";
 		this.loaded = 0;
@@ -411,13 +431,16 @@ export class StemEngine {
 			typeof Worker !== "undefined" &&
 			typeof MessageChannel !== "undefined";
 		this.mode = "buffered";
+		// What the song takes held whole, and what this device can be expected to hold.
+		const estimate = this.estimatedBytes;
+		const budget = stemMemoryBudget(
+			typeof navigator === "undefined"
+				? null
+				: (navigator as { deviceMemory?: number }).deviceMemory,
+		);
 		const mode = stemPlaybackMode({
-			estimate: this.estimatedBytes,
-			budget: stemMemoryBudget(
-				typeof navigator === "undefined"
-					? null
-					: (navigator as { deviceMemory?: number }).deviceMemory,
-			),
+			estimate,
+			budget,
 			choice: options.choice ?? null,
 			site: options.site ?? "auto",
 			capable,
@@ -428,17 +451,54 @@ export class StemEngine {
 				await this.#loadStreamed(sources, options.ahead ?? STREAM_AHEAD);
 				return;
 			} catch (e) {
-				const message = e instanceof Error ? e.message : String(e);
-				void report(`Streamed load fell back to buffered: ${message}`, {
-					stems: sources.length,
-				});
-				this.#teardownStream();
-				this.mode = "buffered";
-				for (const stem of this.stems) stem.decoded = false;
-				this.loaded = 0;
+				if (!this.#fallBackToBuffered(e, sources.length, estimate, budget)) return;
 			}
 		}
 		await this.#loadBuffered(sources);
+	}
+
+	/**
+	 * After a streamed load failed: back to buffered for a song this device can hold whole
+	 * (true), and nothing for one it cannot (false, with the error set). Held whole, a song over
+	 * the budget ends the tab, and the next visit streams, fails and ends it again (a 57-stem song
+	 * on a phone, after one stem's file was gone: Sentry STEM-SHOVEL-7J), so the listener is told
+	 * and can reload.
+	 */
+	#fallBackToBuffered(e: unknown, stems: number, estimate: number, budget: number): boolean {
+		const message = e instanceof Error ? e.message : String(e);
+		const detail = e instanceof StreamLoadError ? e.detail : withoutUrls(message);
+		this.#teardownStream();
+		if (estimate > budget) {
+			this.status = "error";
+			this.error = `${message}. The song is too large to load whole on this device (about ${formatBytes(estimate)} once decoded), so that was not tried. Reload the page to try again.`;
+			void report(`Streamed load failed, too large to fall back: ${detail}`, {
+				stems,
+				bytes: estimate,
+			});
+			return false;
+		}
+		void report(`Streamed load fell back to buffered: ${detail}`, { stems });
+		this.mode = "buffered";
+		for (const stem of this.stems) stem.decoded = false;
+		this.loaded = 0;
+		return true;
+	}
+
+	/**
+	 * The unfinished-load marker, held so a load left on purpose takes it away: the player closed
+	 * (`dispose`), or the page left or reloaded (`pagehide`, which a tab that died never fires). A
+	 * song of thirty stems takes a while to load, and leaving it mid-load read as "out of memory"
+	 * on the next visit. `clear` also lets go of the listener.
+	 */
+	#watchLoad(marker: ReturnType<typeof readLoadMarker>): ReturnType<typeof readLoadMarker> {
+		const clear = () => {
+			marker.clear();
+			if (typeof window !== "undefined") window.removeEventListener("pagehide", clear);
+			if (this.#loadLeft === clear) this.#loadLeft = null;
+		};
+		this.#loadLeft = clear;
+		if (typeof window !== "undefined") window.addEventListener("pagehide", clear);
+		return { ...marker, clear };
 	}
 
 	/**
@@ -449,7 +509,7 @@ export class StemEngine {
 	async #loadBuffered(sources: StemSource[]): Promise<void> {
 		const ctx = this.#context();
 		const master = this.#masterNode as GainNode;
-		const marker = readLoadMarker(sources);
+		const marker = this.#watchLoad(readLoadMarker(sources));
 		if (marker.died) {
 			this.lastLoadDied = { stems: marker.died.stems, bytes: marker.died.bytes };
 			void report("Stem load did not finish last time (likely out of memory)", {
@@ -574,7 +634,7 @@ export class StemEngine {
 					resolve();
 				} else if (m.type === "error") {
 					const label = this.stems.find((s) => s.id === m.id)?.label ?? "a stem";
-					if (!ready) reject(new Error(`${label}: ${m.message}`));
+					if (!ready) reject(new StreamLoadError(label, String(m.message)));
 					else {
 						// Mid-play: the network or the decoder gave out; stop rather than play a partial mix.
 						this.pause();
@@ -1187,6 +1247,8 @@ export class StemEngine {
 
 	/** Release everything, including the AudioContext. Call from component teardown. */
 	dispose(): void {
+		// Closed on purpose, mid-load or not: the next load is not to read this one as a tab that died.
+		this.#loadLeft?.();
 		this.#reset();
 		this.#teardownStream();
 		if (this.#ctx) void this.#ctx.close();

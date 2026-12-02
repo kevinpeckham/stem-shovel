@@ -1287,7 +1287,7 @@ class StudioEngine {
 		const t = this.#track(trackId);
 		if (!t) return;
 		this.#commitMixGesture();
-		t.fx = structuredClone(fx);
+		t.fx = structuredClone($state.snapshot(fx));
 		this.dirty = true;
 		this.#tracks.get(trackId)?.setInserts(this.#synced(insertsOf(t)), 0.02);
 		this.#afterLaneChange(trackId);
@@ -1296,7 +1296,8 @@ class StudioEngine {
 	// ── Routing (docs/dawn-daw-plan.md, D2): inserts, buses, sends, the master chain ──
 	/** A strip's inserts replaced whole (the panel's edits); `ownerId` names a track, a bus or "master". */
 	setInserts(ownerId: string, inserts: StudioInsert[]) {
-		const list = structuredClone(inserts);
+		// The panel's list holds the strip's own inserts (the arrangement's reactive state) beside what changed: a snapshot first, since a proxy cannot be cloned (Sentry STEM-SHOVEL-5Y).
+		const list = structuredClone($state.snapshot(inserts));
 		if (ownerId === "master") {
 			this.#commitMixGesture();
 			this.arrangement.masterInserts = list.length ? list : undefined;

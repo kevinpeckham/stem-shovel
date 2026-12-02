@@ -184,6 +184,53 @@ describe("studio.deleteRange", () => {
 	});
 });
 
+/**
+ * The insert panel hands the engine the strip's whole list: the strip's own
+ * inserts, which are the arrangement's reactive state, with one added,
+ * replaced or left out. Cloning that list as it came threw
+ * ("Proxy object could not be cloned", Sentry STEM-SHOVEL-5Y and 83), so a
+ * strip took its first insert and no second.
+ */
+describe("studio.setInserts", () => {
+	const eq = { id: "i1", kind: "eq" as const, settings: { low: 0 } };
+	const comp = { id: "i2", kind: "compressor" as const, settings: { amount: 0.5 } };
+	const ids = (owner: { inserts?: { id: string }[] }) => (owner.inserts ?? []).map((i) => i.id);
+
+	it("adds a second insert to a strip that holds one", () => {
+		studio.setInserts("t1", [eq]);
+		const held = studio.arrangement.tracks[0]!.inserts!;
+		expect(() => studio.setInserts("t1", [...held, comp])).not.toThrow();
+		expect(ids(studio.arrangement.tracks[0]!)).toEqual(["i1", "i2"]);
+	});
+	it("changes one insert's setting, moves and removes with the others left as they are", () => {
+		studio.setInserts("t1", [eq, comp]);
+		const held = () => studio.arrangement.tracks[0]!.inserts!;
+		// A slider: the panel replaces the one insert and keeps the other.
+		studio.setInserts(
+			"t1",
+			held().map((i) => (i.id === "i1" ? { ...i, settings: { ...i.settings, low: 3 } } : i)),
+		);
+		expect(held()[0]!.settings.low).toBe(3);
+		expect(held()[1]!.settings.amount).toBe(0.5);
+		studio.setInserts("t1", [held()[1]!, held()[0]!]);
+		expect(ids(studio.arrangement.tracks[0]!)).toEqual(["i2", "i1"]);
+		studio.setInserts(
+			"t1",
+			held().filter((i) => i.id !== "i2"),
+		);
+		expect(ids(studio.arrangement.tracks[0]!)).toEqual(["i1"]);
+	});
+	it("the same on the master strip, and the engine keeps a copy, not the list it was handed", () => {
+		studio.setInserts("master", [eq]);
+		const held = studio.arrangement.masterInserts!;
+		const next = [...held, comp];
+		studio.setInserts("master", next);
+		expect((studio.arrangement.masterInserts ?? []).map((i) => i.id)).toEqual(["i1", "i2"]);
+		next[1]!.settings.amount = 0.9;
+		expect(studio.arrangement.masterInserts![1]!.settings.amount).toBe(0.5);
+	});
+});
+
 describe("studio.insertRange", () => {
 	it("splits what crosses the point and moves everything after it later", () => {
 		expect(studio.insertRange(4, 2)).toBe(true);

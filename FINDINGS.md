@@ -7,6 +7,31 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## `structuredClone` throws on a list that holds `$state` proxies (2026-12-02)
+
+A component that edits a list from reactive state by `map`, `filter` or
+spread hands back a new array whose untouched items are still the
+state's proxies, and `structuredClone` refuses a Proxy
+(`DataCloneError`: "#<Object> could not be cloned" in Chrome, "Proxy
+object could not be cloned" in Firefox). Dawn's `setInserts` cloned the
+insert panel's list that way, so a strip took its first insert (a plain
+object in an empty list) and threw on every change after it. Take
+`$state.snapshot(x)` before `structuredClone`, as the rest of
+`studio.svelte.ts` does. Sentry showed it for Firefox only because one
+person used it there; it failed everywhere. From STEM-SHOVEL-5Y and 83.
+
+## A fallback that costs more than the thing it replaces is not a fallback (2026-12-02)
+
+The stem player streams a song that is too large to hold decoded, and
+fell back to holding it decoded when streaming failed. For exactly the
+songs that needed streaming, the fallback was the crash streaming
+exists to avoid, and on a phone the tab died before the report was
+sent, so Sentry showed the after-effect ("did not finish last time")
+and almost never the cause. Check the fallback against the same limit
+that chose the first path. The cause came out by reading every event of
+the issue, not its latest: two of ten carried the streamed failure and
+its 404. From STEM-SHOVEL-7J.
+
 ## A job's temp dir is cleaned at the end, which is too late for a job that decodes per stem (2026-12-02)
 
 `tempDir` (effect/resources.ts) removes a job's directory when its scope

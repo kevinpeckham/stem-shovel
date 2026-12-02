@@ -25,6 +25,9 @@ const cache = vi.hoisted(() => ({
 	forgetSong: vi.fn(async () => {}),
 }));
 vi.mock("#lib/audio/mediaCache.js", () => ({ mediaCache: cache }));
+/** What the engine reports to Sentry (`report` in engine.svelte.ts). */
+const sentry = vi.hoisted(() => ({ captureMessage: vi.fn() }));
+vi.mock("@sentry/sveltekit", () => sentry);
 
 const { StemEngine } = await import("./engine.svelte");
 
@@ -262,6 +265,8 @@ describe("keepOnDevice and forgetDevice", () => {
 
 describe("streamed load", () => {
 	let posted: { type: string; stems?: unknown }[] = [];
+	/** A stem the fake worker cannot open, with what it says. */
+	let failing: { id: string; message: string } | null = null;
 	class FakeWorker {
 		onmessage: ((e: MessageEvent) => void) | null = null;
 		onerror: ((e: unknown) => void) | null = null;
@@ -269,10 +274,15 @@ describe("streamed load", () => {
 			posted.push(m);
 			if (m.type !== "load") return;
 			queueMicrotask(() => {
-				for (const s of m.stems ?? [])
+				for (const s of m.stems ?? []) {
+					if (s.id === failing?.id) {
+						this.onmessage?.({ data: { type: "error", ...failing } } as MessageEvent);
+						return;
+					}
 					this.onmessage?.({
 						data: { type: "stem", id: s.id, duration: 10, channels: 2, sampleRate: 48000 },
 					} as MessageEvent);
+				}
 				this.onmessage?.({ data: { type: "ready" } } as MessageEvent);
 			});
 		}
@@ -289,6 +299,8 @@ describe("streamed load", () => {
 	}
 	beforeEach(() => {
 		posted = [];
+		failing = null;
+		sentry.captureMessage.mockClear();
 		vi.stubGlobal("Worker", FakeWorker);
 		vi.stubGlobal("AudioWorkletNode", FakeWorkletNode);
 		vi.stubGlobal("AudioDecoder", class {});
@@ -311,5 +323,105 @@ describe("streamed load", () => {
 		expect(cache.stat).toHaveBeenCalledWith("a-play-7");
 		expect(cache.read).not.toHaveBeenCalled();
 		expect(cache.write).not.toHaveBeenCalled();
+	});
+
+	const GONE = "Error fetching https://blob/accounts/a/songs/s/b-play-7.m4a 404 ";
+	const reported = () => sentry.captureMessage.mock.calls.map((c) => String(c[0]));
+
+	it("a streamed load that fails on a song small enough to hold whole falls back to buffered", async () => {
+		failing = { id: "b", message: GONE };
+		const engine = new StemEngine();
+		await engine.load([src("a"), src("b")], { choice: "streamed" });
+		expect(engine.mode).toBe("buffered");
+		expect(engine.status).toBe("ready");
+		expect(fetchSpy).toHaveBeenCalledTimes(2);
+		await vi.waitFor(() => expect(reported()).toHaveLength(1));
+		expect(reported()[0]).toMatch(/^Streamed load fell back to buffered: /);
+	});
+
+	it("on a song too large for the device it does not: loading it whole would end the tab (Sentry STEM-SHOVEL-7J)", async () => {
+		failing = { id: "b", message: GONE };
+		const engine = new StemEngine();
+		// Hours of stereo: several gigabytes decoded, far over the budget, so the song streams unasked.
+		const long = (id: string): StemSource => ({
+			...src(id),
+			label: `Lead vocal ${id}`,
+			duration: 20_000,
+			channels: 2,
+		});
+		await engine.load([long("a"), long("b")]);
+		expect(engine.status).toBe("error");
+		expect(engine.error).toMatch(/Lead vocal b/);
+		expect(engine.error).toMatch(/too large to load whole/);
+		expect(engine.error).toMatch(/Reload/);
+		// Nothing was fetched or decoded for a buffered load.
+		expect(fetchSpy).not.toHaveBeenCalled();
+		await vi.waitFor(() => expect(reported()).toHaveLength(1));
+		// The report says what failed without the stem's name (a member's words) or the file's address.
+		expect(reported()[0]).toBe(
+			"Streamed load failed, too large to fall back: Error fetching <url> 404",
+		);
+	});
+});
+
+describe("the unfinished-load marker", () => {
+	const MARKER = "stemshovel.loading";
+	/** A fetch that never answers: the load stays in flight. */
+	const stalled = () => fetchSpy.mockImplementation(() => new Promise(() => {}) as never);
+	const answered = () =>
+		fetchSpy.mockImplementation(async (url: string) => ({
+			ok: !url.includes("broken"),
+			status: url.includes("broken") ? 500 : 200,
+			statusText: url.includes("broken") ? "Server Error" : "OK",
+			arrayBuffer: async () => new Uint8Array([1, 2, 3, 4]).buffer,
+		}));
+	beforeEach(() => {
+		sessionStorage.clear();
+		sentry.captureMessage.mockClear();
+		vi.stubGlobal("AudioDecoder", undefined);
+	});
+
+	it("stays while a load is in flight, so a tab that dies leaves it for the next load to find", async () => {
+		stalled();
+		const engine = new StemEngine();
+		void engine.load([src("a")]);
+		await vi.waitFor(() => expect(sessionStorage.getItem(MARKER)).not.toBeNull());
+		answered();
+		const next = new StemEngine();
+		await next.load([src("a")]);
+		expect(next.lastLoadDied).not.toBeNull();
+	});
+
+	it("is removed when the load is left on purpose: the player closed, or the page left or reloaded", async () => {
+		stalled();
+		const closed = new StemEngine();
+		void closed.load([src("a")]);
+		await vi.waitFor(() => expect(sessionStorage.getItem(MARKER)).not.toBeNull());
+		closed.dispose();
+		expect(sessionStorage.getItem(MARKER)).toBeNull();
+
+		const left = new StemEngine();
+		void left.load([src("a")]);
+		await vi.waitFor(() => expect(sessionStorage.getItem(MARKER)).not.toBeNull());
+		window.dispatchEvent(new Event("pagehide"));
+		expect(sessionStorage.getItem(MARKER)).toBeNull();
+
+		answered();
+		const next = new StemEngine();
+		await next.load([src("a")]);
+		expect(next.lastLoadDied).toBeNull();
+		expect(sentry.captureMessage).not.toHaveBeenCalled();
+	});
+
+	it("a second load in the same player, begun before the first ended, does not read the first as a tab that died", async () => {
+		stalled();
+		const engine = new StemEngine();
+		void engine.load([src("a")]);
+		await vi.waitFor(() => expect(sessionStorage.getItem(MARKER)).not.toBeNull());
+		answered();
+		await engine.load([src("a")]);
+		expect(engine.lastLoadDied).toBeNull();
+		expect(engine.status).toBe("ready");
+		expect(sessionStorage.getItem(MARKER)).toBeNull();
 	});
 });
