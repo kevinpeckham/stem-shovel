@@ -161,6 +161,35 @@ tests (spread attributes, `enhance()`, `fields.<name>.as()`, `for()`), and
 their size. Component tests cover Notifications, ProjectPlayer,
 SectionTimeline, Transport, PrivacyToggle, GlobalNav and CommentTimeline.
 
+## Machines and the components that draw them
+
+A machine (docs/machines.md) is tested in four layers, each beside its
+file:
+
+- **Its rules** as Story tests (`foldkit/story`) in the `unit` project:
+  `update` is pure, so each rule is a few Messages and an assertion on
+  the Model or the Command, with no browser, audio or runtime
+  (`src/lib/machines/tuner/machine.story.test.ts`). A test also holds
+  `toSnapshot(init(flags).model)` to the server's drawing in
+  `snapshot.ts`.
+- **Its runtime** in jsdom (`// @vitest-environment jsdom` on a `.test.ts`):
+  the real Foldkit runtime against `tests/helpers/fakeAudioInput.ts`, for
+  what only the runtime does (a resource opened and closed, a clock, a
+  crash). Wait with `expect.poll`: snapshots arrive on microtasks and
+  coalesce.
+- **The bridge** with a stub machine (`tests/helpers/MachineHost.svelte`),
+  fake timers and a stubbed `requestIdleCallback`; call `cleanup()`
+  before restoring stubbed globals in `afterEach`.
+- **The component** with `vi.mock` of the machine module: the stub
+  records what is sent and lets the test push snapshots, so the test
+  checks what is drawn and that nothing is decided in the component.
+
+`src/lib/utils/staticMachineImports.test.ts` is the gate on the rules: no
+static import of a machine outside `src/lib/machines/`, and no `$state`
+in a component that calls `createMachine`. Before a machine lands, it is
+also run in headless Chrome on every page it is on (docs/machines.md,
+"Testing a machine").
+
 ## DAW checks (scripts/interop, docs/daw-interop-plan.md)
 
 Real DAWs on this VM read what Dawn exports, outside Vitest and CI:

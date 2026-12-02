@@ -217,6 +217,27 @@ varlock + 1Password, adapter-vercel. Full picture: README.md and docs/.
 - **Server dependencies must be ESM.** Vercel's Node 24 launcher has refused
   CommonJS `require()` of ES modules at cold start; prefer ESM packages, and
   after a build check `.vercel/output/functions/*/node_modules`.
+- **Machines: Foldkit decides, Svelte draws** (docs/machines.md; the
+  pilot is the tuner, under a gate in
+  docs/foldkit-machines-design-2026-12-02.md). A tool may be backed by a
+  Foldkit program with no view in `src/lib/machines/<tool>/` only when
+  its hard bugs are state and time in the browser (contradictory states,
+  a clock, something live held open) and the page already carries a
+  machine or the tool is why people open it; the rest of the client
+  keeps the Effect rule of 2026-10-31 (docs/effect-adoption.md). Its
+  component (`TunerMachine.svelte`) reads `machine.snapshot` from
+  `createMachine` and sends events: no `$state` about the tool, no
+  `$effect`, no decisions. Nothing outside `src/lib/machines/` imports a
+  machine statically (only `createMachine.svelte`, a `<tool>/snapshot`
+  and `import type`; `import { type X }` counts as static): the bridge's
+  `load` imports it in the browser, and a test walks `src/` for it.
+  `loadOn: "first-event"` where the tool is one thing among many (the
+  home page); a host's `stop()` sends with `{ load: false }`. Live
+  objects go in through `live`, never a Port, and `withLive` returns an
+  `onCrash` that closes them (Foldkit releases nothing on a crash). Every
+  rule of `update` has a Story test, and `init` is held to
+  `snapshot.ts`. Foldkit's lint runs over `src/lib/machines/` in `bun run
+  lint`. `foldkit` is pinned exactly and moves with Effect in one change.
 - **Browser-only packages** (woof-editor) are imported dynamically in
   `onMount`; type imports are fine. `better-auth` is bundled into the server
   chunk (`ssr.noExternal`) because Vercel's tracer drops its `dist/`.
