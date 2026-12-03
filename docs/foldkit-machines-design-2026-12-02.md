@@ -298,7 +298,12 @@ before and after"; `bun run perf:routes`). Against the gate as written:
   in `docs/backlog.md`.
 - **No new Sentry issue from the tuner:** none in the first hour; the
   baseline is in `docs/machines.md`.
-- **Parity on a real phone, Safari and the keyboard:** not yet seen.
+- **Parity on a real phone, Safari and the keyboard:** Kevin tried it
+  in Safari and on an iPhone on 2026-12-03 ("tuner works well in both
+  locations"). An Android phone and the keyboard are not yet seen.
+
+The spike's branch and the two build branches, local only, were deleted
+with their worktrees the same day, on Kevin's word (decision 4 below).
 
 ### A second pass, after Phase 1
 
