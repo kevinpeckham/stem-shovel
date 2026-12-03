@@ -7,6 +7,24 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## Under `FOLDKIT_DEV=1`, a preserved Model goes to the next page that starts the machine, whoever opens it (2026-12-03)
+
+With Foldkit's Vite plugin on (`FOLDKIT_DEV=1 bun run dev`), an edit of
+a machine's file reloads the whole page and the machine comes back in
+the state it was in: the tuner, on before the edit, is on again after
+it, with no press. That is the plugin's purpose and it works here. But
+the plugin holds the preserved Model on the dev server and hands it to
+the next runtime of that machine to ask, once: if the page that was
+edited under is gone, a brand new browser opening `/tuner` gets it, and
+its tuner starts listening (the microphone opens) with nobody having
+pressed On. The page after that starts off as usual. A press sent while
+the machine is still loading is then applied on top of the restored
+state, so "press On" can turn a restored tuner off. Development only,
+and only with the switch on: a build has no `import.meta.hot`. In a
+browser check of a machine under `FOLDKIT_DEV=1`, read what the tool
+shows before pressing anything. Found landing the machines pilot (three
+probe runs against a throwaway server on another port).
+
 ## A Foldkit program in a container with no id runs nothing and says nothing (2026-12-02)
 
 `Runtime.makeElement` and `embed` given an element whose `id` is empty

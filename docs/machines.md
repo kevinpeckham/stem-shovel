@@ -171,6 +171,12 @@ Svelte's hot reload is untouched elsewhere. Never in a build or under
 Vitest. Foldkit's devtools overlay is left out: SvelteKit cannot inject
 it.
 
+The edit reloads the whole page; the machine then starts in the state it
+was in (seen on the tuner on 2026-12-03: on before the edit, on again
+after it). The plugin hands that state to the next page that starts the
+machine, whichever browser opens it, so read what a tool shows before
+pressing anything (FINDINGS.md, 2026-12-03).
+
 Foldkit warns in the console when an `update` takes over 4 ms
 ("Slow update"), in development only. On the dev server the tuner's
 updates sometimes take 5 to 7 ms; nothing of it reaches a build.
