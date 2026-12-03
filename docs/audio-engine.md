@@ -1325,6 +1325,38 @@ Kevin's machine, like `db:status`). The packages pin each other exactly
 since a caret range would not reach a minor), so they are bumped
 together, with exact pins in package.json.
 
+### The render 0.25 bump (2026-12-03)
+
+`@barmark/render` 0.25.0 with `@barmark/score` 0.12.0,
+`@barmark/musicxml` 0.11.0, barmark 0.29.1, `@barmark/listen` 0.2.6,
+`@barmark/sync` 0.4.6, `@barmark/midi` 0.4.4 and `@barmark/fretboard`
+0.1.5 (the heads-up on issue #27, 2026-12-02). `db:chart-check` read
+dev's charts the same before and after; one copy of `barmark` in the
+lockfile; the engraver is unchanged (0.1.2), so `static/engraver` is
+too. What changed for the app:
+
+- **A system too wide for its box wraps as a whole** (render 0.25,
+  Kevin's ask of barmark): a chart with several parts breaks every
+  part's line at the same bar, one part under another, where since
+  0.23.1 the system scrolled sideways inside the chart. The app passes
+  no `wrap` option, so it takes the default. Seen in a song's Chart tab
+  with a twelve-bar system of two parts: four bars a line in the narrow
+  column beside the player, six at tablet width, labels and the bar
+  number on the first line only. A chart with no system is drawn byte
+  for byte as before. Systems carry inline custom properties
+  (`style="--bm-i:3"`); the page's policy already allows inline styles
+  (`style-src 'unsafe-inline'` in `vite.config.ts`), as the charts' own
+  `<style>` elements need.
+- **Chord notes are off** (render 0.24's `chordNotes`, score 0.12's
+  `chord-notes`): a chord's notes on hover and a bar's on focus or tap.
+  Opt-in, about 1.2 kB in the element; not turned on here until Kevin
+  says (docs/backlog.md).
+- **MusicXML** (0.11): text lines are written once, in the top part; an
+  import keeps its `part:` lines when the file has two or more parts,
+  and a keyboard written on one line is one staff. A chart made from a
+  score with several parts therefore keeps them.
+- The rest are README and homepage changes.
+
 ### The 0.29 bump (2026-12-02)
 
 barmark 0.29.0, `@barmark/render` 0.23.1, `@barmark/score` 0.11.0,

@@ -4,6 +4,15 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.288.0] - 2026-12-03
+
+### Changed
+
+- **Charts with several parts wrap.** Where a line of several parts is
+  too wide for the page, every part now breaks at the same bar and
+  continues underneath, so you no longer scroll the chart sideways to
+  read it.
+
 ## [0.287.1] - 2026-12-03
 
 ### Fixed

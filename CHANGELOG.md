@@ -8,6 +8,32 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.288.0] - 2026-12-03
+
+### Changed
+
+- **A chart's system wraps as a whole** (`@barmark/render` 0.25.0, the
+  heads-up on issue #27; Kevin's ask of barmark). A chart with several
+  parts breaks every part's line at the same bar where it is too wide
+  for its box, one part under another with the bar lines aligned; since
+  0.23.1 it scrolled sideways inside the chart. A chart with no system
+  is drawn as before. Record: docs/audio-engine.md, "The render 0.25
+  bump".
+
+### Technical
+
+- **The barmark family, pinned exactly:** `@barmark/render` 0.23.1 to
+  0.25.0, `@barmark/score` 0.11.0 to 0.12.0, `@barmark/musicxml` 0.10.0
+  to 0.11.0 (text lines once, in the top part; an import keeps its
+  `part:` lines), barmark 0.29.0 to 0.29.1, `@barmark/listen` 0.2.6,
+  `@barmark/sync` 0.4.6, `@barmark/midi` 0.4.4, `@barmark/fretboard`
+  0.1.5. `db:chart-check` read dev's charts the same before and after.
+  Render 0.24's chord notes are installed and off (docs/backlog.md).
+- **`bun run perf:routes`** measures a third press (the tuner scrolled
+  into view, three seconds, then pressed) and the time to the button's
+  first answer, and takes `PERF_ROUTES`. v0.287.1's numbers from the
+  preview build are in docs/machines.md, "After the remedies".
+
 ## [0.287.1] - 2026-12-03
 
 ### Fixed
