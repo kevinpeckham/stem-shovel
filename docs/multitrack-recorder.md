@@ -2257,7 +2257,12 @@ admins. `StudioDemo.svelte`: the real engine (the page's `studio`
 singleton) and the real `StudioTimeline` in the device chrome, with the
 screen's readout, Play, Pause, To the start, Loop and zoom, and an Open
 Dawn link (the recorder for a member, sign-in otherwise); it loads the
-song on mount and empties the engine on leaving, and takes Space and
+song on mount and empties the engine on leaving (since v0.287.1 the
+arrangement only: `studio.load(song, { cold: true })` decodes nothing,
+the timeline draws from the stored peaks, and the audio is fetched by
+`ensureReferenced` when the demo first comes into view or Play is
+pressed, so the home page does not fetch the featured song's stems a
+second time at load), and takes Space and
 Home while it is the demo in view (the page's `spaceTarget`, a
 `dawn` share beside the player's and the instruments'). Nothing records
 and nothing is saved: the engine's dirty flag has no persistence here.

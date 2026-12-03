@@ -832,6 +832,29 @@ describe("studio load progress", () => {
 		expect(ids.map((id) => studio.sources[id]?.status)).toEqual(Array(5).fill("ready"));
 	});
 
+	it("a song loaded cold fetches nothing until its audio is asked for, and Play asks", async () => {
+		await studio.load(song(5) as never, { cold: true });
+		await settle();
+		expect(fetchSpy).not.toHaveBeenCalled();
+		expect(ids.map((id) => studio.sources[id]?.status)).toEqual(Array(5).fill("cold"));
+		expect([studio.decoding, studio.decodingTotal]).toEqual([0, 0]);
+		// The arrangement is in, so the timeline draws from the stored peaks.
+		expect(studio.arrangement.tracks.length).toBeGreaterThan(0);
+
+		const warming = studio.ensureReferenced();
+		await settle();
+		expect(fetchSpy).toHaveBeenCalledTimes(5);
+		expect([studio.decoding, studio.decodingTotal]).toEqual([5, 5]);
+		const playing = studio.play();
+		await settle();
+		expect(studio.waiting).toBe(true);
+		await release();
+		await Promise.all([warming, playing]);
+		expect(fetchSpy).toHaveBeenCalledTimes(5);
+		expect(studio.running).toBe(true);
+		expect(ids.map((id) => studio.sources[id]?.status)).toEqual(Array(5).fill("ready"));
+	});
+
 	it("Play pressed while the audio loads waits for it, says so, and fetches nothing twice", async () => {
 		const loading = studio.load(song(5) as never);
 		await settle();

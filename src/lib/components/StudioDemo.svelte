@@ -3,6 +3,7 @@
 	import { studio } from "#lib/audio/studio.svelte.js";
 	import StudioTimeline from "#lib/components/StudioTimeline.svelte";
 	import { formatTime } from "#lib/utils/formatTime.js";
+	import { visibleShare } from "#lib/utils/visibleShare.js";
 	import { isTextEntry } from "#lib/utils/isTextEntry.js";
 	import type { StudioArrangement, StudioSourceView } from "#lib/val/StudioSchema.js";
 	import { onDestroy, onMount } from "svelte";
@@ -13,7 +14,10 @@
 	 * song's stems as one, in the real engine with the real timeline. Visitors play,
 	 * mute, solo, zoom, drag clips and loop; nothing is saved and nothing
 	 * records. The engine is the page's singleton, so the demo loads the song
-	 * on mount and empties it on leaving.
+	 * on mount and empties it on leaving. On mount it loads the arrangement
+	 * only, and the timeline draws from the stored peaks; the audio is fetched
+	 * when the demo first comes into view (or Play is pressed), so a visitor
+	 * who never scrolls this far downloads none of it.
 	 */
 	interface Props {
 		/** A Dawn song (the admin's choice), or the featured song's stems as one (utils/studioFromStems.ts). */
@@ -35,9 +39,17 @@
 		return `${pos.bar} | ${pos.beat}`;
 	});
 
+	/** The cold load, and whether the audio has been asked for (once). */
+	let loaded: Promise<void> | null = null;
+	let warmed = false;
 	onMount(() => {
-		void studio.load(song);
+		loaded = studio.load(song, { cold: true });
 	});
+	function warm(share: number) {
+		if (warmed || share <= 0 || !loaded) return;
+		warmed = true;
+		void loaded.then(() => studio.ensureReferenced());
+	}
 	onDestroy(() => {
 		if (studio.running) studio.stop();
 		void studio.load({ current: null, sources: [] });
@@ -60,6 +72,7 @@
 	class="device-chrome grid gap-3 px-3 py-4 pb-5 @xl-px-5 @xl-pt-5 w-full max-w-full relative @container"
 	aria-label="Dawn demo"
 	data-studio-demo
+	{@attach visibleShare(warm)}
 >
 	<!-- The way to Dawn itself is the "Free standalone version" link above the demo, as the other tools have (Kevin, 2026-11-13). -->
 	<div class="min-w-0 truncate text-15px font-600 text-oxford text-shadow">

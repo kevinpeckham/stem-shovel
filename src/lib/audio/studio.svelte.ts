@@ -666,10 +666,13 @@ class StudioEngine {
 
 	// ── Loading ────────────────────────────────────────────────────────────
 	/** A song from the page: its arrangement and its sources, fetched and decoded three at a time. */
-	async load(song: {
-		current: StudioArrangement | null;
-		sources: (StudioSourceView & { blob?: Blob })[];
-	}) {
+	async load(
+		song: {
+			current: StudioArrangement | null;
+			sources: (StudioSourceView & { blob?: Blob })[];
+		},
+		{ cold = false }: { cold?: boolean } = {},
+	) {
 		this.stop();
 		this.#history.clear();
 		this.#mixGestures.clear();
@@ -696,7 +699,8 @@ class StudioEngine {
 		this.dirty = false;
 		this.takeCount = song.sources.reduce((n, s) => Math.max(n, s.takeNumber), 0);
 		// Only what the arrangement plays is decoded now (D8); the rest stays cold on the server until a clip, a take or the sampler asks for it.
-		const needed = this.#referencedSourceIds();
+		// A cold load decodes nothing: the timeline draws from the stored peaks, and `ensureReferenced` (Play calls it too) fetches the audio when it is wanted.
+		const needed = cold ? new Set<string>() : this.#referencedSourceIds();
 		const next: Record<string, StudioSource> = {};
 		for (const s of song.sources) {
 			this.#urls.set(s.id, s.url);
