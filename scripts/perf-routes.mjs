@@ -8,7 +8,13 @@
 //   bun run perf:routes <label>                        writes .screenshots/perf/<label>.json
 //   bun run perf:routes --compare <before> <after>     prints the two labels' medians side by side
 //
+// A press is measured three ways: "early" (the first moment the button works), "settled" (the
+// page left alone, then pressed) and "inview" (the tuner scrolled into view, three seconds as a
+// person takes to aim, then pressed). `pressToAck` is the click to the button answering at all
+// (disabled, reading "Starting…", or on); `pressToOn` the click to the tuner listening.
+//
 // PERF_BASE (default production), PERF_RUNS (default 5; a throttled measure runs at most 3),
+// PERF_ROUTES (a comma list, to measure only some of the pages),
 // PERF_SONG (a public song page's path, to include one), PERF_PROFILES (default
 // "desktop,phone"). The smoke-test header passes the firewall; analytics beacons and Sentry
 // envelopes are dropped, so the runs leave nothing in the field data.
@@ -47,6 +53,7 @@ const base = process.env.PERF_BASE ?? "https://www.stemshovel.com";
 const runs = Number(process.env.PERF_RUNS ?? 5);
 const token = process.env.SMOKETEST_TOKEN ?? "";
 const song = process.env.PERF_SONG;
+const only = process.env.PERF_ROUTES?.split(",");
 const routes = [
 	"/tuner",
 	"/",
@@ -55,7 +62,7 @@ const routes = [
 	"/idea-recorder",
 	"/metronome",
 	...(song ? [song] : []),
-];
+].filter((path) => !only || only.includes(path));
 const nameOf = (path) => (path === song ? "(song page)" : path);
 /** Lighthouse's mobile throttling: 1.6 Mbps down, 750 kbps up, 150 ms round trip, a CPU four times slower. */
 const PROFILES = {
@@ -131,6 +138,7 @@ async function open(profileName) {
 			blocked: 0,
 			hydrated: 0,
 			clicked: 0,
+			ack: 0,
 			on: 0,
 		});
 		const watch = (type, each) => {
@@ -147,16 +155,19 @@ async function open(profileName) {
 		watch("largest-contentful-paint", (e) => (perf.lcp = e.startTime));
 		watch("paint", (e) => e.name === "first-contentful-paint" && (perf.fcp = e.startTime));
 		watch("longtask", (e) => (perf.blocked += Math.max(0, e.duration - 50)));
+		/** The first time only. */
+		const stamp = (key) => {
+			if (!perf[key]) perf[key] = performance.now();
+		};
 		// The tuner's button is interactive once Svelte has hydrated it (it then carries Svelte's own symbols).
 		const tick = () => {
 			const button = document.querySelector(power);
 			if (button && Object.getOwnPropertySymbols(button).length > 0) {
 				perf.hydrated = performance.now();
-				button.addEventListener("click", () => (perf.clicked ||= performance.now()), {
-					capture: true,
-				});
+				button.addEventListener("click", () => stamp("clicked"), { capture: true });
 				new MutationObserver(() => {
-					if (button.getAttribute("aria-pressed") === "true") perf.on ||= performance.now();
+					if (perf.clicked) stamp("ack");
+					if (button.getAttribute("aria-pressed") === "true") stamp("on");
 				}).observe(button, { attributes: true });
 				return;
 			}
@@ -221,20 +232,37 @@ async function load(profileName, path) {
 	}
 }
 
-/** A press of On at the first moment the button works ("early"), or on a settled page. */
+const arriveSettled = async (page, url, throttled) => {
+	await page.goto(url, { waitUntil: "load", timeout: 120000 });
+	await settle(page, throttled);
+};
+/** How each kind of press gets to the page, and what it does before the click. */
+const PRESS_KINDS = {
+	early: {
+		arrive: (page, url) => page.goto(url, { waitUntil: "commit", timeout: 120000 }),
+		aim: async () => {},
+	},
+	settled: { arrive: arriveSettled, aim: async () => {} },
+	inview: {
+		arrive: arriveSettled,
+		aim: async (page) => {
+			await page.locator(POWER).first().scrollIntoViewIfNeeded();
+			await page.waitForTimeout(3000);
+		},
+	},
+};
+
+/** A press of On: at the first moment the button works, on a settled page, or after the tuner has been in view three seconds. */
 async function press(profileName, path, kind) {
 	const { ctx, page, requests, throttled } = await open(profileName);
 	try {
-		await page.goto(base + path, {
-			waitUntil: kind === "early" ? "commit" : "load",
-			timeout: 120000,
-		});
-		if (kind === "settled") await settle(page, throttled);
+		await PRESS_KINDS[kind].arrive(page, base + path, throttled);
 		await page.waitForFunction(() => window.__perf?.hydrated > 0, null, {
 			timeout: 120000,
 			polling: 16,
 		});
 		const scriptsBefore = [...requests.values()].filter((r) => r.type === "Script").length;
+		await PRESS_KINDS[kind].aim(page);
 		await page.locator(POWER).first().click({ timeout: 60000 });
 		await page.waitForFunction(() => window.__perf.on > 0, null, { timeout: 60000, polling: 16 });
 		await page.waitForTimeout(500);
@@ -242,6 +270,7 @@ async function press(profileName, path, kind) {
 		const fetched = [...requests.values()].filter((r) => r.type === "Script").slice(scriptsBefore);
 		return {
 			hydrated: t.hydrated,
+			pressToAck: (t.ack || t.on) - t.clicked,
 			pressToOn: t.on - t.clicked,
 			onFromStart: t.on,
 			scriptsFetched: fetched.length,
@@ -331,8 +360,8 @@ for (const profile of profiles) {
 		result.loads[key] = await measure(times, () => load(profile, path));
 		show("loads", key);
 	}
-	for (const path of ["/tuner", "/"]) {
-		for (const kind of ["early", "settled"]) {
+	for (const path of ["/tuner", "/"].filter((p) => routes.includes(p))) {
+		for (const kind of Object.keys(PRESS_KINDS)) {
 			const key = `${profile} ${path} ${kind}`;
 			result.presses[key] = await measure(times, () => press(profile, path, kind));
 			show("presses", key);

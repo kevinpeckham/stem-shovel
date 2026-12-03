@@ -389,10 +389,25 @@ The runs' own numbers are in `.screenshots/perf/` on the dev VM
 gate: `bun run perf:routes gate`, then `bun run perf:routes --compare
 after-v0.287.0 gate`.
 
-### After the remedies (v0.287.1, on the dev server)
+### After the remedies (v0.287.1)
 
-Seen in headless Chrome on the dev server on 2026-12-03; production is
-measured again after the release (`bun run perf:routes`).
+Seen in headless Chrome on the dev server on 2026-12-03, then measured
+on the dev branch's preview deployment (a production build, the
+staging data) with `PERF_BASE=… PERF_ROUTES=/tuner,/ bun run
+perf:routes`; production is measured again after the release.
+
+| Press, v0.287.1 on the preview          | Desktop      | Phone        |
+| --------------------------------------- | ------------ | ------------ |
+| the button answers ("Starting…" or on)  | 1 to 4 ms    | 3 to 16 ms   |
+| `/`, in view for three seconds, then on | 20 ms        | 97 ms        |
+| `/`, pressed the moment it scrolls in   | 90 to 116 ms | 2.4 to 5.5 s |
+| `/tuner`, on a settled page             | 18 ms        | 64 ms        |
+| `/tuner`, at the first moment           | 50 ms        | 0.9 s        |
+
+The home page's first visit there fetched 15.8 MB where production's
+fetched 30.3. A press the instant the tuner scrolls into view still
+waits for the script on a throttled connection, but it is answered at
+once, and three seconds later the script is in.
 
 - **The press is drawn at once.** With the machine's script held back
   three seconds, the button reads "Starting…" and is disabled within
