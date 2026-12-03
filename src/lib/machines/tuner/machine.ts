@@ -1,0 +1,331 @@
+import { Duration, Effect, Option, Schema, Stream } from "effect";
+import { Command, ManagedResource, Subscription, type Update } from "foldkit";
+import { defineMessageUnion } from "foldkit/message";
+import { defineTaggedUnion } from "foldkit/schema";
+import { modifyFields } from "foldkit/struct";
+import { noteFromFrequency } from "#lib/audio/pitch.js";
+import { defineMachine } from "#lib/machines/defineMachine.js";
+import { saveTunerPreferences } from "#lib/utils/tunerPreferences.js";
+import {
+	Input,
+	type InputService,
+	type TunerLive,
+	makeInputs,
+	makeReadBuffer,
+	readInput,
+	reasonOf,
+} from "./input.js";
+
+/**
+ * The tuner's state and every decision about it: Tuner.svelte's behaviour
+ * as a Model, Messages and one pure `update`, with no view. TunerMachine.svelte
+ * draws its Snapshot and sends it what the person did (HostEvent); the
+ * bridge (../createMachine.svelte.ts) loads it in the browser.
+ */
+
+// CONSTANT
+
+/** A reading more than this many cents from the needle is a new note: the needle jumps to it. */
+const NEEDLE_SNAP_CENTS = 30;
+/** Otherwise the needle moves this fraction of the way to each reading. */
+const NEEDLE_SETTLE_RATIO = 0.35;
+/** Readings in a row with no pitch before the display clears (about 0.6 s). */
+const QUIET_READINGS_HELD = 12;
+const READING_INTERVAL = Duration.millis(50);
+
+// MODEL
+
+export const TunerState = defineTaggedUnion({
+	Off: {},
+	/** Between asking for the input and having it: the permission prompt and the audio context can take a while on a phone. */
+	Starting: {},
+	Listening: {
+		level: Schema.Number,
+		maybeFrequency: Schema.Option(Schema.Number),
+		needle: Schema.Number,
+		quietReadings: Schema.Number,
+	},
+	Failed: { reason: Schema.String },
+});
+type TunerState = typeof TunerState.Type;
+type Listening = typeof TunerState.Listening.Type;
+
+const Model = Schema.Struct({
+	tuner: TunerState,
+	tuningId: Schema.String,
+	/** The last A4 the field held: an empty field keeps it. */
+	a4: Schema.Number,
+	/** The person switched it off: the pointer entering the page does not start it again. */
+	isManuallyOff: Schema.Boolean,
+	startsOnHover: Schema.Boolean,
+});
+export type Model = typeof Model.Type;
+
+// HOST: what goes out, what comes in
+
+/** What TunerMachine.svelte draws from: Tuner.svelte's own state variables, as plain data. */
+const Snapshot = Schema.Struct({
+	running: Schema.Boolean,
+	starting: Schema.Boolean,
+	error: Schema.NullOr(Schema.String),
+	level: Schema.Number,
+	frequency: Schema.NullOr(Schema.Number),
+	needle: Schema.Number,
+	tuningId: Schema.String,
+	a4: Schema.Number,
+});
+export type Snapshot = typeof Snapshot.Type;
+
+export const HostEvent = defineTaggedUnion({
+	/** The On / Off button. */
+	PressedPower: {},
+	/** The host's `start()`. */
+	RequestedStart: {},
+	/** The host's `stop()`; `isManual` is its "manually stopped" argument. */
+	RequestedStop: { isManual: Schema.Boolean },
+	/** The pointer entered the page (sent only where the tuner starts on hover). */
+	EnteredPage: {},
+	ChoseTuning: { tuningId: Schema.String },
+	/** The A4 field as typed: null while it is empty. */
+	TypedA4: { a4: Schema.NullOr(Schema.Number) },
+	/** The A4 field was committed (its `change` event). */
+	CommittedA4: {},
+});
+export type HostEvent = typeof HostEvent.Type;
+
+const Flags = Schema.Struct({
+	autostart: Schema.Boolean,
+	startOnHover: Schema.Boolean,
+	tuningId: Schema.String,
+	a4: Schema.Number,
+});
+export type Flags = typeof Flags.Type;
+
+const whenListening = <A>(tuner: TunerState, listening: (state: Listening) => A, otherwise: A): A =>
+	tuner._tag === "Listening" ? listening(tuner) : otherwise;
+
+export const toSnapshot = (model: Model): Snapshot => ({
+	running: model.tuner._tag === "Listening",
+	starting: model.tuner._tag === "Starting",
+	error: model.tuner._tag === "Failed" ? model.tuner.reason : null,
+	level: whenListening(model.tuner, (state) => state.level, 0),
+	frequency: whenListening(model.tuner, (state) => Option.getOrNull(state.maybeFrequency), null),
+	needle: whenListening(model.tuner, (state) => state.needle, 0),
+	tuningId: model.tuningId,
+	a4: model.a4,
+});
+
+// MESSAGE
+
+export const Message = defineMessageUnion({
+	ReceivedHostEvent: { event: HostEvent },
+	SucceededAcquireInput: {},
+	FailedAcquireInput: { reason: Schema.String },
+	ReleasedInput: {},
+	MeasuredInput: { level: Schema.Number, maybeFrequency: Schema.Option(Schema.Number) },
+	CompletedSavePreferences: {},
+});
+export type Message = typeof Message.Type;
+
+type UpdateReturn = Update.Return<Model, Message, InputService>;
+
+// INIT
+
+export const init = (flags: Flags): UpdateReturn => ({
+	model: {
+		tuner: flags.autostart ? TunerState.Starting() : TunerState.Off(),
+		tuningId: flags.tuningId,
+		a4: flags.a4,
+		isManuallyOff: false,
+		startsOnHover: flags.startOnHover,
+	},
+});
+
+// COMMAND
+
+/** The same key and format as Tuner.svelte (src/lib/utils/tunerPreferences.ts). */
+export const SavePreferences = Command.define("SavePreferences", {
+	args: { tuningId: Schema.String, a4: Schema.Number },
+	messages: [Message.CompletedSavePreferences],
+	execute: (preferences) =>
+		Effect.sync(() => saveTunerPreferences(preferences)).pipe(
+			Effect.as(Message.CompletedSavePreferences()),
+			Effect.catchCause(() => Effect.succeed(Message.CompletedSavePreferences())),
+		),
+});
+
+// UPDATE
+
+const withTuner = (model: Model, tuner: TunerState): Model =>
+	modifyFields(model, { tuner: () => tuner });
+
+const start = (model: Model): Model =>
+	TunerState.match(model.tuner, {
+		Off: () => withTuner(model, TunerState.Starting()),
+		Starting: () => model,
+		Listening: () => model,
+		Failed: () => withTuner(model, TunerState.Starting()),
+	});
+
+const hear = (
+	listening: Listening,
+	a4: number,
+	level: number,
+	maybeFrequency: Option.Option<number>,
+): TunerState =>
+	Option.match(maybeFrequency, {
+		onSome: (frequency) => {
+			const cents = noteFromFrequency(frequency, a4).cents;
+			const isNewNote = Math.abs(cents - listening.needle) > NEEDLE_SNAP_CENTS;
+			return TunerState.Listening({
+				level,
+				maybeFrequency,
+				needle: isNewNote
+					? cents
+					: listening.needle + (cents - listening.needle) * NEEDLE_SETTLE_RATIO,
+				quietReadings: 0,
+			});
+		},
+		onNone: () => {
+			const quietReadings = listening.quietReadings + 1;
+			const isCleared = quietReadings > QUIET_READINGS_HELD;
+			return TunerState.Listening({
+				level,
+				maybeFrequency: isCleared ? Option.none() : listening.maybeFrequency,
+				needle: isCleared ? 0 : listening.needle,
+				quietReadings,
+			});
+		},
+	});
+
+const stop = (model: Model, isManual: boolean): Model =>
+	modifyFields(model, {
+		// A failed start's sentence stays up, as Tuner.svelte's stop() left it.
+		tuner: (tuner) => (tuner._tag === "Failed" ? tuner : TunerState.Off()),
+		isManuallyOff: (isManuallyOff) => isManuallyOff || isManual,
+	});
+
+const updateFromHost = (model: Model, event: HostEvent): UpdateReturn =>
+	HostEvent.match<UpdateReturn>(event, {
+		PressedPower: () =>
+			TunerState.match<UpdateReturn>(model.tuner, {
+				Off: () => ({ model: start(model) }),
+				// The button is disabled while starting.
+				Starting: () => ({ model }),
+				Listening: () => ({ model: stop(model, true) }),
+				Failed: () => ({ model: start(model) }),
+			}),
+		RequestedStart: () => ({ model: start(model) }),
+		RequestedStop: ({ isManual }) => ({ model: stop(model, isManual) }),
+		EnteredPage: () => ({
+			model: model.startsOnHover && !model.isManuallyOff ? start(model) : model,
+		}),
+		ChoseTuning: ({ tuningId }) => ({
+			model: modifyFields(model, { tuningId: () => tuningId }),
+			commands: [SavePreferences({ tuningId, a4: model.a4 })],
+		}),
+		TypedA4: ({ a4 }) => ({
+			model: a4 === null ? model : modifyFields(model, { a4: () => a4 }),
+		}),
+		CommittedA4: () => ({
+			model,
+			commands: [SavePreferences({ tuningId: model.tuningId, a4: model.a4 })],
+		}),
+	});
+
+export const update = (model: Model, message: Message): UpdateReturn =>
+	Message.match<UpdateReturn>(message, {
+		ReceivedHostEvent: ({ event }) => updateFromHost(model, event),
+		SucceededAcquireInput: () => ({
+			model:
+				model.tuner._tag === "Starting"
+					? withTuner(
+							model,
+							TunerState.Listening({
+								level: 0,
+								maybeFrequency: Option.none(),
+								needle: 0,
+								quietReadings: 0,
+							}),
+						)
+					: model,
+		}),
+		FailedAcquireInput: ({ reason }) => ({
+			model:
+				model.tuner._tag === "Starting" ? withTuner(model, TunerState.Failed({ reason })) : model,
+		}),
+		ReleasedInput: () => ({ model }),
+		MeasuredInput: ({ level, maybeFrequency }) => ({
+			model: whenListening(
+				model.tuner,
+				(listening) => withTuner(model, hear(listening, model.a4, level, maybeFrequency)),
+				model,
+			),
+		}),
+		CompletedSavePreferences: () => ({ model }),
+	});
+
+// MANAGED RESOURCE
+
+/** The input is held exactly while the tuner is starting or listening. */
+export const inputRequirements = (model: Model): Option.Option<null> =>
+	model.tuner._tag === "Starting" || model.tuner._tag === "Listening"
+		? Option.some(null)
+		: Option.none();
+
+const managedResources = (inputs: ReturnType<typeof makeInputs>) =>
+	ManagedResource.make<Model, Message>()((entry) => ({
+		input: entry(Schema.Option(Schema.Null), {
+			resource: Input,
+			modelToMaybeRequirements: inputRequirements,
+			acquire: inputs.acquire,
+			release: inputs.release,
+			onAcquired: () => Message.SucceededAcquireInput(),
+			onReleased: () => Message.ReleasedInput(),
+			onAcquireError: (error) => Message.FailedAcquireInput({ reason: reasonOf(error) }),
+		}),
+	}));
+
+// SUBSCRIPTION
+
+const readings = Stream.suspend(() => {
+	const buffer = makeReadBuffer();
+	return Stream.tick(READING_INTERVAL).pipe(
+		Stream.mapEffect(() => Input.get),
+		Stream.map((input) => {
+			const { level, frequency } = readInput(input, buffer);
+			return Message.MeasuredInput({ level, maybeFrequency: Option.fromNullishOr(frequency) });
+		}),
+		Stream.catchTag("ResourceNotAvailable", () => Stream.empty),
+	);
+});
+
+const subscriptions = Subscription.make<Model, Message, InputService>()((entry) => ({
+	readings: entry(
+		{ isListening: Schema.Boolean },
+		{
+			modelToDependencies: (model) => ({ isListening: model.tuner._tag === "Listening" }),
+			dependenciesToStream: ({ isListening }) => (isListening ? readings : Stream.empty),
+		},
+	),
+}));
+
+// PROGRAM
+
+/** The tuner with no view: what TunerMachine.svelte loads and starts. */
+export const startTuner = defineMachine({
+	Model,
+	Message,
+	Flags,
+	Snapshot,
+	HostEvent,
+	init,
+	update,
+	toSnapshot,
+	fromHostEvent: (event: HostEvent) => Message.ReceivedHostEvent({ event }),
+	subscriptions,
+	withLive: (live: TunerLive | undefined) => {
+		const inputs = makeInputs(live);
+		return { managedResources: managedResources(inputs), onCrash: inputs.closeAll };
+	},
+});

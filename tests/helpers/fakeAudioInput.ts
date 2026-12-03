@@ -1,0 +1,125 @@
+import { vi } from "vite-plus/test";
+
+/**
+ * A microphone and just enough Web Audio for the tuner's input
+ * (src/lib/machines/tuner/input.ts), in jsdom: `getUserMedia` answers with
+ * a stream of one track, `AudioContext` makes analysers that read whatever
+ * `play` sets, and every connect, disconnect, track stop and context close
+ * is counted. `holdPrompt` keeps the permission prompt open until the test
+ * answers it. Call `restore` after each test.
+ */
+type Signal = { frequency: number; amplitude: number };
+
+export function fakeAudioInput() {
+	const state = {
+		connected: [] as { from: unknown; to: unknown }[],
+		disconnected: [] as { from: unknown; to: unknown }[],
+		stoppedTracks: 0,
+		closedContexts: 0,
+		session: { type: "auto" },
+		signal: { frequency: 0, amplitude: 0 } as Signal,
+		contextError: null as Error | null,
+		analyserError: null as Error | null,
+		heldPrompt: null as ((answer: "allow" | "deny") => void) | null,
+	};
+
+	function node() {
+		const self = {
+			connect: (to: unknown) => void state.connected.push({ from: self, to }),
+			disconnect: (to: unknown) => void state.disconnected.push({ from: self, to }),
+		};
+		return self;
+	}
+
+	class FakeAudioContext {
+		state = "running";
+		sampleRate = 48000;
+		constructor() {
+			if (state.contextError) throw state.contextError;
+		}
+		createAnalyser() {
+			return {
+				...node(),
+				fftSize: 2048,
+				smoothingTimeConstant: 0.8,
+				getFloatTimeDomainData(buffer: Float32Array) {
+					if (state.analyserError) throw state.analyserError;
+					const { frequency, amplitude } = state.signal;
+					for (let i = 0; i < buffer.length; i++)
+						buffer[i] = amplitude * Math.sin((2 * Math.PI * frequency * i) / 48000);
+				},
+			};
+		}
+		createMediaStreamSource() {
+			return node();
+		}
+		resume() {
+			return Promise.resolve();
+		}
+		close() {
+			state.closedContexts++;
+			return Promise.resolve();
+		}
+	}
+
+	const stream = () => ({ getTracks: () => [{ stop: () => void state.stoppedTracks++ }] });
+	const getUserMedia = vi.fn(
+		() =>
+			new Promise((resolve, reject) => {
+				if (!state.heldPrompt) return resolve(stream());
+				state.heldPrompt = (answer) =>
+					answer === "allow"
+						? resolve(stream())
+						: reject(Object.assign(new Error("denied"), { name: "NotAllowedError" }));
+			}),
+	);
+
+	const define = (name: string, value: unknown) =>
+		Object.defineProperty(navigator, name, { configurable: true, value });
+	define("mediaDevices", { getUserMedia });
+	define("audioSession", state.session);
+	vi.stubGlobal("AudioContext", FakeAudioContext);
+
+	return {
+		get connected() {
+			return state.connected;
+		},
+		get disconnected() {
+			return state.disconnected;
+		},
+		get stoppedTracks() {
+			return state.stoppedTracks;
+		},
+		get closedContexts() {
+			return state.closedContexts;
+		},
+		session: state.session,
+		getUserMedia,
+		/** A node in a context of its own, as the Practice Amp's `inputTap()` returns. */
+		tap: () => ({
+			ctx: new FakeAudioContext() as unknown as AudioContext,
+			node: node() as unknown as AudioNode,
+		}),
+		/** What every analyser reads from now on: a sine at this frequency and amplitude. */
+		play: (signal: Signal) => {
+			state.signal = signal;
+		},
+		/** The next prompt waits; answer it with the function this returns. */
+		holdPrompt: () => {
+			state.heldPrompt = () => {};
+			return (answer: "allow" | "deny") => state.heldPrompt?.(answer);
+		},
+		withoutMediaDevices: () => define("mediaDevices", undefined),
+		audioContextThrows: (error: Error) => {
+			state.contextError = error;
+		},
+		analysersThrow: (error: Error) => {
+			state.analyserError = error;
+		},
+		restore: () => {
+			define("mediaDevices", undefined);
+			define("audioSession", undefined);
+			vi.unstubAllGlobals();
+		},
+	};
+}
