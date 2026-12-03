@@ -11,7 +11,7 @@
 	import PageCopyHeader from "#lib/components/PageCopyHeader.svelte";
 	import PageCopySection from "#lib/components/PageCopySection.svelte";
 	import PracticeAmp from "#lib/components/PracticeAmp.svelte";
-	import Tuner from "#lib/components/Tuner.svelte";
+	import Tuner from "#lib/components/TunerMachine.svelte";
 	import { onDestroy, tick } from "svelte";
 
 	/**

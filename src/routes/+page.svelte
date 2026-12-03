@@ -7,7 +7,7 @@
 	import StudioDemo from "#lib/components/StudioDemo.svelte";
 	import WaitlistForm from "#lib/components/WaitlistForm.svelte";
 	import { exampleComments } from "#lib/constants/demoComments.js";
-	import Tuner from "#lib/components/Tuner.svelte";
+	import Tuner from "#lib/components/TunerMachine.svelte";
 	import Metronome from "#lib/components/Metronome.svelte";
 	import DrumMachine from "#lib/components/DrumMachine.svelte";
 	import ChordPlayer from "#lib/components/ChordPlayer.svelte";
@@ -221,7 +221,7 @@
 				</div>
 				<div class="mt-4">
 					{#if tool === "tuner"}
-						<Tuner />
+						<Tuner loadOn="first-event" />
 					{:else}
 						<Metronome />
 					{/if}

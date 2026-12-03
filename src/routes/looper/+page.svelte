@@ -12,7 +12,7 @@
 	import InputSourceSettings from "#lib/components/InputSourceSettings.svelte";
 	import SourceButton from "#lib/components/SourceButton.svelte";
 	import PracticeAmp from "#lib/components/PracticeAmp.svelte";
-	import Tuner from "#lib/components/Tuner.svelte";
+	import Tuner from "#lib/components/TunerMachine.svelte";
 	import { amp } from "#lib/audio/amp.svelte.js";
 	import { drumMachine } from "#lib/audio/drumMachine.svelte.js";
 	import { metronome } from "#lib/audio/metronome.svelte.js";

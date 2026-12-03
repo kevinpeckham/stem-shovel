@@ -9,7 +9,7 @@
 	import ContextMenu from "#lib/components/ContextMenu.svelte";
 	import PageCopyHeader from "#lib/components/PageCopyHeader.svelte";
 	import PageCopySection from "#lib/components/PageCopySection.svelte";
-	import Tuner from "#lib/components/Tuner.svelte";
+	import Tuner from "#lib/components/TunerMachine.svelte";
 	import Metronome from "#lib/components/Metronome.svelte";
 	import DrumMachine from "#lib/components/DrumMachine.svelte";
 	import FloatingPanel from "#lib/components/FloatingPanel.svelte";

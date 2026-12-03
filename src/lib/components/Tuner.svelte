@@ -1,4 +1,5 @@
 <script lang="ts">
+	// fallow-ignore-file unused-file -- kept, unrendered, for one release after TunerMachine.svelte replaced it at every call site (the Foldkit machines pilot), then removed
 	import { detectPitch, frequencyOfMidi, noteFromFrequency, noteLabel } from "#lib/audio/pitch.js";
 	import { TUNINGS, TUNINGS_OPTIONS } from "#lib/constants/tunings.js";
 	import { audioSession } from "#lib/utils/audioSession.js";
