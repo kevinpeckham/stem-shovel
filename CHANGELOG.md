@@ -8,6 +8,46 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.287.1] - 2026-12-03
+
+### Fixed
+
+- **A press of the tuner's On shows "Starting…" at once** (Kevin,
+  2026-12-03, after production was measured before and after v0.287.0:
+  docs/machines.md, "On production, before and after"). A press before
+  the machine's script had arrived was kept and replayed, but nothing
+  was drawn until then: up to a second on `/tuner` and four to nine on
+  the home page on a throttled connection. The bridge now draws a
+  stand-in while events wait (`whileWaiting` in
+  `createMachine.svelte.ts`; the tuner's is `waitingSnapshot` in
+  `src/lib/machines/tuner/snapshot.ts`, held to the machine's `update`
+  by a Story test), and keeps it up until the machine's first snapshot,
+  so the button does not flash back to off in between.
+- **The home page fetches the tuner's machine before the first press.**
+  It was fetched by that press, which made it 80 to 165 ms slower than
+  the original's on a fast connection and seconds slower on a slow one.
+  The page now calls the tuner's `prefetch()` (the bridge's `preload()`)
+  as the demo scrolls into view, the way it warms the drum kit and the
+  piano; a visitor who never gets that far still downloads nothing.
+  This amends decision 2 of the machines design.
+- **The home page no longer downloads the featured song's stems
+  twice.** A first visit fetched about 29 MB of audio in its first two
+  seconds: the same five files for the song player at the top and for
+  the Dawn demo two screens down. The Dawn demo now loads its
+  arrangement on mount (`studio.load(song, { cold: true })`), draws its
+  timeline from the stored peaks, and fetches its audio when it first
+  comes into view or Play is pressed. The song player's own copy, about
+  14 MB, is still fetched at load: it is on screen as the page opens,
+  and what to do about it is in docs/backlog.md.
+
+### Technical
+
+- **`bun run perf:routes`** (`scripts/perf-routes.mjs`): lab load
+  timings of the tuner's pages on a stage, a cold visit, a press of On
+  and five seconds of listening, on a desktop and a throttled profile,
+  with `--compare` for two runs. The gate's baselines from production
+  on 2026-12-03 are in docs/machines.md.
+
 ## [0.287.0] - 2026-12-03
 
 ### Changed

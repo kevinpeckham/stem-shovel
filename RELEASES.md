@@ -4,6 +4,17 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.287.1] - 2026-12-03
+
+### Fixed
+
+- **The tuner answers a press at once.** On a slow connection the On
+  button could sit unchanged for several seconds before the tuner
+  started, most of all on the home page. It now reads "Starting…" the
+  moment you press it, and on the home page it is ready sooner.
+- **The home page is lighter on a slow connection.** It no longer
+  downloads the demo song's audio twice when it opens.
+
 ## [0.287.0] - 2026-12-03
 
 ### Fixed

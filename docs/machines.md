@@ -74,15 +74,30 @@ const machine = createMachine({
   feature,            // the Sentry tag on a crash report
   loadOn?,            // "idle" (default) | "first-event"
   onchange?,          // (next, previous) after each new snapshot
+  whileWaiting?,      // (initial, waiting events) => what to draw until the machine speaks
 });
 machine.snapshot      // reactive
 machine.status        // "idle" | "loading" | "running" | "crashed" | "stopped"
 machine.send(event, { load?: boolean })
+machine.preload()     // fetch and start it now, with no event
 ```
 
 - Until the machine runs, events wait in order and are replayed when it
   starts. `{ load: false }` waits without starting a load: a host's
   `stop()` on a machine that never loaded fetches nothing.
+- **While events wait, the page draws `whileWaiting(initial, events)`**
+  where a machine gives one: the tuner draws "starting" from the moment
+  of the press (`waitingSnapshot` in `tuner/snapshot.ts`), since its
+  script can take seconds on a slow connection and the machine cannot
+  say anything before it arrives. The stand-in stays up from the
+  machine's start until its first snapshot, or the page would flash
+  back to `initial` in between. It is not a snapshot: `onchange` does
+  not hear it. It lives outside the machine's module (which is not
+  loaded yet), so it repeats a little of `update`, and a Story test
+  holds the two together over a list of event sequences: keep it to what
+  must be seen at once.
+- `preload()` asks for the machine without sending it anything: a page
+  calls it when the tool scrolls into view.
 - On unmount the machine is disposed of, the status is `stopped` and the
   snapshot goes back to `initial` (so `onchange` hears the tool stop).
 - On a crash, or a script that fails to load or start, the snapshot goes
@@ -110,7 +125,10 @@ dynamic `import()` in the browser, so the server never runs it and draws
   **What it costs:** the first press waits for the script, and on a
   slow connection it waits behind whatever the page is still
   downloading (seconds on the home page, measured on production: "On
-  production, before and after"). Nothing shows the wait.
+  production, before and after"). So since v0.287.1 the home page
+  calls the tuner's `prefetch()` as the demo scrolls into view (the
+  page's `visibleShare`, as it warms the drum kit and the piano), and
+  the press itself is drawn at once (`whileWaiting`).
 
 ## Writing a second machine
 
@@ -329,9 +347,10 @@ microphone):
   the original drew "starting" at once, and a machine that has not
   loaded cannot. On the desktop profile the same press is 80 to 165
   ms slower than the original's, which is at or just past the gate's 150
-  ms. Both remedies are in `docs/backlog.md` (the tuner showing that it
-  is starting while its machine loads; the home page fetching the
-  machine before the first press), with the page's own 29 MB.
+  ms. Kevin said yes to the three remedies the same day, and v0.287.1
+  has them: the tuner draws "starting" at the press, the home page
+  fetches the machine as the tuner scrolls into view, and the Dawn demo
+  no longer fetches the stems a second time at load (below).
 
 **Five seconds of listening on `/tuner`:** script time 106 → 167 ms
 (desktop) and 442 → 621 ms (phone, of 5000); the heap 8.3 → 12.8 MB.
@@ -369,3 +388,31 @@ The runs' own numbers are in `.screenshots/perf/` on the dev VM
 (`before-v0.286.0.json`, `after-v0.287.0.json`; not committed). At the
 gate: `bun run perf:routes gate`, then `bun run perf:routes --compare
 after-v0.287.0 gate`.
+
+### After the remedies (v0.287.1, on the dev server)
+
+Seen in headless Chrome on the dev server on 2026-12-03; production is
+measured again after the release (`bun run perf:routes`).
+
+- **The press is drawn at once.** With the machine's script held back
+  three seconds, the button reads "Starting…" and is disabled within
+  about 10 ms of the press on `/` and on `/tuner`, and goes straight to
+  on when the script arrives, with no flash of off between.
+- **The home page has the machine before the press.** Nothing of it is
+  requested at load; it is requested when the tuner scrolls into view;
+  the press then fetches no script.
+- **The home page's audio, once.** The 29 MB was the featured song's
+  five stems fetched by two demos at the same moment: the song player at
+  the top of the page and the Dawn demo two screens down, which plays
+  the same files. The Dawn demo now loads its arrangement on mount, draws
+  its timeline from the stored peaks, and fetches its audio when it
+  first comes into view or Play is pressed (`studio.load(song, { cold:
+  true })`, then `ensureReferenced`): by then the browser's cache
+  usually has the files. At load the page fetches the five files once,
+  14.1 MB on the dev server.
+- **What is left:** the song player's own 14 MB. The player is on
+  screen when the page opens on every size of screen measured, so "when
+  it scrolls into view" is at once; not fetching it up front means
+  either the first Play waits for the download or the demo plays
+  streamed (docs/stem-streaming.md). That is a choice about how the
+  main demo plays, and it is Kevin's (`docs/backlog.md`).

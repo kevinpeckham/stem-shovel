@@ -294,8 +294,10 @@ before and after"; `bun run perf:routes`). Against the gate as written:
 - **A press within 150 ms of the original's:** holds on `/tuner` (about
   10 ms more). On the home page it is 80 to 165 ms more on a fast
   connection and four to nine seconds on a throttled one, with nothing
-  drawn meanwhile. This is the criterion at risk, and the remedies are
-  in `docs/backlog.md`.
+  drawn meanwhile. This is the criterion at risk. Kevin approved the
+  remedies the same day and v0.287.1 has them (`docs/machines.md`,
+  "After the remedies"); production is to be measured again once it is
+  there.
 - **No new Sentry issue from the tuner:** none in the first hour; the
   baseline is in `docs/machines.md`.
 - **Parity on a real phone, Safari and the keyboard:** Kevin tried it
@@ -387,5 +389,9 @@ recommendations in it:
    the rule allowed 11.6. The wording under "Rules" goes into `CLAUDE.md`
    and the decision record with the pilot.
 2. **On the home page the machine loads on the first event only.**
+   Amended by Kevin on 2026-12-03, after production was measured: the
+   home page fetches it as the tuner scrolls into view (v0.287.1), so a
+   visitor who never gets that far still downloads nothing and the
+   first press does not wait for it.
 3. **The gate's numbers stand** as written.
 4. **The spike branch is kept** until Phase 1 lands, then deleted.
