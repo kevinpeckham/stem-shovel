@@ -258,6 +258,30 @@ build differs from the text above, or the text left it open:
 - **The measurements of step 5** are in `docs/machines.md`, "The cost,
   measured".
 
+#### On `dev` (2026-12-03)
+
+Step 6 began: the branch went onto `dev` as v0.287.0, the same tree as
+built, regrouped into seven commits. Checked on the way, in headless
+Chrome only:
+
+- **The five pages,** on the dev server (the Idea Recorder signed in)
+  and on the Vercel preview's production build: the machine's script
+  loads when the browser is idle on `/tuner` and only on the first press
+  on the home page (two scripts fetched by that press), On opens the
+  microphone and the meter moves, Off and leaving the page by a link
+  stop every track, and nothing throws. The original tuner gave the
+  same answers the hour before.
+- **A cold start,** one sample each on a fresh preview deployment's own
+  URL: `/tuner` first answered in 4.6 s before the change and 3.1 s
+  with it, then in about 0.15 s on both. No sign that the larger server
+  chunk costs anything.
+- **A Model that survives an edit** under `FOLDKIT_DEV=1`: it does, by
+  a full reload, and the preserved state can reach another page
+  (FINDINGS.md, 2026-12-03).
+
+Still to come: Kevin on a phone and in Safari, then `staging`, where the
+gate's two weeks start, then `main`.
+
 ### A second pass, after Phase 1
 
 Kevin, 2026-12-02: "there were some a11y and usability improvements made

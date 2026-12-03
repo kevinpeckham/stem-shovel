@@ -7,6 +7,25 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## Fallow skips what git ignores, `.git/info/exclude` included: an unanchored pattern hid a route (2026-12-03)
+
+`bunx fallow audit` reported `listTriageReports` in
+`src/lib/server/data.ts` as an unused export introduced by a branch that
+never touched it. Its one consumer is
+`src/routes/api/triage/reports/+server.ts`, and a line `reports/` in
+this checkout's `.git/info/exclude` (added to keep an untracked
+`reports/` folder at the root out of `git status`) matched that
+directory too. Git goes on tracking a tracked file whatever the ignore
+rules say, so nothing looked wrong; Fallow leaves ignored paths out of
+its graph, tracked or not, so the route vanished and its imports with
+it. The plain `fallow dead-code` listed the export as well, among the
+inherited ones; the audit called it new only because a change to
+`package.json` widened what it compared. Local to one checkout, so CI
+never saw it. Anchor a private ignore to the root (`/reports/`), and
+when Fallow calls something unused that is plainly used, ask
+`bunx fallow list --files` whether it sees the consumer at all, and
+`bunx fallow dead-code --trace <file>:<export>` what it found.
+
 ## Under `FOLDKIT_DEV=1`, a preserved Model goes to the next page that starts the machine, whoever opens it (2026-12-03)
 
 With Foldkit's Vite plugin on (`FOLDKIT_DEV=1 bun run dev`), an edit of
