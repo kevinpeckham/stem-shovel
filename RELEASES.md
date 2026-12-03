@@ -4,6 +4,15 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.287.0] - 2026-12-03
+
+### Fixed
+
+- **The tuner no longer keeps the microphone open if you turn it off
+  while the browser is still asking for permission.**
+- **Clearing the A4 field in the tuner's settings** no longer makes
+  every string read 0.00 Hz or forgets your reference pitch.
+
 ## [0.286.0] - 2026-12-02
 
 ### Added

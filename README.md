@@ -193,9 +193,14 @@ check and the tests without any secret.
   `src/lib/remote/pianoPresets.remote.ts` and the `piano_preset` table keep
   named presets in an account, with the site's five defaults in an app
   setting and a browser's own in localStorage; `/piano#preset=…` shares one.
-- `src/lib/components/Tuner.svelte`, `src/lib/audio/pitch.ts` — a chromatic
-  tuner (McLeod pitch detection in the browser) in the Idea Recorder's
-  header, on the public /tuner page and on the front page.
+- `src/lib/components/TunerMachine.svelte`, `src/lib/machines/tuner/`,
+  `src/lib/audio/pitch.ts` — a chromatic tuner (McLeod pitch detection
+  in the browser) in the Idea Recorder's header, on the public /tuner
+  page and on the front page. Its state and decisions are a Foldkit
+  program with no view, loaded in the browser through the bridge in
+  `src/lib/machines/` and drawn by the component (docs/machines.md);
+  `Tuner.svelte` is the component it replaced, kept unrendered for one
+  release.
 - `src/lib/audio/metronome.svelte.ts`, `Metronome.svelte`,
   `src/lib/audio/lookahead.ts` — the metronome: one engine per page (a
   lookahead scheduler on the Web Audio clock, shared with the drum

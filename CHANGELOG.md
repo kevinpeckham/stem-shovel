@@ -8,6 +8,66 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.287.0] - 2026-12-03
+
+### Changed
+
+- **The tuner's state and decisions are a Foldkit machine** (Kevin,
+  2026-12-02: "yes amend the rule; proceed with your best
+  recommendations"; the pilot's Phase 1,
+  docs/foldkit-machines-design-2026-12-02.md). A Foldkit program with no
+  view (`src/lib/machines/tuner/machine.ts`: a Model, Messages and one
+  pure `update`, the microphone a managed resource held exactly while
+  the state says so) is drawn by `TunerMachine.svelte` at all five call
+  sites (`/tuner`, the home page, `/practice-amp`, `/looper`,
+  `/idea-recorder`) with the same markup, props and methods.
+  `Tuner.svelte` stays for one release, unrendered, so the swap can be
+  undone by one import per call site. The gate is read two weeks after
+  this reaches staging (docs/machines.md).
+
+### Fixed
+
+- **Turning the tuner off during the permission prompt** no longer
+  leaves the microphone open: `stop()` while the browser is still
+  asking now wins. The original went on to open the microphone and
+  listen, and never closed it.
+- **An emptied A4 field keeps the last A4.** The original read every
+  string as 0.00 Hz and saved `"a4":null`.
+
+### Technical
+
+- **The machines bridge** in `src/lib/machines/`: `defineMachine.ts`
+  (the Foldkit half: a machine's parts in, a `start` function out, two
+  Ports with Schemas, a refusal of a container with no id) and
+  `createMachine.svelte.ts` (the Svelte half: the import in the browser
+  only, when the browser is idle or, on the home page, on the first
+  press; the queue of early events; dispose; the reset after a crash;
+  one Sentry report tagged with the tool and carrying the Model).
+- **Dependencies, pinned exactly and upgraded together from here:**
+  Effect 4.0.6 to 4.1.0, new `foldkit` 0.170.0 and
+  `@effect/platform-browser` 4.1.0, dev `@foldkit/vite-plugin` 0.29.0
+  and `@foldkit/oxlint-plugin` 0.15.4.
+- **Lint and development:** Foldkit's lint runs over
+  `src/lib/machines/` in `bun run lint`. `FOLDKIT_DEV=1 bun run dev`
+  turns on Foldkit's Vite plugin for the machines' files only; without
+  it the dev server answers a machine's request for a preserved Model
+  at once.
+- **Gates:** a test forbids a static import of a machine by a component
+  or a route, and `$state` in a machine-backed component
+  (`src/lib/utils/staticMachineImports.test.ts`). 62 new tests.
+- **The cost, measured on production builds against v0.286.0:** `/tuner`
+  230.1 to 333.3 kB gzip on a first visit, the machine 102.8 kB gzip in
+  two chunks loaded when the browser is idle; the home page +0.4 kB
+  gzip until the tuner is first pressed, which then fetches the same
+  chunks; a press takes effect 20 ms later on `/tuner` and 129 ms later
+  on the home page; layout shift unchanged. Effect's core is now one
+  chunk shared with the song page (+8 kB gzip there). This amends the
+  client rule of 2026-10-31 (docs/effect-adoption.md).
+- **Seen so far only in headless Chrome,** on the dev server and on
+  production builds served locally: a probe on the five pages (the
+  script loads when it should, On reads the microphone, Off and leaving
+  the page stop every track). Not yet on a phone or in Safari.
+
 ## [0.286.0] - 2026-12-02
 
 ### Added
