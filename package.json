@@ -28,6 +28,7 @@
 		"samples:eguitar": "bun scripts/instrument-samples.ts eguitar",
 		"smoke:blob": "varlock run -- node scripts/blob-smoke.mjs",
 		"smoke:urls": "varlock run -- node scripts/smoke-urls.mjs",
+		"perf:routes": "varlock run -- node scripts/perf-routes.mjs",
 		"audit:seo": "varlock run -- bun run scripts/seo-audit.ts",
 		"og": "bun scripts/og.ts",
 		"smoke:nightly": "varlock run -- bun scripts/smoke-nightly.mjs",

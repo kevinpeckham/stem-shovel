@@ -107,6 +107,10 @@ dynamic `import()` in the browser, so the server never runs it and draws
   who never touches it downloads nothing. A listener that could start
   the tool (the tuner's hover start) is wired only where it can, or a
   pointer would fetch the machine.
+  **What it costs:** the first press waits for the script, and on a
+  slow connection it waits behind whatever the page is still
+  downloading (seconds on the home page, measured on production: "On
+  production, before and after"). Nothing shows the wait.
 
 ## Writing a second machine
 
@@ -268,3 +272,100 @@ Layout shift on load is unchanged on all four pages (0.0002, 0.0089,
 0.0014 and 0.0009). On the server, `/tuner`'s page chunk is 1.7 kB as
 before; the output gains `chunks/machine.js` (181 kB, never loaded at
 runtime) and its shared `chunks/Effect.js` grows from 314.7 to 383.6 kB.
+
+## On production, before and after (2026-12-03)
+
+Measured against `www.stemshovel.com` an hour apart, v0.286.0 (the
+original tuner) and then v0.287.0 (the machine), by `bun run
+perf:routes` (`scripts/perf-routes.mjs`): headless Chrome on the dev VM,
+an empty cache for every run, the median of five runs ("desktop": the VM
+as it is) or of three ("phone": Lighthouse's mobile throttling, 1.6 Mbps
+and a CPU four times slower). A lab measure from a data center, not a
+visitor's: read the differences, not the absolute times. Script sizes
+are bytes on the wire for everything of type script, the app's own
+chunks and third parties', so they are not the gzip figures above.
+
+**A cold visit, left to settle.** The first paint of content, then the
+scripts fetched:
+
+| Page            | Paint, desktop | Paint, phone   | Scripts          |
+| --------------- | -------------- | -------------- | ---------------- |
+| `/tuner`        | 248 → 244 ms   | 1928 → 1944 ms | 270.2 → 381.0 kB |
+| `/`             | 536 → 568 ms   | 5036 → 4880 ms | 701.1 → 700.3 kB |
+| `/practice-amp` | 264 → 264 ms   | 3372 → 3448 ms | 506.2 → 506.1 kB |
+| `/looper`       | 296 → 280 ms   | 3788 → 3736 ms | 553.3 → 553.2 kB |
+| a song page     | 464 → 528 ms   | 4472 → 4532 ms | 640.6 → 649.7 kB |
+| `/metronome`    | 212 → 236 ms   | 2004 → 2020 ms | 281.3 → 281.2 kB |
+
+`/metronome` has no tuner and is the control: it moved by 24 ms, so a
+difference of that order is the measure's own spread. Nothing in a
+page's load moved beyond it: paint, the load event, the moment the
+tuner's button works (`/tuner` 349 → 348 ms, `/` 1164 → 1237 ms) and
+layout shift (unchanged to three places everywhere). `/tuner` carries
+110.8 kB more script, fetched when the browser is idle; the home page
+carries none until the first press; a song page 9.1 kB more (Effect's
+shared core). `/idea-recorder` asks a signed-out visitor to sign in on
+production, so it was not measured there.
+
+**A press of On, from the click to the tuner listening** (fake
+microphone):
+
+| Press                         | Desktop     | Phone         |
+| ----------------------------- | ----------- | ------------- |
+| `/tuner`, at the first moment | 15 → 24 ms  | 40 → 950 ms   |
+| `/tuner`, on a settled page   | 16 → 26 ms  | 39 → 71 ms    |
+| `/`, at the first moment      | 34 → 198 ms | 127 → 8887 ms |
+| `/`, on a settled page        | 21 → 100 ms | 86 → 4080 ms  |
+
+- **`/tuner` holds.** Once the machine is in, a press costs about 10 ms
+  more. Pressed before the idle load on the throttled profile, it waits
+  for the machine's 112 kB: about 0.9 s, once.
+- **The home page does not, on a slow connection.** Its first press
+  fetches the machine (two scripts, 110 kB), and on the throttled
+  profile that fetch queues behind what the page is already
+  downloading: the demo song's stems, about 29 MB, begun in the first
+  two seconds of a visit and each file fetched twice. The press then
+  takes four to nine seconds, and the button shows nothing meanwhile:
+  the original drew "starting" at once, and a machine that has not
+  loaded cannot. On the desktop profile the same press is 80 to 165
+  ms slower than the original's, which is at or just past the gate's 150
+  ms. Both remedies are in `docs/backlog.md` (the tuner showing that it
+  is starting while its machine loads; the home page fetching the
+  machine before the first press), with the page's own 29 MB.
+
+**Five seconds of listening on `/tuner`:** script time 106 → 167 ms
+(desktop) and 442 → 621 ms (phone, of 5000); the heap 8.3 → 12.8 MB.
+More than the spike's 14%, and still a small share of a core.
+
+**From the field, for the gate.** Kept as they stood on 2026-12-03:
+
+- **Sentry:** six unresolved issues in production, none on a page with
+  the tuner and none about a microphone or an audio context. An hour
+  after the release: nothing new.
+- **Server answers** (Vercel's function time to first byte, production,
+  the 14 days to 2026-12-03, p50 / p75). Read again with
+  `vercel metrics vercel.function_invocation.ttfb_ms --aggregation p75
+  --group-by route --group-by functionStartType -e production --since
+  14d --granularity 1d --limit 200 --json`:
+
+| Route           | Warm         | Cold               |
+| --------------- | ------------ | ------------------ |
+| every route     | 55 / 165 ms  | 4163 / 4566 ms     |
+| `/`             | 234 / 315 ms | 4959 / 5108 ms     |
+| a song page     | 289 / 492 ms | 4915 / 5033 ms     |
+| `/tuner`        | 37 / 49 ms   | none in the window |
+| `/practice-amp` | 71 / 98 ms   | none in the window |
+| `/looper`       | 111 / 143 ms | none in the window |
+| `/metronome`    | 37 / 54 ms   | none in the window |
+
+The server's Effect chunk grew with this release, so the cold figures
+are the ones to compare (511 cold starts in the window, 86 of them on
+`/`).
+
+- **Visitors' own load times** (Speed Insights, per route) are on
+  Vercel's dashboard only: its API asks for a paid plan.
+
+The runs' own numbers are in `.screenshots/perf/` on the dev VM
+(`before-v0.286.0.json`, `after-v0.287.0.json`; not committed). At the
+gate: `bun run perf:routes gate`, then `bun run perf:routes --compare
+after-v0.287.0 gate`.

@@ -77,6 +77,7 @@ bun run stems        # generate the static test WAVs (gitignored)
 bun run engraver     # copy @barmark/engraver (the Score view's Verovio) into static/engraver/<version>/, committed; rerun after an engraver bump (chartHtml.test.ts checks the digests)
 bun run smoke:blob   # create a smoke project + song and upload through the real flow
 bun run smoke:urls   # every route answers as expected, signed out and as the bot; SMOKE_BASE=https://www.stemshovel.com for production
+bun run perf:routes <label>   # lab load timings of the tuner's pages on production (PERF_BASE for another stage): a cold visit, a press of On, five seconds listening, desktop and throttled; writes .screenshots/perf/<label>.json; --compare <before> <after> prints two runs side by side (docs/machines.md "On production, before and after")
 bun run og           # draw static/og.png, the social card every page shares (docs/security.md "Indexability audit"); committed, rerun after a copy or look change
 bun run audit:seo    # every route's indexability: sitemap, robots.txt, X-Robots-Tag (hook + vercel.json rule), robots meta, title/description/h1 against isIndexablePath; SEO_BASE=https://www.stemshovel.com for production; exits 1 on a finding (docs/security.md "Indexability audit")
 bun run smoke:nightly   # smoke:urls + audit:seo against production, reported to Sentry (cron monitor + events); what .github/workflows/smoke.yml runs daily from GitHub; NIGHTLY_DRY=1 sends nothing (docs/security.md "Nightly, from GitHub")

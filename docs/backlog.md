@@ -50,6 +50,28 @@ Noticed while working and put to Kevin; he has not said yes to any.
   list the songs whose saved key disagrees with a sure read of their
   chords, for a member to accept one by one. Wait for the bench study of
   the rule before offering it.
+- **The tuner shows that it is starting while its machine loads.** A
+  press before the machine's script has arrived is kept and replayed,
+  but nothing is drawn until then, where the original drew "starting"
+  at once: up to a second on `/tuner` and four to nine on the home page
+  on a throttled connection (docs/machines.md, "On production, before
+  and after"). The bridge knows (`status` is `loading` with an event
+  waiting); the component could draw its starting look from that.
+- **The home page fetches the tuner's machine before the first press.**
+  It loads on the first press only (Kevin's decision of 2026-12-02, so
+  a visitor who never touches the tuner downloads nothing), which makes
+  that press 80 to 165 ms slower on a fast connection and seconds
+  slower on a slow one: the gate's 150 ms is at risk there. Loading
+  when the tuner's tab is chosen, or when it scrolls into view, would
+  give the fetch a head start for the visitors who get that far.
+- **The home page downloads the demo song's stems at once, twice.** A
+  first visit fetches about 29 MB of audio from Blob in its first two
+  seconds, each stem file two times over, whether or not the visitor
+  ever presses play (seen measuring the machines pilot, 2026-12-03). On
+  a 1.6 Mbps connection everything else the page asks for queues behind
+  it. Fetching on the first press of play, or when the player scrolls
+  into view, and once, would change what a phone on a slow connection
+  pays for the page.
 - **More banjo tunings in the tuner.** It has a five-string's open G
   (v0.286.0, with the mandolin). Double C, open D, sawmill (G modal) and
   a four-string tenor are one row each in

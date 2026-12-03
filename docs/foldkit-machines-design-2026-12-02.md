@@ -279,8 +279,26 @@ Chrome only:
   a full reload, and the preserved state can reach another page
   (FINDINGS.md, 2026-12-03).
 
-Still to come: Kevin on a phone and in Safari, then `staging`, where the
-gate's two weeks start, then `main`.
+#### On `staging` and `main` (2026-12-03)
+
+Shipped the same day on Kevin's word, v0.287.0: the gate's two weeks
+run from 2026-12-03 and it is read on or after 2026-12-17. Production
+was measured before and after (`docs/machines.md`, "On production,
+before and after"; `bun run perf:routes`). Against the gate as written:
+
+- **The home page's first visit no heavier:** holds (701.1 → 700.3 kB
+  of script on the wire).
+- **`/tuner` no heavier than the spike measured:** 110.8 kB more on the
+  wire, where the spike's difference was 92.7 kB Brotli of the app's
+  own script: the same order, measured differently.
+- **A press within 150 ms of the original's:** holds on `/tuner` (about
+  10 ms more). On the home page it is 80 to 165 ms more on a fast
+  connection and four to nine seconds on a throttled one, with nothing
+  drawn meanwhile. This is the criterion at risk, and the remedies are
+  in `docs/backlog.md`.
+- **No new Sentry issue from the tuner:** none in the first hour; the
+  baseline is in `docs/machines.md`.
+- **Parity on a real phone, Safari and the keyboard:** not yet seen.
 
 ### A second pass, after Phase 1
 
