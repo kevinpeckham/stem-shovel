@@ -82,6 +82,29 @@ describe("TunerMachine", () => {
 		expect(stub.started[0].container.id).not.toBe("-machine");
 	});
 
+	test("a press before the machine has loaded shows the tuner starting at once", async () => {
+		render(TunerMachine, { props: { loadOn: "first-event" } });
+		await userEvent.click(power());
+		// Nothing has started yet: the import is still on its way when the click returns.
+		expect(power()).toBeDisabled();
+		expect(power()).toHaveAttribute("aria-pressed", "false");
+		await started();
+		expect(stub.sent).toEqual([{ _tag: "PressedPower" }]);
+		// From here the machine's own snapshot is what is drawn.
+		await show(listening);
+		expect(power()).toBeEnabled();
+		expect(power()).toHaveAttribute("aria-pressed", "true");
+	});
+
+	test("prefetch() fetches the machine without starting the tuner", async () => {
+		const { component } = render(TunerMachine, { props: { loadOn: "first-event" } });
+		expect(stub.started).toHaveLength(0);
+		component.prefetch();
+		await started();
+		expect(stub.sent).toEqual([]);
+		expect(power()).toHaveAttribute("aria-pressed", "false");
+	});
+
 	test("hands the machine its source, read at each start", async () => {
 		const tap = { ctx: {} as AudioContext, node: {} as AudioNode };
 		const source = vi.fn(() => tap);

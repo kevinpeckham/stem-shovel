@@ -14,7 +14,7 @@ import {
 	toSnapshot,
 	update,
 } from "./machine";
-import { offSnapshot } from "./snapshot";
+import { offSnapshot, waitingSnapshot } from "./snapshot";
 
 /**
  * Story tests of the tuner's rules: `update` is pure, so they run in Node
@@ -42,6 +42,39 @@ describe("the tuner machine", () => {
 			expect(toSnapshot(off)).toEqual(offSnapshot(DEFAULT_TUNER_PREFERENCES));
 			const saved = { tuningId: "banjo-open-g", a4: 442 };
 			expect(toSnapshot(init({ ...flags, ...saved }).model)).toEqual(offSnapshot(saved));
+		});
+
+		test("what the page draws while events wait for the machine is what the machine will make of them", () => {
+			// The component cannot ask a machine that has not loaded, so snapshot.ts repeats the
+			// little of `update` that decides "starting"; this holds the two together.
+			const press: HostEvent = { _tag: "PressedPower" };
+			const start: HostEvent = { _tag: "RequestedStart" };
+			const enter: HostEvent = { _tag: "EnteredPage" };
+			const stop = (isManual: boolean): HostEvent => ({ _tag: "RequestedStop", isManual });
+			const sequences: HostEvent[][] = [
+				[],
+				[press],
+				[press, press],
+				[start],
+				[enter],
+				[stop(false)],
+				[stop(true), enter],
+				[stop(false), enter],
+				[press, stop(false)],
+				[press, stop(true), enter],
+				[start, stop(false), press],
+				[{ _tag: "ChoseTuning", tuningId: "drop-d" }],
+				[{ _tag: "TypedA4", a4: 442 }, { _tag: "CommittedA4" }],
+				[{ _tag: "ChoseTuning", tuningId: "drop-d" }, press],
+			];
+			const hovering = init({ ...flags, startOnHover: true }).model;
+			const first = toSnapshot(hovering);
+			for (const events of sequences) {
+				const model = run(hovering, ...events.map((event) => Message.ReceivedHostEvent({ event })));
+				const drawn = waitingSnapshot(first, events);
+				expect(drawn.starting, JSON.stringify(events)).toBe(toSnapshot(model).starting);
+				expect({ ...drawn, starting: false }, JSON.stringify(events)).toEqual(first);
+			}
 		});
 
 		test("is off and asks for no input; with autostart it starts at once", () => {

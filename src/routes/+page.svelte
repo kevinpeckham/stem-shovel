@@ -20,6 +20,11 @@
 	// The demos' comments: examples plus whatever the visitor adds, kept in this page only.
 	let demoComments = $state(exampleComments());
 
+	/** The tuner demo while its tab is the one shown, for the prefetch of its machine. */
+	let tunerDemo = $state<ReturnType<typeof Tuner>>();
+	function prefetchTuner(share: number) {
+		if (share > 0) tunerDemo?.prefetch();
+	}
 	// The tools section shows one of its two demos at a time, the tuner first.
 	const TOOLS = [
 		{ id: "tuner", name: "Guitar Tuner" },
@@ -219,9 +224,10 @@
 						>
 					{/each}
 				</div>
-				<div class="mt-4">
+				<!-- The tuner's machine (about 110 kB of script) is fetched as the demo scrolls into view, not at load and not on the first press: a visitor who never gets here downloads nothing, and the first press finds it in. -->
+				<div class="mt-4" {@attach visibleShare(prefetchTuner)}>
 					{#if tool === "tuner"}
-						<Tuner loadOn="first-event" />
+						<Tuner bind:this={tunerDemo} loadOn="first-event" />
 					{:else}
 						<Metronome />
 					{/if}

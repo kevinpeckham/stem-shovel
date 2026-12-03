@@ -11,6 +11,8 @@ import type { MachineCrash, RunningMachine, StartMachine } from "./defineMachine
  *                      once it has stopped or crashed
  *   machine.status     "idle" | "loading" | "running" | "crashed" | "stopped"
  *   machine.send(e)    what the person did; kept and replayed in order until the machine runs
+ *   machine.preload()  fetch and start the machine now, with no event (a page calls it as the
+ *                      tool scrolls into view, so the first press finds it in)
  *
  * The machine's module is loaded in the browser only, through `load` (a
  * dynamic import), so Effect and Foldkit stay out of the page's server
@@ -51,6 +53,13 @@ export interface MachineOptions<Snapshot, HostEvent, Flags, Live> {
 	loadOn?: LoadPolicy;
 	/** Called after each change of snapshot, with the one before it (on teardown or a crash too, with `initial` as the next). */
 	onchange?: (next: Snapshot, previous: Snapshot) => void;
+	/**
+	 * What to draw while events wait for a machine that has not started: `initial` with whatever
+	 * the person must see at once (a press acknowledged). Pure, and outside the machine's module,
+	 * which is not loaded yet; a test holds it to the machine's `update`. Not a change of
+	 * snapshot: `onchange` is not called for it.
+	 */
+	whileWaiting?: (initial: Snapshot, waiting: readonly HostEvent[]) => Snapshot;
 }
 
 export interface Machine<Snapshot, HostEvent> {
@@ -62,6 +71,8 @@ export interface Machine<Snapshot, HostEvent> {
 	 * a host's stop), so it alone never fetches the script.
 	 */
 	send: (event: HostEvent, options?: { load?: boolean }) => void;
+	/** Fetches and starts the machine now if it has not been asked for yet; sends it nothing. */
+	preload: () => void;
 }
 
 /** How long an idle load may wait for the browser to be idle. */
@@ -108,8 +119,16 @@ export function createMachine<Snapshot, HostEvent, Flags, Live = undefined>(
 	let snapshot = $state.raw(options.initial);
 	let status = $state<MachineStatus>("idle");
 	let running: RunningMachine<Snapshot, HostEvent> | null = null;
-	/** Sent before the machine runs, in order. */
-	let waiting: HostEvent[] = [];
+	/** Sent before the machine runs, in order (replaced, never changed in place: it is drawn from). */
+	let waiting = $state.raw<readonly HostEvent[]>([]);
+	/** The stand-in last drawn for waiting events, kept from the machine's start until it first speaks, so the page does not flash back to `initial` in between. */
+	let standIn = $state.raw<Snapshot | null>(null);
+	/** What the component draws: the machine's snapshot, or a stand-in while events wait for it. */
+	const drawn = $derived(
+		options.whileWaiting && waiting.length > 0
+			? options.whileWaiting(options.initial, waiting)
+			: (standIn ?? snapshot),
+	);
 	let mounted = false;
 	/** An event asked for a load before the component had mounted. */
 	let loadWanted = false;
@@ -118,6 +137,7 @@ export function createMachine<Snapshot, HostEvent, Flags, Live = undefined>(
 
 	function show(next: Snapshot) {
 		const previous = snapshot;
+		standIn = null;
 		snapshot = next;
 		options.onchange?.(next, previous);
 	}
@@ -152,7 +172,17 @@ export function createMachine<Snapshot, HostEvent, Flags, Live = undefined>(
 		}
 		unsubscribe = running.subscribe(show);
 		status = "running";
-		for (const event of waiting.splice(0)) running.send(event);
+		const kept = waiting;
+		if (options.whileWaiting && kept.length > 0)
+			standIn = options.whileWaiting(options.initial, kept);
+		waiting = [];
+		for (const event of kept) running.send(event);
+	}
+
+	/** Asks for the machine now, or as soon as the component has mounted. */
+	function want() {
+		if (mounted) load();
+		else loadWanted = true;
 	}
 
 	function load() {
@@ -176,13 +206,14 @@ export function createMachine<Snapshot, HostEvent, Flags, Live = undefined>(
 			running = null;
 			waiting = [];
 			if (status !== "crashed") status = "stopped";
+			standIn = null;
 			if (snapshot !== options.initial) show(options.initial);
 		};
 	});
 
 	return {
 		get snapshot() {
-			return snapshot;
+			return drawn;
 		},
 		get status() {
 			return status;
@@ -193,10 +224,11 @@ export function createMachine<Snapshot, HostEvent, Flags, Live = undefined>(
 				return;
 			}
 			if (status !== "idle" && status !== "loading") return;
-			waiting.push(event);
-			if (!wantsLoad) return;
-			if (mounted) load();
-			else loadWanted = true;
+			waiting = [...waiting, event];
+			if (wantsLoad) want();
+		},
+		preload() {
+			if (status === "idle") want();
 		},
 	};
 }

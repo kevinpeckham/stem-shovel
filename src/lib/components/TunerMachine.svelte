@@ -4,7 +4,7 @@
 	import { createMachine } from "#lib/machines/createMachine.svelte.js";
 	import type { Tap } from "#lib/machines/tuner/input.js";
 	import type { HostEvent } from "#lib/machines/tuner/machine.js";
-	import { offSnapshot } from "#lib/machines/tuner/snapshot.js";
+	import { offSnapshot, waitingSnapshot } from "#lib/machines/tuner/snapshot.js";
 	import { loadTunerPreferences } from "#lib/utils/tunerPreferences.js";
 	import ComboBox from "#lib/components/ComboBox.svelte";
 	import ContextMenu from "#lib/components/ContextMenu.svelte";
@@ -71,11 +71,17 @@
 		onchange: (next, previous) => {
 			if (next.running !== previous.running) onrunning?.(next.running);
 		},
+		// A press before the script has arrived shows "starting" at once.
+		whileWaiting: waitingSnapshot,
 	});
 	const send = (event: HostEvent) => machine.send(event);
 
 	export function start() {
 		send({ _tag: "RequestedStart" });
+	}
+	/** Fetches the machine's script now, so a first press finds it in (a page calls it as the tuner scrolls into view). */
+	export function prefetch() {
+		machine.preload();
 	}
 	export function stop(manuallyStopped = false) {
 		// A machine that has not loaded is off already: the stop waits without fetching it.

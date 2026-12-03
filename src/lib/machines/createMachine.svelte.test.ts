@@ -170,6 +170,79 @@ describe("createMachine", () => {
 		});
 	});
 
+	describe("while events wait for the machine", () => {
+		const whileWaiting = (initial: Snapshot, waiting: readonly HostEvent[]): Snapshot => ({
+			count: initial.count - waiting.length,
+		});
+
+		test("draws what whileWaiting makes of them, then the machine's own snapshot once it runs", async () => {
+			let arrive: (start: Start) => void = () => {};
+			const { stub, start } = stubMachine();
+			const { machine, onchange } = host({
+				loadOn: "first-event",
+				load: () => new Promise<Start>((resolve) => (arrive = resolve)),
+				whileWaiting,
+			});
+			expect(machine.snapshot).toEqual({ count: 0 });
+
+			machine.send({ _tag: "Pressed" });
+			expect(machine.status).toBe("loading");
+			expect(machine.snapshot).toEqual({ count: -1 });
+			machine.send({ _tag: "Pressed" });
+			expect(machine.snapshot).toEqual({ count: -2 });
+			// A stand-in drawing is not a change of the machine's snapshot.
+			expect(onchange).not.toHaveBeenCalled();
+
+			// Started, the events replayed, but nothing heard from the machine yet: the stand-in
+			// stays up, or the page would flash back to the initial drawing in between.
+			arrive(start);
+			await settle();
+			expect(machine.status).toBe("running");
+			expect(stub.sent).toHaveLength(2);
+			expect(machine.snapshot).toEqual({ count: -2 });
+			stub.show?.({ count: 7 });
+			expect(machine.snapshot).toEqual({ count: 7 });
+		});
+
+		test("a machine that fails to load goes back to the initial snapshot", async () => {
+			const { machine } = host({
+				loadOn: "first-event",
+				load: () => Promise.reject(new Error("offline")),
+				whileWaiting,
+			});
+			machine.send({ _tag: "Pressed" });
+			expect(machine.snapshot).toEqual({ count: -1 });
+			await settle();
+			expect(machine.status).toBe("crashed");
+			expect(machine.snapshot).toEqual({ count: 0 });
+		});
+
+		test("without whileWaiting the initial snapshot stays up", () => {
+			const { machine } = host({ loadOn: "first-event" });
+			machine.send({ _tag: "Pressed" });
+			expect(machine.snapshot).toEqual({ count: 0 });
+		});
+	});
+
+	describe("preload", () => {
+		test("fetches the machine with no event, once, and starts it", async () => {
+			const { machine, load, stub } = host({ loadOn: "first-event" });
+			machine.preload();
+			machine.preload();
+			expect(load).toHaveBeenCalledOnce();
+			await settle();
+			expect(machine.status).toBe("running");
+			expect(stub.sent).toEqual([]);
+		});
+
+		test("after the component is gone, fetches nothing", () => {
+			const { machine, load, unmount } = host({ loadOn: "first-event" });
+			unmount();
+			machine.preload();
+			expect(load).not.toHaveBeenCalled();
+		});
+	});
+
 	test("draws what the machine sends, and tells onchange the snapshot before it", async () => {
 		const { machine, stub, onchange } = host();
 		machine.send({ _tag: "Go" });
