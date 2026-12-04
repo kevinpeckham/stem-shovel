@@ -279,7 +279,8 @@
 								title="{frequencyOfMidi(midi, tuner.a4).toFixed(2)} Hz"
 							>
 								<!-- The letter is shown; the note with its octave, a sharp as a word, is read. -->
-								<span class={running ? "opacity-100" : "opacity-10"} aria-hidden="true"
+								<!-- Off, dimmed only as far as WCAG AA allows: 4.6:1 on the chip, measured. -->
+								<span class={running ? "opacity-100" : "opacity-85"} aria-hidden="true"
 									>{noteLabel(midi).replace(/-?\d+$/, "")}</span
 								><span class="sr-only">{spokenNoteLabel(midi)}</span>
 							</span>

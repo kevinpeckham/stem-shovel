@@ -163,6 +163,17 @@ describe("TunerMachine", () => {
 		expect(region.textContent?.trim()).toBe("");
 	});
 
+	test("while off, the strings' letters are dimmed only as far as WCAG AA allows", async () => {
+		// 85% of the letters' own 60% white measured 4.6:1 on the chip; 10% was 1.09:1.
+		render(TunerMachine);
+		const letters = () =>
+			screen.getAllByRole("listitem").map((item) => item.querySelector('[aria-hidden="true"]'));
+		for (const letter of letters()) expect(letter).toHaveClass("opacity-85");
+		await started();
+		await show(listening);
+		for (const letter of letters()) expect(letter).toHaveClass("opacity-100");
+	});
+
 	test("each string is read with its octave and a sharp as a word, and the lit one is current", async () => {
 		render(TunerMachine);
 		// The letter shown is hidden from assistive technology; the name read is off screen.
