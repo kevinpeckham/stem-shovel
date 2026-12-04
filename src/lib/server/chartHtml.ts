@@ -30,7 +30,10 @@ function columnsOption(options: ChartHtmlOptions | undefined) {
  * leaves a page's own registration alone). Drawn the way barmark.dev does:
  * the light palette with rehearsal letters (the look's paper and ink, uno.config.ts) (`@barmark/render` 0.19 leaves
  * them off a chart that writes its own marks), carried as attributes
- * (`theme="light" rehearsal-letters`) so the element keeps them when it loads. "" for a blank
+ * (`theme="light" rehearsal-letters chord-notes`) so the element keeps them when it loads.
+ * Chord notes (render 0.24; Kevin, 2026-12-04): a chord's notes under it while it is pointed
+ * at, and every chord of a bar with its notes while the bar has focus or is tapped; each bar
+ * with a chord is a tab stop for it. "" for a blank
  * chart. `options.columns` is the song's column sizing (`ChartColumnsSchema`).
  */
 export function renderChartHtml(markdown: string, options?: ChartHtmlOptions): string {
@@ -38,6 +41,7 @@ export function renderChartHtml(markdown: string, options?: ChartHtmlOptions): s
 	return renderChart(markdown, {
 		theme: "light",
 		rehearsalLetters: true,
+		chordNotes: true,
 		...columnsOption(options),
 	});
 }
@@ -61,6 +65,7 @@ export function renderScoreChartHtml(markdown: string, options?: ChartHtmlOption
 	const html = renderScoreHtml(markdown, {
 		theme: "light",
 		rehearsalLetters: true,
+		chordNotes: true,
 		...columnsOption(options),
 	});
 	return html.replace(/^<barmark-score\b/, `<barmark-score ${ENGRAVER_ATTRIBUTES}`);

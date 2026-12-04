@@ -8,7 +8,7 @@ const { ENGRAVER_URL, renderChartHtml, renderDocHtml, renderScoreChartHtml } =
 describe("renderChartHtml", () => {
 	it("draws a barmark chart as <barmark-chart> with a declarative shadow root", () => {
 		const html = renderChartHtml("## Verse\n| D | A |");
-		expect(html).toMatch(/^<barmark-chart theme="light" rehearsal-letters>/); // the renderer carries its options as attributes (0.2.1)
+		expect(html).toMatch(/^<barmark-chart theme="light" rehearsal-letters chord-notes>/); // the renderer carries its options as attributes (0.2.1)
 		expect(html).toContain('<template shadowrootmode="open">');
 		expect(html).toContain("Verse");
 	});
@@ -35,7 +35,7 @@ describe("renderDocHtml", () => {
 	it("draws the song's chart as <barmark-score>: the grid and the Grid / Score switch in a declarative shadow root", () => {
 		const html = renderDocHtml("chart", "## Verse\n| D | A |");
 		expect(html).toMatch(
-			/^<barmark-score verovio-url="\/engraver\/[\d.]+\/verovio-module\.mjs" verovio-integrity="sha384-[^"]+" verovio-wasm-integrity="sha384-[^"]+" theme="light" rehearsal-letters>/,
+			/^<barmark-score verovio-url="\/engraver\/[\d.]+\/verovio-module\.mjs" verovio-integrity="sha384-[^"]+" verovio-wasm-integrity="sha384-[^"]+" theme="light" rehearsal-letters chord-notes>/,
 		);
 		expect(html).toContain('<template shadowrootmode="open">');
 		expect(html).toContain('role="radiogroup"');
@@ -53,6 +53,22 @@ describe("renderScoreChartHtml", () => {
 		const html = renderChartHtml("## Verse\n| D | A |");
 		expect(html).toMatch(/^<barmark-chart /);
 		expect(html).not.toContain('role="radiogroup"');
+	});
+});
+
+describe("chord notes (Kevin, 2026-12-04: a chord's notes on hover, a bar's on focus or a tap)", () => {
+	const chart = "| C7 | F |";
+	it("are on for the grid: the element carries chord-notes, so it keeps them when it draws again, and the notes are in the markup", () => {
+		const html = renderChartHtml(chart);
+		expect(html).toMatch(/^<barmark-chart\b[^>]*\bchord-notes\b/);
+		// C7 as the parser spells it, in words for a screen reader and in the label under the chord.
+		expect(html).toContain("B flat");
+	});
+	it("are on for the song's chart too, beside the engraver's attributes", () => {
+		const html = renderScoreChartHtml(chart);
+		expect(html).toMatch(/^<barmark-score\b[^>]*\bchord-notes\b/);
+		expect(html).toMatch(/^<barmark-score\b[^>]*\bverovio-url=/);
+		expect(html).toContain("B flat");
 	});
 });
 

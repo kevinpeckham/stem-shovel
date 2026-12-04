@@ -78,6 +78,7 @@
 			bind:this={chart}
 			theme="dark"
 			rehearsal-letters
+			chord-notes
 			columns={columns === "row" ? "row" : undefined}
 			bar-numbers={barNumbers ?? undefined}
 		></barmark-chart>
