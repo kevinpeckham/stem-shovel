@@ -65,6 +65,7 @@ bun run dev          # the VM runs this as a systemd unit on :5173 — do not st
 bun run test         # Vitest: unit (Node) + component (jsdom) projects — docs/testing.md
 bun run test:coverage # the same with V8 coverage (text summary; the HTML report in coverage/, gitignored)
 bunx varlock run -- bun run test:e2e   # Playwright against the dev server as the bot, fake microphone (tests/e2e; docs/testing.md "Browser tests")
+bunx varlock run -- swamp workflow run browser-tests [--input filter=<spec>]   # Swamp: the browser tests against the dev server, the result kept as data (docs/testing.md "Browser tests"); 16 to 19 minutes; not scheduled
 bun run check        # svelte-check
 bun run lint         # vp check: format check + Oxlint + tsgolint
 bun run format       # Oxfmt (formats .svelte templates too)

@@ -359,6 +359,11 @@ The scripts resolve their own env the same way inside the behavior, so
 Swamp holds no secret of the app's. The run data lives in `.swamp/`
 (gitignored); the type, definitions and workflow are committed.
 
+The browser tests have their own workflow, `browser-tests`
+(docs/testing.md, "Browser tests"), against the dev server only, since
+they need the dev build's hooks and the preview token. It is not
+scheduled.
+
 ### Nightly, from GitHub
 
 `.github/workflows/smoke.yml` runs `scripts/smoke-nightly.mjs` every day

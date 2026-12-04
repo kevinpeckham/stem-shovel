@@ -1,0 +1,10 @@
+type: "@kevin/browser-tests"
+typeVersion: 2026.12.04.1
+id: aca05869-745a-4dc9-a793-796f1b56369e
+name: browser-dev
+version: 1
+tags: {}
+globalArguments:
+  label: dev
+  retries: 1
+methods: {}

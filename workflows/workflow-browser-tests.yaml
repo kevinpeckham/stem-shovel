@@ -1,0 +1,56 @@
+id: d397c722-76f7-410f-865e-e6eec22f4da4
+name: browser-tests
+description: >-
+  Run the Playwright browser tests (docs/testing.md "Browser tests") against
+  the VM's dev server through browser-dev, then assert the run was clean: the
+  server answered with a dev build, nothing failed and nothing skipped (a
+  test that passed on its retry is kept as flaky and does not fail the run).
+  `bunx varlock run -- swamp workflow run browser-tests` by hand, `--input
+  filter=<spec>` for part of the suite; the results stay queryable as data.
+  Not scheduled.
+tags:
+  area: browser-tests
+inputs:
+  properties:
+    filter:
+      type: string
+      default: ""
+      description: A Playwright filter (a spec file or a pattern); empty runs the whole suite
+jobs:
+  - name: test
+    description: Run the browser tests
+    steps:
+      - name: run
+        description: The suite (or the filtered part) against the dev server, recorded as data
+        task:
+          type: behavior
+          behavior: browser-dev
+          methodName: run
+          inputs:
+            filter: ${{ inputs.filter }}
+  - name: verify
+    description: Fail the run when the suite did not come back clean
+    dependsOn:
+      - job: test
+        condition:
+          type: succeeded
+    steps:
+      - name: server-up
+        description: The dev server answered and served a dev build
+        task:
+          type: assert
+          expr: data.latest("browser-dev", "run").attributes.reachable && data.latest("browser-dev", "run").attributes.devBuild
+          message: '${{ "Browser tests: " + data.latest("browser-dev", "run").attributes.summary }}'
+          severity: high
+      - name: suite-clean
+        description: No test failed or skipped
+        dependsOn:
+          - step: server-up
+            condition:
+              type: succeeded
+        task:
+          type: assert
+          expr: data.latest("browser-dev", "run").attributes.ok
+          message: '${{ "Browser tests: " + data.latest("browser-dev", "run").attributes.summary }}'
+          severity: high
+version: 1

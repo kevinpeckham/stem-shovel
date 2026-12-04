@@ -28,6 +28,35 @@ helpers in `tests/helpers/fakeServerModules.ts` and
 of failures land in `.screenshots/e2e/`. Not part of CI, which has neither
 a dev server nor the token.
 
+**Through Swamp** (2026-12-04): `bunx varlock run -- swamp workflow run
+browser-tests` runs the suite as the `browser-dev` behavior
+(`extensions/behaviors/browser_tests.ts`, type `@kevin/browser-tests`;
+`--input filter=<spec>` for part of it) and keeps each run as data: the
+counts, every failed, flaky and skipped test with its first error or
+skip reason, the duration, and the commit and whether the tree had
+uncommitted changes, with the list reporter's log. Before it runs it
+checks that the base answers and is a dev build (`/@vite/client`), so a
+server that is down is one finding, not 66. Each test gets one retry; a
+pass on the retry is recorded as flaky and does not fail the run, and
+anything skipped does (a missing token skips everything). Its traces go
+to `.screenshots/e2e-swamp/`, so a run by hand at the same time keeps
+its own; the two still share the bot's account, so do not run both at
+once. `bunx varlock run -- swamp data query 'behavior("browser-dev") &&
+name == "run"' --select content` shows the last run. A whole run takes
+16 to 19 minutes.
+
+**The workflow carries no schedule,** and three things want settling
+before it gets one (Kevin's to decide): a nightly run deletes every
+session on the bot account's Sessions page on dev and leaves about
+twenty notifications there; nothing yet tells anyone that a run failed
+(the nightly smoke test's Sentry cron monitor is the pattern to follow);
+and the dev unit serves the working tree, which may be mid-edit at any
+hour. Nobody ran these tests for weeks at a time: on 2026-12-04 nine of
+the 66 had been failing on stale selectors, eight of them for a month
+(a second file input on the Dawn page) and one for six weeks (a renamed
+field), and one skips on every run because the bot's test song on dev
+has fewer than two sections.
+
 ## Coverage
 
 `bun run test:coverage` runs both projects with V8 coverage
