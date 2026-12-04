@@ -13,6 +13,13 @@ import { errorMessage } from "#lib/utils/errorMessage.js";
 
 /** Samples read per measurement (about 85 ms at 48 kHz): enough for a low E on a bass. */
 const WINDOW = 4096;
+/**
+ * The lowest pitch searched for: under a five-string bass's low B (30.87 Hz), where the
+ * detector's default of 40 Hz heard nothing at all. The window holds 2.6 periods of 28 Hz at
+ * 48 kHz and 2.4 at 44.1 kHz, over the two the method needs. Measured on 2026-12-04 (FINDINGS.md):
+ * no change to accuracy or noise anywhere else; each reading costs about a third more.
+ */
+const LOWEST_HZ = 28;
 
 const REFUSED = "Microphone access was refused. Allow it in the browser to tune.";
 const UNSUPPORTED = "This browser cannot open the microphone.";
@@ -208,6 +215,7 @@ export const readInput = (
 	handle.analyser.getFloatTimeDomainData(buffer);
 	const sum = buffer.reduce((total, sample) => total + sample * sample, 0);
 	const level = Math.min(1, Math.sqrt(sum / buffer.length) * 4);
-	const pitch = level > 0.01 ? detectPitch(buffer, handle.ctx.sampleRate) : null;
+	const pitch =
+		level > 0.01 ? detectPitch(buffer, handle.ctx.sampleRate, { minHz: LOWEST_HZ }) : null;
 	return { level, frequency: pitch?.frequency ?? null };
 };

@@ -2,6 +2,8 @@
 import { Effect, Exit } from "effect";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { fakeAudioInput } from "../../../../tests/helpers/fakeAudioInput";
+import { frequencyOfMidi } from "#lib/audio/pitch.js";
+import { TUNINGS } from "#lib/constants/tunings.js";
 import { type Tap, hasEnded, makeInputs, makeReadBuffer, readInput, reasonOf } from "./input";
 
 /**
@@ -99,6 +101,21 @@ describe("the tuner's input", () => {
 		expect(fake.stoppedTracks).toBe(1);
 		inputs.closeAll();
 		expect(fake.stoppedTracks).toBe(1);
+	});
+
+	test("hears every string of every tuning it offers, a five-string bass's low B (30.87 Hz) included", async () => {
+		const handle = await Effect.runPromise(makeInputs({ source: () => fake.tap() }).acquire());
+		const buffer = makeReadBuffer();
+		const unheard: string[] = [];
+		for (const tuning of TUNINGS)
+			for (const midi of tuning.notes) {
+				const frequency = frequencyOfMidi(midi);
+				fake.play({ frequency, amplitude: 0.5 });
+				const heard = readInput(handle, buffer).frequency;
+				if (heard === null || Math.abs(1200 * Math.log2(heard / frequency)) > 1)
+					unheard.push(`${tuning.id} ${midi}: ${heard}`);
+			}
+		expect(unheard).toEqual([]);
 	});
 
 	test("reads the level and the pitch of what it hears, and no pitch from near silence", async () => {
