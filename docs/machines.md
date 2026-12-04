@@ -156,7 +156,11 @@ The tuner is the worked example; follow its files.
    object, and return an `onCrash` that closes whatever is open, since a
    crash releases nothing.
 5. **A clock** is a Subscription gated on the state (the tuner's readings
-   tick every 50 ms only while `Listening`).
+   tick every 50 ms only while `Listening`). A single wait caused by one
+   Message is a Command instead (the tuner's 1.2 s before it says what a
+   start waits for). Memory over time is the Model's too: what the
+   tuner's live region speaks is decided in `update`, counted in
+   readings (`Listening.announcer`), not in the component.
 6. **`snapshot.ts`:** the first drawing as a pure function with type
    imports only, held to `init` by a test. The component imports it
    statically; nothing else from the machine.
@@ -210,6 +214,13 @@ updates sometimes take 5 to 7 ms; nothing of it reaches a build.
   `Command.expectExact`, `Command.resolve`). No browser, no audio, no
   runtime. A deliberate difference from the old component is a test
   whose name starts with "DIFFERENCE:".
+- **A Command that waits** (the tuner's `WaitBeforeSlowStartHint`)
+  stays pending in a story, and a story sends no Message while one is.
+  Number what the wait belongs to and have `update` ignore any other
+  number; a story then resolves it with a number nothing has
+  (`timerSetAside`) and sends the real report by hand where it wants it.
+  Compare returned Commands by `name` and `args`, not with `toEqual`
+  (each carries its own Effect; FINDINGS.md).
 - **The first drawing:** `toSnapshot(init(flags).model)` equals
   `offSnapshot(preferences)`.
 - **The runtime** (`machine.test.ts`, jsdom): the real Foldkit runtime

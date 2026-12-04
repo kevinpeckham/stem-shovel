@@ -7,6 +7,48 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A Foldkit Command cannot be compared with `toEqual`, and a Story cannot leave one pending (2026-12-04)
+
+Two things met when the tuner's start began returning a timer
+(`WaitBeforeSlowStartHint`, the tuner's second pass). A Command instance
+carries an Effect of its own, so `expect(result.commands).toEqual([
+WaitBeforeSlowStartHint({ attempt: 1 })])` fails on two Commands that
+are the same; compare `name` and `args` (`named` and `timerFor` in
+`src/lib/machines/tuner/machine.story.test.ts`), or use the Story's own
+`Command.expectExact`. And `story(...)` refuses to send a Message while
+a Command is pending, so every story that starts the tuner and then lets
+the input answer failed with "unresolved Commands". The timer's report
+carries the number of its attempt and `update` ignores any other, so a
+story resolves the timer with an attempt no start has (`timerSetAside`):
+that takes it off the pending list and changes nothing, and the real
+report is sent by hand where the test wants it. OK Tuner met both first
+(its FINDINGS, "A test cannot leave a timer pending").
+
+## The tuning picker already says which tuning is chosen: an ARIA combobox carries its value (2026-12-04)
+
+OK Tuner's tuning picker was named "Tuning" by an `aria-label` that hid
+the words on it, and its fix put the chosen tuning into the name. This
+app's picker (`ComboBox.svelte`) is a `role="combobox"` button, and
+Chrome exposes its text as the combobox's value: the accessibility tree
+reads `combobox "Tuning"`, value "Guitar - Standard" (`Accessibility.
+getFullAXTree` in headless Chrome, 2026-12-04). Adding the tuning to the
+name would have it said twice. What was wrong instead: the tuner's own
+`aria-label="Tuner"` sat on a `<div>` with no role, which Chrome does not
+expose at all (it is now `role="group"`), and the icon-only settings
+button was "More actions". Read a control's name and value from Chrome
+before porting a naming fix from another component.
+
+## Measuring the pitch detector in one Bun process misleads after the first sample rate (2026-12-04)
+
+Timing `detectPitch` at 48 kHz and then at 44.1 kHz in the same Bun
+process gave 4 ms a call for the first and 56 to 73 ms for the second;
+run alone in a fresh process, 44.1 kHz took 4.8 ms (floor 40 Hz) and
+7.3 ms (floor 28 Hz). The JIT had specialized the loop on the first
+run. Time each case in its own process and interleave the variants
+being compared (`.screenshots/pitchtime.ts` on the dev VM, the tuner's
+second pass). In headless Chrome the difference the floor makes was
+inside the run-to-run spread of the page's script time.
+
 ## Playwright's `page.route` switches the HTTP cache off, so a file asked for twice is counted twice (2026-12-04)
 
 A probe that sets any route (`page.route`, `context.route`) runs with
