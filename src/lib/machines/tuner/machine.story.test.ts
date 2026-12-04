@@ -11,6 +11,7 @@ import {
 	SavePreferences,
 	TunerState,
 	WaitBeforeSlowStartHint,
+	floorOf,
 	init,
 	inputRequirements,
 	toSnapshot,
@@ -89,6 +90,14 @@ describe("the tuner machine", () => {
 				expect(drawn.starting, JSON.stringify(events)).toBe(toSnapshot(model).starting);
 				expect({ ...drawn, starting: false }, JSON.stringify(events)).toEqual(first);
 			}
+		});
+
+		test("searches as low as its tuning needs and no lower: 40 Hz for a guitar, under the low B for a five-string bass", () => {
+			expect(floorOf(off)).toBe(40);
+			const bass = run(off, host(HostEvent.ChoseTuning({ tuningId: "bass-5" })));
+			expect(floorOf(bass)).toBeLessThan(30.87 * 0.95);
+			// An unknown tuning (a saved id from another version) falls back to the usual floor.
+			expect(floorOf(run(off, host(HostEvent.ChoseTuning({ tuningId: "gone" }))))).toBe(40);
 		});
 
 		test("is off and asks for no input; with autostart it starts at once", () => {

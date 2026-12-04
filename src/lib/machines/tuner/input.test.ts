@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { TUNER_FLOOR_HZ, tunerFloorHz } from "#lib/utils/tunerFloorHz.js";
 import { Effect, Exit } from "effect";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { fakeAudioInput } from "../../../../tests/helpers/fakeAudioInput";
@@ -103,7 +104,7 @@ describe("the tuner's input", () => {
 		expect(fake.stoppedTracks).toBe(1);
 	});
 
-	test("hears every string of every tuning it offers, a five-string bass's low B (30.87 Hz) included", async () => {
+	test("hears every string of every tuning it offers at that tuning's floor, a five-string bass's low B (30.87 Hz) included", async () => {
 		const handle = await Effect.runPromise(makeInputs({ source: () => fake.tap() }).acquire());
 		const buffer = makeReadBuffer();
 		const unheard: string[] = [];
@@ -111,7 +112,7 @@ describe("the tuner's input", () => {
 			for (const midi of tuning.notes) {
 				const frequency = frequencyOfMidi(midi);
 				fake.play({ frequency, amplitude: 0.5 });
-				const heard = readInput(handle, buffer).frequency;
+				const heard = readInput(handle, buffer, tunerFloorHz(tuning.notes, 440)).frequency;
 				if (heard === null || Math.abs(1200 * Math.log2(heard / frequency)) > 1)
 					unheard.push(`${tuning.id} ${midi}: ${heard}`);
 			}
@@ -122,10 +123,10 @@ describe("the tuner's input", () => {
 		const handle = await Effect.runPromise(makeInputs({ source: () => fake.tap() }).acquire());
 		const buffer = makeReadBuffer();
 		fake.play({ frequency: 110, amplitude: 0.5 });
-		const tone = readInput(handle, buffer);
+		const tone = readInput(handle, buffer, TUNER_FLOOR_HZ);
 		expect(tone.level).toBeCloseTo(Math.min(1, (0.5 / Math.SQRT2) * 4), 2);
 		expect(tone.frequency).toBeCloseTo(110, 0);
 		fake.play({ frequency: 110, amplitude: 0.001 });
-		expect(readInput(handle, buffer).frequency).toBeNull();
+		expect(readInput(handle, buffer, TUNER_FLOOR_HZ).frequency).toBeNull();
 	});
 });

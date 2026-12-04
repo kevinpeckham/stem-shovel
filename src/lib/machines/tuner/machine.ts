@@ -5,7 +5,9 @@ import { defineTaggedUnion } from "foldkit/schema";
 import { modifyFields } from "foldkit/struct";
 import { noteFromFrequency } from "#lib/audio/pitch.js";
 import { defineMachine } from "#lib/machines/defineMachine.js";
+import { TUNINGS } from "#lib/constants/tunings.js";
 import { intonationOf } from "#lib/utils/intonationOf.js";
+import { tunerFloorHz } from "#lib/utils/tunerFloorHz.js";
 import { saveTunerPreferences } from "#lib/utils/tunerPreferences.js";
 import {
 	Input,
@@ -426,28 +428,38 @@ const managedResources = (inputs: ReturnType<typeof makeInputs>) =>
 
 // SUBSCRIPTION
 
-const readings = Stream.suspend(() => {
-	const buffer = makeReadBuffer();
-	return Stream.tick(READING_INTERVAL).pipe(
-		Stream.mapEffect(() => Input.get),
-		Stream.map((input) => {
-			// A lost microphone reads as silence, so it is asked about before each reading.
-			if (hasEnded(input)) {
-				return Message.LostInput();
-			}
-			const { level, frequency } = readInput(input, buffer);
-			return Message.MeasuredInput({ level, maybeFrequency: Option.fromNullishOr(frequency) });
-		}),
-		Stream.catchTag("ResourceNotAvailable", () => Stream.empty),
-	);
-});
+/** The lowest pitch searched for with the Model's tuning and A4 (utils/tunerFloorHz). */
+export const floorOf = (model: Model): number =>
+	tunerFloorHz(TUNINGS.find((tuning) => tuning.id === model.tuningId)?.notes ?? [], model.a4);
+
+const readings = (floorHz: number) =>
+	Stream.suspend(() => {
+		const buffer = makeReadBuffer();
+		return Stream.tick(READING_INTERVAL).pipe(
+			Stream.mapEffect(() => Input.get),
+			Stream.map((input) => {
+				// A lost microphone reads as silence, so it is asked about before each reading.
+				if (hasEnded(input)) {
+					return Message.LostInput();
+				}
+				const { level, frequency } = readInput(input, buffer, floorHz);
+				return Message.MeasuredInput({ level, maybeFrequency: Option.fromNullishOr(frequency) });
+			}),
+			Stream.catchTag("ResourceNotAvailable", () => Stream.empty),
+		);
+	});
 
 const subscriptions = Subscription.make<Model, Message, InputService>()((entry) => ({
 	readings: entry(
-		{ isListening: Schema.Boolean },
+		{ isListening: Schema.Boolean, floorHz: Schema.Number },
 		{
-			modelToDependencies: (model) => ({ isListening: model.tuner._tag === "Listening" }),
-			dependenciesToStream: ({ isListening }) => (isListening ? readings : Stream.empty),
+			// The detector's floor follows the tuning (and A4): the readings start again when it changes.
+			modelToDependencies: (model) => ({
+				isListening: model.tuner._tag === "Listening",
+				floorHz: floorOf(model),
+			}),
+			dependenciesToStream: ({ isListening, floorHz }) =>
+				isListening ? readings(floorHz) : Stream.empty,
 		},
 	),
 }));
