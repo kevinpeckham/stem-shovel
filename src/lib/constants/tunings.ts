@@ -40,3 +40,6 @@ export const TUNINGS_OPTIONS: { value: string; label: string }[] = TUNINGS.map((
 }));
 
 export const DEFAULT_TUNING_ID = "standard";
+
+/** Within this many cents of the note the tuner reads in tune (the needle green, the string lit green). */
+export const IN_TUNE_CENTS = 5;

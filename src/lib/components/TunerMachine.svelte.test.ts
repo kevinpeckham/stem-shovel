@@ -118,7 +118,6 @@ describe("TunerMachine", () => {
 		render(TunerMachine);
 		await started();
 		await show({ ...listening, level: 0.4, frequency: 110, needle: 0.4 });
-		expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent("A2");
 		expect(screen.getByText("110.0 Hz · +0 cents · in tune")).toBeInTheDocument();
 		expect(screen.getByTitle("110.00 Hz")).toHaveClass("border-green-400");
 		expect(screen.getByRole("meter", { name: "Input level" })).toHaveAttribute(
@@ -130,6 +129,38 @@ describe("TunerMachine", () => {
 		await show({ ...listening, level: 0.4, frequency: 112, needle: 31.2 });
 		expect(screen.getByText("112.0 Hz · +31 cents · sharp")).toBeInTheDocument();
 		expect(screen.getByTitle("110.00 Hz")).toHaveClass("border-accent");
+	});
+
+	test("one polite region, empty from the first drawing, says what the machine says is spoken; the note itself is not live", async () => {
+		render(TunerMachine);
+		const regions = document.querySelectorAll("[aria-live]");
+		expect(regions).toHaveLength(1);
+		const [region] = regions;
+		expect(region).toHaveAttribute("aria-live", "polite");
+		expect(region).toHaveAttribute("aria-atomic", "true");
+		expect(region).toHaveClass("sr-only");
+		expect(region.textContent?.trim()).toBe("");
+		await started();
+		// A reading on the screen that the machine has not yet said is spoken: nothing.
+		await show({ ...listening, frequency: 110, needle: 0 });
+		expect(region.textContent?.trim()).toBe("");
+		await show({
+			...listening,
+			frequency: 110,
+			needle: 0,
+			spoken: { midi: 45, intonation: "in tune" },
+		});
+		expect(region).toHaveTextContent("A2, in tune");
+		await show({
+			...listening,
+			frequency: 112,
+			needle: 31,
+			spoken: { midi: 45, intonation: "sharp" },
+		});
+		expect(region).toHaveTextContent("A2, sharp");
+		expect(document.querySelectorAll("[aria-live]")).toHaveLength(1);
+		await show(off);
+		expect(region.textContent?.trim()).toBe("");
 	});
 
 	test("draws starting and a failed start", async () => {

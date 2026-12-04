@@ -5,6 +5,7 @@
 	import type { Tap } from "#lib/machines/tuner/input.js";
 	import type { HostEvent } from "#lib/machines/tuner/machine.js";
 	import { offSnapshot, waitingSnapshot } from "#lib/machines/tuner/snapshot.js";
+	import { intonationOf } from "#lib/utils/intonationOf.js";
 	import { loadTunerPreferences } from "#lib/utils/tunerPreferences.js";
 	import ComboBox from "#lib/components/ComboBox.svelte";
 	import ContextMenu from "#lib/components/ContextMenu.svelte";
@@ -53,9 +54,6 @@
 		loadOn = "idle",
 	}: Props = $props();
 	const id = $props.id();
-
-	/** Within this many cents the needle reads in tune. */
-	const IN_TUNE_CENTS = 5;
 
 	const preferences = loadTunerPreferences();
 	const machine = createMachine({
@@ -106,7 +104,8 @@
 			if (Math.abs(n - note.midi) < Math.abs(best - note.midi)) best = n;
 		return best;
 	});
-	let inTune = $derived(!!note && Math.abs(needle) <= IN_TUNE_CENTS);
+	let intonation = $derived(intonationOf(needle));
+	let inTune = $derived(!!note && intonation === "in tune");
 
 	/** The A4 field as typed: null while it is empty. */
 	function typedA4(input: HTMLInputElement) {
@@ -124,6 +123,12 @@
 	class="relative bg-slate-400 bg-gradient-to-b from-slate-500/10 via-slate-500/60 to-slate-500/80 px-5 py-5 rounded-md shadow-xl shadow-oxford-950 min-h-380px w-full max-w-600px"
 	aria-label="Tuner"
 >
+	<!-- What a screen reader is told, off screen: the note and which way it is off, once the
+	     machine has seen them hold (never the cents). In the page from the first drawing, empty,
+	     since a region that arrives with its text may not be read. -->
+	<div class="sr-only" aria-live="polite" aria-atomic="true">
+		{#if tuner.spoken}{noteLabel(tuner.spoken.midi)}, {tuner.spoken.intonation}{/if}
+	</div>
 	<div class="grid grid-cols-1">
 		<!-- display screen -->
 		<div class="border border-2 border-blue-200/10 rounded-8px border border-current/10">
@@ -151,13 +156,11 @@
 						<div class="w-3 h-3 rounded-full {running ? 'bg-green-400' : 'bg-oxford-800'}"></div>
 					</div>
 
-					<!-- note name & octave -->
+					<!-- note name & octave: plain text a screen reader can move to; what it is told is the region below -->
 					<div
 						class="font-mono text-56px leading-none tabular-nums h-56px leading-none {inTune
 							? 'text-green-300'
 							: ''}"
-						aria-live="polite"
-						aria-atomic="true"
 					>
 						{#if note}
 							<span class="text-blue-100 opacity-95 inline-block font-sans">{note.name}</span><span
@@ -172,8 +175,7 @@
 					<!-- note details -->
 					<div class="text-13px font-mono tabular-nums opacity-85 h-20px">
 						{#if reading && note}
-							{reading.frequency.toFixed(1)} Hz · {needle > 0 ? "+" : ""}{needle.toFixed(0)} cents
-							{#if inTune}· in tune{:else if needle > 0}· sharp{:else}· flat{/if}
+							{reading.frequency.toFixed(1)} Hz · {needle > 0 ? "+" : ""}{needle.toFixed(0)} cents · {intonation}
 						{:else if running}
 							&nbsp;
 						{:else}

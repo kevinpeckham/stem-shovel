@@ -1,6 +1,7 @@
 import { Option } from "effect";
 import { Command, given, message, model, story } from "foldkit/story";
 import { describe, expect, test } from "vite-plus/test";
+import { frequencyOfMidi } from "#lib/audio/pitch.js";
 import { DEFAULT_TUNER_PREFERENCES } from "#lib/utils/tunerPreferences.js";
 import {
 	type Flags,
@@ -268,6 +269,64 @@ describe("the tuner machine", () => {
 				Message.SucceededAcquireInput(),
 			);
 			expect(toSnapshot(restarted)).toMatchObject({ frequency: null, needle: 0, level: 0 });
+		});
+	});
+
+	describe("what a screen reader is told", () => {
+		const times = (count: number, message: Message): Message[] =>
+			Array.from({ length: count }, () => message);
+		const spokenAfter = (...messages: Message[]) => toSnapshot(run(listening, ...messages)).spoken;
+
+		test("a note and which way it is off, once the screen has shown them for seven readings in a row", () => {
+			expect(toSnapshot(listening).spoken).toBeNull();
+			expect(spokenAfter(...times(6, heard(110)))).toBeNull();
+			expect(spokenAfter(...times(7, heard(110)))).toEqual({ midi: 45, intonation: "in tune" });
+			// 112 Hz is A2 +31 cents.
+			expect(spokenAfter(...times(7, heard(112)))).toEqual({ midi: 45, intonation: "sharp" });
+			// 107 Hz is A2 -48 cents.
+			expect(spokenAfter(...times(7, heard(107)))).toEqual({ midi: 45, intonation: "flat" });
+		});
+
+		test("a new note or state is spoken only once it has held; until then the last one stays", () => {
+			const inTune = run(listening, ...times(7, heard(110)));
+			// E2 (82.41 Hz), in tune: a new note.
+			const e2 = frequencyOfMidi(40);
+			expect(toSnapshot(run(inTune, ...times(6, heard(e2)))).spoken).toEqual({
+				midi: 45,
+				intonation: "in tune",
+			});
+			expect(toSnapshot(run(inTune, ...times(7, heard(e2)))).spoken).toEqual({
+				midi: 40,
+				intonation: "in tune",
+			});
+		});
+
+		test("a reading that flutters between two states faster than the hold says nothing new", () => {
+			// 110 and 112 Hz in turn: the needle snaps between 0 and +31 cents, in tune and sharp.
+			const flutter = Array.from({ length: 40 }, (_, i) => heard(i % 2 === 0 ? 110 : 112));
+			expect(spokenAfter(...flutter)).toBeNull();
+			expect(spokenAfter(...times(7, heard(110)), ...flutter)).toEqual({
+				midi: 45,
+				intonation: "in tune",
+			});
+		});
+
+		test("follows the screen through silence: held with the note, emptied when it clears, and the same note is spoken again after", () => {
+			const spoken = { midi: 45, intonation: "in tune" };
+			const held = [...times(7, heard(110)), ...times(12, silence())];
+			expect(spokenAfter(...held)).toEqual(spoken);
+			expect(spokenAfter(...held, silence())).toBeNull();
+			expect(spokenAfter(...held, silence(), ...times(6, heard(110)))).toBeNull();
+			expect(spokenAfter(...held, silence(), ...times(7, heard(110)))).toEqual(spoken);
+		});
+
+		test("says nothing once the tuner is off", () => {
+			const stopped = run(
+				listening,
+				...times(7, heard(110)),
+				host(HostEvent.RequestedStop({ isManual: false })),
+			);
+			expect(toSnapshot(stopped).spoken).toBeNull();
 		});
 	});
 

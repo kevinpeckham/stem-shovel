@@ -5,6 +5,7 @@ import { defineTaggedUnion } from "foldkit/schema";
 import { modifyFields } from "foldkit/struct";
 import { noteFromFrequency } from "#lib/audio/pitch.js";
 import { defineMachine } from "#lib/machines/defineMachine.js";
+import { intonationOf } from "#lib/utils/intonationOf.js";
 import { saveTunerPreferences } from "#lib/utils/tunerPreferences.js";
 import {
 	Input,
@@ -32,8 +33,35 @@ const NEEDLE_SETTLE_RATIO = 0.35;
 /** Readings in a row with no pitch before the display clears (about 0.6 s). */
 const QUIET_READINGS_HELD = 12;
 const READING_INTERVAL = Duration.millis(50);
+/**
+ * Readings in a row (0.3 s) a note and its state must be on the screen before a screen reader
+ * is told: a string at the edge of in tune flips within a few readings, and the first readings
+ * after a pluck are unsteady (OK Tuner's FINDINGS, "The tuner says the note and which way it is off").
+ */
+const ANNOUNCEMENT_HOLD_READINGS = 7;
 
 // MODEL
+
+/** What a screen reader is told: a note and which way it is off. */
+const Announcement = Schema.Struct({
+	midi: Schema.Number,
+	intonation: Schema.Literals(["flat", "in tune", "sharp"]),
+});
+type Announcement = typeof Announcement.Type;
+
+/** What is spoken now, what the screen showed at the last reading, and for how many readings in a row. */
+const Announcer = Schema.Struct({
+	maybeSpoken: Schema.Option(Announcement),
+	maybeCandidate: Schema.Option(Announcement),
+	heldReadings: Schema.Number,
+});
+type Announcer = typeof Announcer.Type;
+
+const SILENT: Announcer = {
+	maybeSpoken: Option.none(),
+	maybeCandidate: Option.none(),
+	heldReadings: 0,
+};
 
 export const TunerState = defineTaggedUnion({
 	Off: {},
@@ -44,6 +72,7 @@ export const TunerState = defineTaggedUnion({
 		maybeFrequency: Schema.Option(Schema.Number),
 		needle: Schema.Number,
 		quietReadings: Schema.Number,
+		announcer: Announcer,
 	},
 	Failed: { reason: Schema.String },
 });
@@ -73,6 +102,8 @@ const Snapshot = Schema.Struct({
 	needle: Schema.Number,
 	tuningId: Schema.String,
 	a4: Schema.Number,
+	/** What the polite live region says: a note and which way it is off, once it has held; null for nothing. */
+	spoken: Schema.NullOr(Announcement),
 });
 export type Snapshot = typeof Snapshot.Type;
 
@@ -113,6 +144,11 @@ export const toSnapshot = (model: Model): Snapshot => ({
 	needle: whenListening(model.tuner, (state) => state.needle, 0),
 	tuningId: model.tuningId,
 	a4: model.a4,
+	spoken: whenListening(
+		model.tuner,
+		(state) => Option.getOrNull(state.announcer.maybeSpoken),
+		null,
+	),
 });
 
 // MESSAGE
@@ -167,6 +203,50 @@ const start = (model: Model): Model =>
 		Failed: () => withTuner(model, TunerState.Starting()),
 	});
 
+const isSameAnnouncement = (first: Announcement, second: Announcement): boolean =>
+	first.midi === second.midi && first.intonation === second.intonation;
+
+/**
+ * The announcer after one more reading, given what the screen now shows: an empty screen
+ * empties the region (which a screen reader does not read out), and a note and state is
+ * spoken once it has been shown for ANNOUNCEMENT_HOLD_READINGS readings in a row.
+ */
+const stepAnnouncer = (announcer: Announcer, maybeShown: Option.Option<Announcement>): Announcer =>
+	Option.match(maybeShown, {
+		onNone: () => SILENT,
+		onSome: (shown) => {
+			const isCandidateAgain = Option.exists(announcer.maybeCandidate, (candidate) =>
+				isSameAnnouncement(candidate, shown),
+			);
+			const heldReadings = isCandidateAgain
+				? Math.min(announcer.heldReadings + 1, ANNOUNCEMENT_HOLD_READINGS)
+				: 1;
+			return {
+				maybeSpoken:
+					heldReadings >= ANNOUNCEMENT_HOLD_READINGS ? Option.some(shown) : announcer.maybeSpoken,
+				maybeCandidate: Option.some(shown),
+				heldReadings,
+			};
+		},
+	});
+
+/** A listening state after a reading, with the announcer stepped on what the screen then shows. */
+const listeningTo = (
+	announcer: Announcer,
+	a4: number,
+	reading: Omit<Listening, "_tag" | "announcer">,
+): TunerState =>
+	TunerState.Listening({
+		...reading,
+		announcer: stepAnnouncer(
+			announcer,
+			Option.map(reading.maybeFrequency, (frequency) => ({
+				midi: noteFromFrequency(frequency, a4).midi,
+				intonation: intonationOf(reading.needle),
+			})),
+		),
+	});
+
 const hear = (
 	listening: Listening,
 	a4: number,
@@ -177,7 +257,7 @@ const hear = (
 		onSome: (frequency) => {
 			const cents = noteFromFrequency(frequency, a4).cents;
 			const isNewNote = Math.abs(cents - listening.needle) > NEEDLE_SNAP_CENTS;
-			return TunerState.Listening({
+			return listeningTo(listening.announcer, a4, {
 				level,
 				maybeFrequency,
 				needle: isNewNote
@@ -189,7 +269,7 @@ const hear = (
 		onNone: () => {
 			const quietReadings = listening.quietReadings + 1;
 			const isCleared = quietReadings > QUIET_READINGS_HELD;
-			return TunerState.Listening({
+			return listeningTo(listening.announcer, a4, {
 				level,
 				maybeFrequency: isCleared ? Option.none() : listening.maybeFrequency,
 				needle: isCleared ? 0 : listening.needle,
@@ -246,6 +326,7 @@ export const update = (model: Model, message: Message): UpdateReturn =>
 								maybeFrequency: Option.none(),
 								needle: 0,
 								quietReadings: 0,
+								announcer: SILENT,
 							}),
 						)
 					: model,
