@@ -215,6 +215,36 @@ describe("the tuner machine", () => {
 		});
 	});
 
+	describe("a microphone lost while listening", () => {
+		test("switches the tuner off with a sentence that says so, and lets the input go", () => {
+			story(
+				update,
+				given(run(listening, heard(110))),
+				message(Message.LostInput()),
+				model((next) => {
+					expect(toSnapshot(next)).toMatchObject({
+						running: false,
+						starting: false,
+						frequency: null,
+						spoken: null,
+						error: "The microphone was disconnected. Reconnect it, then switch the tuner on again.",
+					});
+					expect(Option.isNone(inputRequirements(next))).toBe(true);
+					// Not a switch-off by hand: the pointer may try again.
+					expect(next.isManuallyOff).toBe(false);
+				}),
+				message(host(HostEvent.PressedPower())),
+				model((next) => expect(toSnapshot(next)).toMatchObject({ starting: true, error: null })),
+			);
+		});
+
+		test("changes nothing when the tuner is not listening", () => {
+			expect(update(off, Message.LostInput()).model).toBe(off);
+			const starting = update(off, host(HostEvent.PressedPower())).model;
+			expect(update(starting, Message.LostInput()).model).toBe(starting);
+		});
+	});
+
 	describe("the readings", () => {
 		test("the needle jumps to a new note and settles on the same one", () => {
 			story(

@@ -2,7 +2,7 @@
 import { Effect, Exit } from "effect";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { fakeAudioInput } from "../../../../tests/helpers/fakeAudioInput";
-import { type Tap, makeInputs, makeReadBuffer, readInput, reasonOf } from "./input";
+import { type Tap, hasEnded, makeInputs, makeReadBuffer, readInput, reasonOf } from "./input";
 
 /**
  * The tuner's input, the microphone or the host's tap, with fakes for
@@ -23,7 +23,27 @@ describe("the tuner's input", () => {
 		expect(reasonOf(Object.assign(new Error("denied"), { name: "NotAllowedError" }))).toBe(
 			"Microphone access was refused. Allow it in the browser to tune.",
 		);
-		expect(reasonOf(new Error("Requested device not found"))).toBe("Requested device not found");
+		expect(reasonOf(new Error("Something else"))).toBe("Something else");
+	});
+
+	test("tells a missing microphone from a busy one, each with what to do", () => {
+		const named = (name: string) =>
+			Object.assign(new Error("Requested device not found"), { name });
+		expect(reasonOf(named("NotFoundError"))).toBe(
+			"No microphone was found. Connect one, then switch the tuner on again.",
+		);
+		expect(reasonOf(named("NotReadableError"))).toBe(
+			"The microphone could not be started. It may be in use by another app. Close that app, then switch the tuner on again.",
+		);
+	});
+
+	test("an open microphone whose tracks have all ended has been lost; a tap never is", async () => {
+		const microphone = await Effect.runPromise(makeInputs(undefined).acquire());
+		expect(hasEnded(microphone)).toBe(false);
+		fake.unplug();
+		expect(hasEnded(microphone)).toBe(true);
+		const tap = await Effect.runPromise(makeInputs({ source: () => fake.tap() }).acquire());
+		expect(hasEnded(tap)).toBe(false);
 	});
 
 	test("with a tap from the host, listens to it and opens no microphone; letting go only disconnects", async () => {

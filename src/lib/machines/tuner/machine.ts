@@ -10,7 +10,9 @@ import { saveTunerPreferences } from "#lib/utils/tunerPreferences.js";
 import {
 	Input,
 	type InputService,
+	LOST,
 	type TunerLive,
+	hasEnded,
 	makeInputs,
 	makeReadBuffer,
 	readInput,
@@ -159,6 +161,8 @@ export const Message = defineMessageUnion({
 	FailedAcquireInput: { reason: Schema.String },
 	ReleasedInput: {},
 	MeasuredInput: { level: Schema.Number, maybeFrequency: Schema.Option(Schema.Number) },
+	/** The open microphone's tracks have all ended: unplugged, or its permission taken back. */
+	LostInput: {},
 	CompletedSavePreferences: {},
 });
 export type Message = typeof Message.Type;
@@ -343,6 +347,14 @@ export const update = (model: Model, message: Message): UpdateReturn =>
 				model,
 			),
 		}),
+		// Failed holds no input, so the runtime closes what is left of the microphone.
+		LostInput: () => ({
+			model: whenListening(
+				model.tuner,
+				() => withTuner(model, TunerState.Failed({ reason: LOST })),
+				model,
+			),
+		}),
 		CompletedSavePreferences: () => ({ model }),
 	});
 
@@ -374,6 +386,10 @@ const readings = Stream.suspend(() => {
 	return Stream.tick(READING_INTERVAL).pipe(
 		Stream.mapEffect(() => Input.get),
 		Stream.map((input) => {
+			// A lost microphone reads as silence, so it is asked about before each reading.
+			if (hasEnded(input)) {
+				return Message.LostInput();
+			}
 			const { level, frequency } = readInput(input, buffer);
 			return Message.MeasuredInput({ level, maybeFrequency: Option.fromNullishOr(frequency) });
 		}),

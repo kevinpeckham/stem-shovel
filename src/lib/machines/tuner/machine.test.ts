@@ -76,6 +76,32 @@ describe("the tuner machine, running", () => {
 			.toBe("Microphone access was refused. Allow it in the browser to tune.");
 	});
 
+	test("a missing microphone and a busy one each get their own sentence", async () => {
+		const { last } = start();
+		fake.rejectWith("NotFoundError", "Requested device not found");
+		running?.send({ _tag: "PressedPower" });
+		await expect
+			.poll(() => last()?.error)
+			.toBe("No microphone was found. Connect one, then switch the tuner on again.");
+		fake.rejectWith("NotReadableError", "Could not start audio source");
+		running?.send({ _tag: "PressedPower" });
+		await expect.poll(() => last()?.error).toMatch(/^The microphone could not be started\./);
+	});
+
+	test("a microphone unplugged while listening is noticed by the readings, closed, and said", async () => {
+		const { last } = start();
+		fake.play({ frequency: 110, amplitude: 0.5 });
+		running?.send({ _tag: "PressedPower" });
+		await expect.poll(() => last()?.running).toBe(true);
+		fake.unplug();
+		await expect
+			.poll(() => last()?.error)
+			.toBe("The microphone was disconnected. Reconnect it, then switch the tuner on again.");
+		expect(last()?.running).toBe(false);
+		await expect.poll(() => fake.stoppedTracks).toBe(1);
+		expect(fake.closedContexts).toBe(1);
+	});
+
 	test("listens to the host's tap when there is one, and opens no microphone", async () => {
 		const tap = fake.tap();
 		const { last } = start({ source: () => tap });

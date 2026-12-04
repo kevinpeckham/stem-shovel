@@ -16,6 +16,22 @@ const WINDOW = 4096;
 
 const REFUSED = "Microphone access was refused. Allow it in the browser to tune.";
 const UNSUPPORTED = "This browser cannot open the microphone.";
+// No microphone, one another program holds, and one unplugged while listening are the
+// person's situation, not a fault: each says what to do (OK Tuner's FINDINGS, "A missing,
+// busy or lost microphone is not a fault"). The browser's own words for them
+// ("Requested device not found") say neither.
+const NOT_FOUND = "No microphone was found. Connect one, then switch the tuner on again.";
+const BUSY =
+	"The microphone could not be started. It may be in use by another app. Close that app, then switch the tuner on again.";
+export const LOST =
+	"The microphone was disconnected. Reconnect it, then switch the tuner on again.";
+
+/** The sentence for each error `getUserMedia` names that is no fault of the app. */
+const SENTENCES_BY_NAME: Record<string, string> = {
+	NotAllowedError: REFUSED,
+	NotFoundError: NOT_FOUND,
+	NotReadableError: BUSY,
+};
 
 /** A node in somebody else's audio graph to listen to in place of the microphone. */
 export interface Tap {
@@ -38,15 +54,26 @@ export type InputService = ManagedResource.ServiceOf<typeof Input>;
 
 class InputError extends Data.TaggedError("InputError")<{ reason: string }> {}
 
-/** The sentence for a failed start: the two the tuner has always had, or the error's own words. */
+/** The sentence for a failed start: the tuner's own for a refusal, no microphone or a busy one, or the error's own words. */
 export const reasonOf = (error: unknown): string => {
 	if (error instanceof InputError) {
 		return error.reason;
 	}
-	return (error as { name?: string } | null)?.name === "NotAllowedError"
-		? REFUSED
-		: errorMessage(error);
+	const name = (error as { name?: unknown } | null)?.name;
+	if (typeof name === "string" && Object.hasOwn(SENTENCES_BY_NAME, name)) {
+		return SENTENCES_BY_NAME[name];
+	}
+	return errorMessage(error);
 };
+
+/**
+ * Whether an open microphone has gone: unplugged, or its permission taken back. Its tracks
+ * end and nothing else changes (the analyser goes on reading silence), so the readings ask
+ * this before each one. A tap is the host's and is never lost here.
+ */
+export const hasEnded = (handle: InputHandle): boolean =>
+	handle.kind === "microphone" &&
+	handle.stream.getTracks().every((track) => track.readyState === "ended");
 
 const toInputError = (error: unknown): InputError => new InputError({ reason: reasonOf(error) });
 

@@ -62,7 +62,15 @@ export function fakeAudioInput() {
 		}
 	}
 
-	const stream = () => ({ getTracks: () => [{ stop: () => void state.stoppedTracks++ }] });
+	const tracks: { readyState: "live" | "ended"; stop: () => void }[] = [];
+	const stream = () => {
+		const track = {
+			readyState: "live" as "live" | "ended",
+			stop: () => void state.stoppedTracks++,
+		};
+		tracks.push(track);
+		return { getTracks: () => [track] };
+	};
 	const getUserMedia = vi.fn(
 		() =>
 			new Promise((resolve, reject) => {
@@ -110,6 +118,13 @@ export function fakeAudioInput() {
 			return (answer: "allow" | "deny") => state.heldPrompt?.(answer);
 		},
 		withoutMediaDevices: () => define("mediaDevices", undefined),
+		/** `getUserMedia` rejects from now on with a DOMException-like error of this name. */
+		rejectWith: (name: string, message = name) =>
+			getUserMedia.mockImplementation(() =>
+				Promise.reject(Object.assign(new Error(message), { name })),
+			),
+		/** Every microphone track opened so far ends, as when the device is unplugged. */
+		unplug: () => tracks.forEach((track) => (track.readyState = "ended")),
 		audioContextThrows: (error: Error) => {
 			state.contextError = error;
 		},
