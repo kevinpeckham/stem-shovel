@@ -30,6 +30,7 @@
 	import type { SongChanges } from "#lib/state/songChanges.svelte.js";
 	import { readoutMode } from "#lib/audio/readout.svelte.js";
 	import { onMount, tick } from "svelte";
+	import { reachedFor } from "#lib/utils/reachedFor.js";
 	import { dev } from "$app/env";
 	import CQMeasuring from "#lib/components/CQMeasuring.svelte";
 	import { type SongChange } from "#lib/val/SongChangeSchema.js";
@@ -82,6 +83,14 @@
 		onengine?: (engine: StemEngine) => void;
 		/** The site's streaming setting (docs/stem-streaming.md); the listener's own choice in this browser wins. */
 		streaming?: StemStreamingSetting;
+		/**
+		 * When the song is fetched: on mount (the default: a song page is opened for its song), or
+		 * "intent", when the listener first reaches for the player (a click, keyboard focus, a mouse
+		 * that stays over it, or Play, which then plays once the song is in). For a page that shows a
+		 * song nobody asked for, the home page's demo: nothing is fetched or decoded until then, and
+		 * the rows draw from the manifest's peaks.
+		 */
+		loadOn?: "mount" | "intent";
 		/** When given, the listener's fader/mute/solo/master changes persist in this browser (localMix), under this key (the song page adds an alternate arrangement's id). */
 		songId?: string;
 		/** The line under the rows saying how many stems are decoded; the front page's demo hides it. */
@@ -117,6 +126,7 @@
 		keyboard = true,
 		onreorder,
 		streaming = "auto",
+		loadOn = "mount",
 	}: Props = $props();
 
 	const engine = new StemEngine();
@@ -261,7 +271,7 @@
 					engine.retint(s.id, s.tint ?? null);
 				}
 				engine.reorder(stems.map((s) => s.id));
-			} else void loadStems(stems, modeChoice());
+			} else begin(stems);
 			loadedKeys = nextKeys;
 		});
 	});
@@ -315,6 +325,24 @@
 	export function keepProps() {
 		return keep.props;
 	}
+	/** Loads the stems now, or (`loadOn="intent"`, nothing loaded yet) hands the load to the engine to hold until the listener reaches for the player. */
+	function begin(stems: StemManifest["stems"]) {
+		const choice = modeChoice();
+		if (loadOn === "intent" && engine.status === "idle")
+			engine.defer(() => loadStems(stems, choice), { choice, site: streaming });
+		else void loadStems(stems, choice);
+	}
+	/** The listener reached for the player (utils/reachedFor): a held load starts, and from a click the audio context is started while the gesture lasts. */
+	function reach(gesture: boolean) {
+		if (gesture) engine.unlock();
+		engine.want();
+	}
+	/** Hears a reach for the player where the song waits for one; nothing otherwise. */
+	let reaching = $derived(loadOn === "intent" ? reachedFor(reach) : undefined);
+	/** The status line before anything is loading. */
+	let idleNote = $derived(
+		engine.lazy ? "The song loads when you press Play." : "Loading the stems…",
+	);
 	/** Load the stems, once the keep knows whether the song is kept, with the listener's own mix on top of the default (load() sets up the stems synchronously). */
 	const loadStems = (stems: StemManifest["stems"], choice: StemModeChoice | null) =>
 		keep.load(() => {
@@ -388,7 +416,7 @@
 
 <svelte:window onkeydown={onwindowkeydown} />
 
-<div class="@container relative grid grid-cols-1 w-full">
+<div class="@container relative grid grid-cols-1 w-full" {@attach reaching}>
 	<!-- Dev only: where the container's breakpoints fall (CQMeasuring renders nothing in production). -->
 	<CQMeasuring />
 	{#if engine.status === "error"}
@@ -535,7 +563,7 @@
 				: 'hidden'}"
 			aria-live="polite"
 		>
-			{#if engine.status === "idle"}Loading the stems…{:else if engine.status === "loading"}
+			{#if engine.status === "idle"}{idleNote}{:else if engine.status === "loading"}
 				Decoding stem {Math.min(engine.loaded + 1, engine.total)} of {engine.total}… play and seek
 				enable when every stem is ready.
 			{:else if engine.status === "ready"}

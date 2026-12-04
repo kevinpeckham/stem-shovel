@@ -20,11 +20,13 @@
 	 * The song page's player and download row for a visitor, as the home
 	 * page's demo: transport, waveforms, mute/solo/faders, the stem downloads,
 	 * both mixes, the zip of stems and the demo recordings. Nothing here edits.
-	 * It plays streamed where the browser can (`streaming="always"`, whatever
-	 * the site's setting for song pages): a visitor has not asked for this
-	 * song, so the page should not fetch and decode all of it before Play
-	 * works (docs/stem-streaming.md, "The home demo"). A listener who chose
-	 * buffered in this browser still gets buffered.
+	 * A visitor has not asked for this song, so nothing of it is fetched until
+	 * they reach for the player (`loadOn="intent"`: a click, keyboard focus, a
+	 * mouse that stays over it, or Play, which then plays once the song is
+	 * in), and then it streams where the browser can (`streaming="always"`,
+	 * whatever the site's setting for song pages), so Play does not wait for
+	 * the whole song (docs/stem-streaming.md, "The home demo"). A listener who
+	 * chose buffered in this browser still gets buffered.
 	 */
 	interface Props {
 		view: SongView;
@@ -125,6 +127,7 @@
 			songId={song.id}
 			showStatus={false}
 			streaming="always"
+			loadOn="intent"
 			{keyboard}
 			contextItems={(_stem, seconds) => [
 				{

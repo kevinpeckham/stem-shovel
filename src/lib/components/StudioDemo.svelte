@@ -3,7 +3,7 @@
 	import { studio } from "#lib/audio/studio.svelte.js";
 	import StudioTimeline from "#lib/components/StudioTimeline.svelte";
 	import { formatTime } from "#lib/utils/formatTime.js";
-	import { visibleShare } from "#lib/utils/visibleShare.js";
+	import { reachedFor } from "#lib/utils/reachedFor.js";
 	import { isTextEntry } from "#lib/utils/isTextEntry.js";
 	import type { StudioArrangement, StudioSourceView } from "#lib/val/StudioSchema.js";
 	import { onDestroy, onMount } from "svelte";
@@ -16,10 +16,10 @@
 	 * records. The engine is the page's singleton, so the demo loads the song
 	 * on mount and empties it on leaving. On mount it loads the arrangement
 	 * only, and the timeline draws from the stored peaks; the audio is asked
-	 * for when the demo first comes into view (or Play is pressed), so nothing
-	 * is decoded and held for a visitor who never scrolls this far. (The files
-	 * are the song player's own at the top of the page, so the browser's cache
-	 * usually answers.)
+	 * for when a visitor reaches for the demo (utils/reachedFor: a click,
+	 * keyboard focus, a mouse that stays over it) or presses Play, which waits
+	 * for it. Nothing is fetched, decoded or held for a visitor who scrolls
+	 * by.
 	 */
 	interface Props {
 		/** A Dawn song (the admin's choice), or the featured song's stems as one (utils/studioFromStems.ts). */
@@ -47,8 +47,8 @@
 	onMount(() => {
 		loaded = studio.load(song, { cold: true });
 	});
-	function warm(share: number) {
-		if (warmed || share <= 0 || !loaded) return;
+	function warm() {
+		if (warmed || !loaded) return;
 		warmed = true;
 		void loaded.then(() => studio.ensureReferenced());
 	}
@@ -74,7 +74,7 @@
 	class="device-chrome grid gap-3 px-3 py-4 pb-5 @xl-px-5 @xl-pt-5 w-full max-w-full relative @container"
 	aria-label="Dawn demo"
 	data-studio-demo
-	{@attach visibleShare(warm)}
+	{@attach reachedFor(warm)}
 >
 	<!-- The way to Dawn itself is the "Free standalone version" link above the demo, as the other tools have (Kevin, 2026-11-13). -->
 	<div class="min-w-0 truncate text-15px font-600 text-oxford text-shadow">

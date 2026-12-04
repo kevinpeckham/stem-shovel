@@ -71,6 +71,22 @@
 	let tempo = $derived(inForce("tempo") ? `${inForce("tempo")?.value} bpm` : "");
 	let meter = $derived(inForce("meter")?.value ?? "");
 
+	// The Play button. On a lazy player (the home page's demo: the song loads when it is reached
+	// for) it is offered before anything is loaded; pressed then, it shows the song is on its way.
+	let playLabel = $derived(engine.playing ? "Pause" : engine.playWanted ? "Loading…" : "Play");
+	let playIcon = $derived(
+		engine.playing
+			? "i-ph-pause-fill"
+			: engine.playWanted
+				? "i-ph-circle-notch animate-spin"
+				: "i-ph-play-fill",
+	);
+	let playTitle = $derived.by(() => {
+		if (engine.status === "ready") return undefined;
+		if (!engine.lazy) return "Decoding…";
+		return engine.playWanted ? "Loading the song: it plays when it is in" : undefined;
+	});
+
 	// Space toggles, Home rewinds, from anywhere except text entry (see #lib/keys).
 	// A focused button therefore does NOT activate on Space (Enter still does, and
 	// M / S remain the row shortcuts); preventing the keydown default is what
@@ -114,15 +130,13 @@
 	<button
 		type="button"
 		class="grid h-10 w-10 place-items-center rounded-lg bg-accent text-oxford transition-all hover:shadow-lg hover:shadow-maximumYellow/30 active:scale-95 disabled:(opacity-40 cursor-wait)"
-		aria-label={engine.playing ? "Pause" : "Play"}
-		title={engine.status === "ready" ? undefined : "Decoding…"}
-		disabled={engine.status !== "ready"}
+		aria-label={playLabel}
+		aria-busy={engine.playWanted}
+		title={playTitle}
+		disabled={engine.status !== "ready" && !engine.lazy}
 		onclick={() => engine.toggle()}
 	>
-		<span
-			class="{engine.playing ? 'i-ph-pause-fill' : 'i-ph-play-fill'} text-24px"
-			aria-hidden="true"
-		></span>
+		<span class="{playIcon} text-24px" aria-hidden="true"></span>
 	</button>
 
 	<!-- Loop the selection (a section, or a drag across a waveform), or the whole song when nothing is selected (docs/stem-engine.md, "Loop"). -->

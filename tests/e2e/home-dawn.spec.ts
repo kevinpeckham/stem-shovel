@@ -22,17 +22,19 @@ test("the Dawn demo shows the featured song's stems and plays", async ({ page, e
 	const demo = page.locator("[data-studio-demo]");
 	await expect(demo).toBeVisible();
 	await until(page, ([w]) => w.__studio.arrangement.tracks.length > 0, { ms: 30_000 });
-	// On mount only the arrangement is in: the audio is fetched when the demo comes into view.
-	const cold = await page.evaluate(() =>
-		Object.values(
-			(window as unknown as { __studio: { sources: Record<string, { status: string }> } }).__studio
-				.sources,
-		).map((s) => s.status),
-	);
-	expect(cold.every((status) => status === "cold")).toBe(true);
+	// On mount only the arrangement is in, and scrolling to the demo fetches nothing: the audio
+	// is asked for when a visitor reaches for the demo, and Play waits for it.
+	const statuses = () =>
+		page.evaluate(() =>
+			Object.values(
+				(window as unknown as { __studio: { sources: Record<string, { status: string }> } })
+					.__studio.sources,
+			).map((s) => s.status),
+		);
+	expect((await statuses()).every((status) => status === "cold")).toBe(true);
 	await demo.scrollIntoViewIfNeeded();
-	await until(page, ([w]) => w.__studio.decodingTotal > 0 || w.__studio.decoding === 0);
-	await until(page, ([w]) => w.__studio.decoding === 0, { ms: 120_000 });
+	await page.waitForTimeout(1500);
+	expect((await statuses()).every((status) => status === "cold")).toBe(true);
 	await demo.getByRole("button", { name: "Play" }).click();
 	await until(page, ([w]) => w.__studio.running, { ms: 120_000 });
 	await page.waitForTimeout(1500);

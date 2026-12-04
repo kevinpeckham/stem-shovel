@@ -231,7 +231,7 @@
 				{progress}
 				{span}
 				color={tint}
-				dimmed={silenced || !stem.decoded}
+				dimmed={silenced || (!stem.decoded && !engine.lazy)}
 				label={stem.label}
 				onseek={(f) => engine.seek(f * engine.duration)}
 				oncontext={context}

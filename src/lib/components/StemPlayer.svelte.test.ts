@@ -137,6 +137,103 @@ describe("StemPlayer", () => {
 		}
 	});
 
+	describe('loadOn="intent" (the home page\'s demo)', () => {
+		const lazy = () => {
+			const onengine = vi.fn<(engine: StemEngine) => void>();
+			render(StemPlayer, { props: { manifest: manifest(), onengine, loadOn: "intent" } });
+			const engine = onengine.mock.calls[0][0];
+			// Playing needs real Web Audio (the note at the top): what is held here is that it is asked for.
+			const play = vi.spyOn(engine, "play").mockResolvedValue();
+			return { engine, play };
+		};
+		/** Lets a load that was going to start, start. */
+		const settle = async () => {
+			for (let i = 0; i < 20; i++) await Promise.resolve();
+		};
+		/** Holds every stem's download until `arrive()`, so a test can look at the player while the song is on its way. */
+		const holdDownloads = () => {
+			const answer = fetchSpy.getMockImplementation();
+			let arrive = () => {};
+			const gate = new Promise<void>((resolve) => (arrive = resolve));
+			fetchSpy.mockImplementation(async () => {
+				await gate;
+				return (answer as NonNullable<typeof answer>)();
+			});
+			return () => {
+				arrive();
+				if (answer) fetchSpy.mockImplementation(answer);
+			};
+		};
+
+		test("fetches and decodes nothing on mount: the rows draw from the manifest and Play is offered", async () => {
+			const { engine } = lazy();
+			await settle();
+			expect(fetchSpy).not.toHaveBeenCalled();
+			expect(engine.status).toBe("idle");
+			expect(rowNames()).toEqual(["Drums", "Bass", "Vox"]);
+			expect(screen.getByRole("button", { name: "Play" })).toBeEnabled();
+			expect(screen.getByText(/loads when you press Play/)).toBeInTheDocument();
+		});
+
+		test("a click on any control loads the song without playing it", async () => {
+			const { engine, play } = lazy();
+			await userEvent.click(screen.getAllByRole("button", { name: /^Mute/ })[0]);
+			await waitFor(() => expect(engine.status).toBe("ready"));
+			expect(fetchSpy).toHaveBeenCalledTimes(3);
+			expect(play).not.toHaveBeenCalled();
+			expect(engine.playWanted).toBe(false);
+		});
+
+		test("keyboard focus arriving in the player loads the song", async () => {
+			const { engine } = lazy();
+			screen.getByRole("button", { name: "Play" }).focus();
+			await waitFor(() => expect(engine.status).toBe("ready"));
+		});
+
+		test("Play pressed before anything is loaded loads the song, says so, and plays when it is ready", async () => {
+			const arrive = holdDownloads();
+			const { engine, play } = lazy();
+			await userEvent.click(screen.getByRole("button", { name: "Play" }));
+			expect(engine.playWanted).toBe(true);
+			expect(screen.getByRole("button", { name: "Loading…" })).toHaveAttribute("aria-busy", "true");
+			expect(play).not.toHaveBeenCalled();
+			arrive();
+			await waitFor(() => expect(engine.status).toBe("ready"));
+			expect(play).toHaveBeenCalledOnce();
+			expect(engine.playWanted).toBe(false);
+			expect(fetchSpy).toHaveBeenCalledTimes(3);
+		});
+
+		test("a second press before it is ready takes the Play back; the song still loads", async () => {
+			const arrive = holdDownloads();
+			const { engine, play } = lazy();
+			await userEvent.click(screen.getByRole("button", { name: "Play" }));
+			await userEvent.click(screen.getByRole("button", { name: "Loading…" }));
+			expect(engine.playWanted).toBe(false);
+			expect(screen.getByRole("button", { name: "Play" })).toBeEnabled();
+			arrive();
+			await waitFor(() => expect(engine.status).toBe("ready"));
+			expect(play).not.toHaveBeenCalled();
+		});
+
+		test("the space bar asks as the Play button does", async () => {
+			const arrive = holdDownloads();
+			const { engine, play } = lazy();
+			await userEvent.keyboard(" ");
+			expect(engine.playWanted).toBe(true);
+			arrive();
+			await waitFor(() => expect(engine.status).toBe("ready"));
+			expect(play).toHaveBeenCalledOnce();
+		});
+
+		test("without it, the player loads on mount as before and Play waits for ready", async () => {
+			render(StemPlayer, { props: { manifest: manifest() } });
+			expect(screen.getByRole("button", { name: "Play" })).toBeDisabled();
+			await ready();
+			expect(fetchSpy).toHaveBeenCalledTimes(3);
+		});
+	});
+
 	test("without onreorder there are no grips; with it, the arrow keys move a row and report the order", async () => {
 		const user = userEvent.setup();
 		const { unmount } = render(StemPlayer, { props: { manifest: manifest() } });

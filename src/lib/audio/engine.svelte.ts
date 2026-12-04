@@ -30,6 +30,13 @@ const START_LEAD = 0.05;
 /** Stems fetched + decoded at once while loading a song. */
 const LOAD_CONCURRENCY = 3;
 /** Streamed mode: seconds decoded ahead of the playhead per stem, and the context rate (the renditions' own). */
+/** What a load is told: the listener's own choice of mode, the site's setting, and how far ahead a streamed song decodes. */
+interface LoadOptions {
+	choice?: StemModeChoice | null;
+	site?: StemStreamingSetting;
+	ahead?: number;
+}
+
 const STREAM_AHEAD = 12;
 const STREAM_RATE = 48000;
 
@@ -205,6 +212,14 @@ export class StemEngine {
 	loaded = $state(0); // stems decoded so far
 	total = $state(0); // stems requested
 	playing = $state(false);
+	/**
+	 * The song loads when the listener reaches for the player, not when the player mounts
+	 * (`defer`; the home page's demo): Play is offered before anything is loaded. True from
+	 * `defer` until that load has finished.
+	 */
+	lazy = $state(false);
+	/** Play was asked for before the song was ready (`lazy`): it starts when the load finishes. A second press takes it back. */
+	playWanted = $state(false);
 	position = $state(0); // seconds; updated every animation frame while playing
 	duration = $state(0); // longest stem, seconds
 	master = $state(1);
@@ -255,6 +270,9 @@ export class StemEngine {
 	lastLoadDied = $state<{ stems: number; bytes: number } | null>(null);
 	/** Clears the marker of the buffered load in flight; set only while one is. */
 	#loadLeft: (() => void) | null = null;
+	/** The load `defer` holds until the listener reaches for the player, and what it will load with. */
+	#held: (() => Promise<void>) | null = null;
+	#heldOptions: LoadOptions = {};
 	/**
 	 * The selected stretch of the song (a section, or a hand-drawn range),
 	 * highlighted on every row, and whether playback loops it (the whole
@@ -411,26 +429,67 @@ export class StemEngine {
 	 * (utils/stemPlaybackMode). A streamed load that fails before it is
 	 * ready falls back to buffered.
 	 */
-	async load(
-		sources: StemSource[],
-		options: { choice?: StemModeChoice | null; site?: StemStreamingSetting; ahead?: number } = {},
-	): Promise<void> {
-		// A load still in flight is left on purpose: its marker goes before this one looks for one.
-		this.#loadLeft?.();
-		this.#reset();
-		this.status = "loading";
-		this.loaded = 0;
-		// Rows appear immediately from what the manifest knows (duration, peaks
-		// recorded at upload); each is filled in as its file decodes. Playback
-		// waits for all of them — a partial mix is not the song.
-		this.prepare(sources);
+	async load(sources: StemSource[], options: LoadOptions = {}): Promise<void> {
+		// A load asked for outright replaces one that was being held.
+		this.#held = null;
+		try {
+			await this.#loadAs(sources, options);
+		} finally {
+			this.#loadDone();
+		}
+	}
 
+	/**
+	 * Holds a load until the listener reaches for the player (`want`), where a page should not
+	 * fetch a song nobody asked for: `start` is the player's own load, `options` what it will be
+	 * loaded with (they decide the context's rate when Play is pressed first). The rows are
+	 * there already, from `prepare`.
+	 */
+	defer(start: () => Promise<void>, options: LoadOptions = {}): void {
+		this.#held = start;
+		this.#heldOptions = options;
+		this.lazy = true;
+		// The summed waveform a page draws beside the rows (the Comments row), from the stored peaks until the song is in.
+		this.mixPeaks = sumPeaks(this.stems.map((s) => s.peaks));
+	}
+
+	/** Starts the held load, once: the listener reached for the player. */
+	want(): void {
+		const start = this.#held;
+		this.#held = null;
+		if (start) void start();
+	}
+
+	/**
+	 * Inside a user gesture, ahead of a load that gesture asks for: the context made at the rate
+	 * the load will want, and started now. A browser starts a context only from a gesture (iOS
+	 * most strictly), and by the time the song is in, the gesture is over.
+	 */
+	unlock(): void {
+		if (!this.lazy || typeof AudioContext === "undefined") return;
+		const streamed = this.#modeFor(this.#heldOptions).mode === "streamed";
+		const ctx = this.#context(streamed ? STREAM_RATE : undefined);
+		playThroughSilentSwitch();
+		if (ctx.state !== "running") void ctx.resume().catch(() => {});
+	}
+
+	/** After a load has settled: a Play that was waiting for it starts, and the player is no longer lazy. */
+	#loadDone(): void {
+		// A later load is under way: this one was left behind.
+		if (this.status === "loading") return;
+		const play = this.playWanted && this.status === "ready";
+		this.playWanted = false;
+		this.lazy = false;
+		if (play) void this.play();
+	}
+
+	/** Which way a song would be played with these options, and the figures that decide it. */
+	#modeFor(options: LoadOptions): { mode: StemPlaybackMode; estimate: number; budget: number } {
 		const capable =
 			typeof AudioDecoder !== "undefined" &&
 			typeof AudioWorkletNode !== "undefined" &&
 			typeof Worker !== "undefined" &&
 			typeof MessageChannel !== "undefined";
-		this.mode = "buffered";
 		// What the song takes held whole, and what this device can be expected to hold.
 		const estimate = this.estimatedBytes;
 		const budget = stemMemoryBudget(
@@ -445,6 +504,24 @@ export class StemEngine {
 			site: options.site ?? "auto",
 			capable,
 		});
+		return { mode, estimate, budget };
+	}
+
+	async #loadAs(sources: StemSource[], options: LoadOptions): Promise<void> {
+		// A load still in flight is left on purpose: its marker goes before this one looks for one.
+		this.#loadLeft?.();
+		this.#reset();
+		this.status = "loading";
+		this.loaded = 0;
+		// Rows appear immediately from what the manifest knows (duration, peaks
+		// recorded at upload); each is filled in as its file decodes. Playback
+		// waits for all of them — a partial mix is not the song.
+		this.prepare(sources);
+		// A lazy player was drawing the summed waveform from the stored peaks: it stays while the song comes in.
+		if (this.lazy) this.mixPeaks = sumPeaks(this.stems.map((s) => s.peaks));
+
+		this.mode = "buffered";
+		const { mode, estimate, budget } = this.#modeFor(options);
 		if (mode === "streamed") {
 			this.mode = "streamed";
 			try {
@@ -848,7 +925,16 @@ export class StemEngine {
 
 	toggle(): void {
 		if (this.playing) this.pause();
-		else void this.play();
+		else if (this.status === "ready") void this.play();
+		else if (this.lazy) this.#askToPlay();
+	}
+
+	/** Play pressed on a lazy player before the song is in: it is loaded and plays when ready; pressed again, it only loads. */
+	#askToPlay(): void {
+		this.playWanted = !this.playWanted;
+		if (!this.playWanted) return;
+		this.unlock();
+		this.want();
 	}
 
 	/** Seeking = stop every source and reschedule from the new offset. */
@@ -1249,6 +1335,9 @@ export class StemEngine {
 	dispose(): void {
 		// Closed on purpose, mid-load or not: the next load is not to read this one as a tab that died.
 		this.#loadLeft?.();
+		this.#held = null;
+		this.lazy = false;
+		this.playWanted = false;
 		this.#reset();
 		this.#teardownStream();
 		if (this.#ctx) void this.#ctx.close();
