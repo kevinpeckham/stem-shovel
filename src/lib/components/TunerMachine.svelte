@@ -198,6 +198,17 @@
 							class="absolute inset-0 flex flex-col justify-center overflow-hidden text-center"
 							data-tuner-messages
 						>
+							<!-- In the page from the first drawing, empty: a screen reader announces a change to
+							     a status region it knows, and may say nothing of one that arrives with its text. -->
+							<div role="status">
+								{#if tuner.waiting}
+									<p
+										class="pointer-events-auto line-clamp-5 font-mono text-13px leading-4 wrap-anywhere opacity-85"
+									>
+										Waiting for the microphone. If your browser is asking for permission, allow it.
+									</p>
+								{/if}
+							</div>
 							{#if error}
 								<p
 									class="pointer-events-auto line-clamp-5 font-mono text-13px leading-4 wrap-anywhere text-red-400"

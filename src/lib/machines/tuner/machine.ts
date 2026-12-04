@@ -41,6 +41,11 @@ const READING_INTERVAL = Duration.millis(50);
  * after a pluck are unsteady (OK Tuner's FINDINGS, "The tuner says the note and which way it is off").
  */
 const ANNOUNCEMENT_HOLD_READINGS = 7;
+/**
+ * A start still waiting after this long says what it waits for (the permission prompt, most
+ * often): a start that needs no prompt is well under it (about 0.1 s in headless Chrome).
+ */
+const SLOW_START_DELAY = Duration.millis(1200);
 
 // MODEL
 
@@ -67,8 +72,12 @@ const SILENT: Announcer = {
 
 export const TunerState = defineTaggedUnion({
 	Off: {},
-	/** Between asking for the input and having it: the permission prompt and the audio context can take a while on a phone. */
-	Starting: {},
+	/**
+	 * Between asking for the input and having it: the permission prompt and the audio context can
+	 * take a while on a phone. `attempt` numbers the start, so the timer of an earlier one cannot
+	 * mark this one slow; `isSlow` is set once it has lasted SLOW_START_DELAY.
+	 */
+	Starting: { attempt: Schema.Number, isSlow: Schema.Boolean },
 	Listening: {
 		level: Schema.Number,
 		maybeFrequency: Schema.Option(Schema.Number),
@@ -89,6 +98,8 @@ const Model = Schema.Struct({
 	/** The person switched it off: the pointer entering the page does not start it again. */
 	isManuallyOff: Schema.Boolean,
 	startsOnHover: Schema.Boolean,
+	/** How many times the tuner has been started: the number of the latest attempt. */
+	startCount: Schema.Number,
 });
 export type Model = typeof Model.Type;
 
@@ -106,6 +117,8 @@ const Snapshot = Schema.Struct({
 	a4: Schema.Number,
 	/** What the polite live region says: a note and which way it is off, once it has held; null for nothing. */
 	spoken: Schema.NullOr(Announcement),
+	/** A start that has lasted long enough to say what it waits for. */
+	waiting: Schema.Boolean,
 });
 export type Snapshot = typeof Snapshot.Type;
 
@@ -151,6 +164,7 @@ export const toSnapshot = (model: Model): Snapshot => ({
 		(state) => Option.getOrNull(state.announcer.maybeSpoken),
 		null,
 	),
+	waiting: model.tuner._tag === "Starting" && model.tuner.isSlow,
 });
 
 // MESSAGE
@@ -164,24 +178,50 @@ export const Message = defineMessageUnion({
 	/** The open microphone's tracks have all ended: unplugged, or its permission taken back. */
 	LostInput: {},
 	CompletedSavePreferences: {},
+	/** The wait of start `attempt` is over. */
+	CompletedWaitBeforeSlowStartHint: { attempt: Schema.Number },
 });
 export type Message = typeof Message.Type;
 
 type UpdateReturn = Update.Return<Model, Message, InputService>;
 
+// COMMAND
+
+/** Waits SLOW_START_DELAY, then reports for its attempt (named for the wait, not for the hint that may follow). */
+export const WaitBeforeSlowStartHint = Command.define("WaitBeforeSlowStartHint", {
+	args: { attempt: Schema.Number },
+	messages: [Message.CompletedWaitBeforeSlowStartHint],
+	execute: ({ attempt }) =>
+		Effect.sleep(SLOW_START_DELAY).pipe(
+			Effect.as(Message.CompletedWaitBeforeSlowStartHint({ attempt })),
+		),
+});
+
+/** A new start: the next attempt, and its timer. */
+const startAttempt = (model: Model): UpdateReturn => {
+	const attempt = model.startCount + 1;
+	return {
+		model: modifyFields(model, {
+			startCount: () => attempt,
+			tuner: () => TunerState.Starting({ attempt, isSlow: false }),
+		}),
+		commands: [WaitBeforeSlowStartHint({ attempt })],
+	};
+};
+
 // INIT
 
-export const init = (flags: Flags): UpdateReturn => ({
-	model: {
-		tuner: flags.autostart ? TunerState.Starting() : TunerState.Off(),
+export const init = (flags: Flags): UpdateReturn => {
+	const model: Model = {
+		tuner: TunerState.Off(),
 		tuningId: flags.tuningId,
 		a4: flags.a4,
 		isManuallyOff: false,
 		startsOnHover: flags.startOnHover,
-	},
-});
-
-// COMMAND
+		startCount: 0,
+	};
+	return flags.autostart ? startAttempt(model) : { model };
+};
 
 /** The same key and format as Tuner.svelte (src/lib/utils/tunerPreferences.ts). */
 export const SavePreferences = Command.define("SavePreferences", {
@@ -199,12 +239,12 @@ export const SavePreferences = Command.define("SavePreferences", {
 const withTuner = (model: Model, tuner: TunerState): Model =>
 	modifyFields(model, { tuner: () => tuner });
 
-const start = (model: Model): Model =>
-	TunerState.match(model.tuner, {
-		Off: () => withTuner(model, TunerState.Starting()),
-		Starting: () => model,
-		Listening: () => model,
-		Failed: () => withTuner(model, TunerState.Starting()),
+const start = (model: Model): UpdateReturn =>
+	TunerState.match<UpdateReturn>(model.tuner, {
+		Off: () => startAttempt(model),
+		Starting: () => ({ model }),
+		Listening: () => ({ model }),
+		Failed: () => startAttempt(model),
 	});
 
 const isSameAnnouncement = (first: Announcement, second: Announcement): boolean =>
@@ -293,17 +333,15 @@ const updateFromHost = (model: Model, event: HostEvent): UpdateReturn =>
 	HostEvent.match<UpdateReturn>(event, {
 		PressedPower: () =>
 			TunerState.match<UpdateReturn>(model.tuner, {
-				Off: () => ({ model: start(model) }),
+				Off: () => start(model),
 				// The button is disabled while starting.
 				Starting: () => ({ model }),
 				Listening: () => ({ model: stop(model, true) }),
-				Failed: () => ({ model: start(model) }),
+				Failed: () => start(model),
 			}),
-		RequestedStart: () => ({ model: start(model) }),
+		RequestedStart: () => start(model),
 		RequestedStop: ({ isManual }) => ({ model: stop(model, isManual) }),
-		EnteredPage: () => ({
-			model: model.startsOnHover && !model.isManuallyOff ? start(model) : model,
-		}),
+		EnteredPage: () => (model.startsOnHover && !model.isManuallyOff ? start(model) : { model }),
 		ChoseTuning: ({ tuningId }) => ({
 			model: modifyFields(model, { tuningId: () => tuningId }),
 			commands: [SavePreferences({ tuningId, a4: model.a4 })],
@@ -356,6 +394,13 @@ export const update = (model: Model, message: Message): UpdateReturn =>
 			),
 		}),
 		CompletedSavePreferences: () => ({ model }),
+		// Only the start this timer belongs to, and only while it still waits.
+		CompletedWaitBeforeSlowStartHint: ({ attempt }) => ({
+			model:
+				model.tuner._tag === "Starting" && model.tuner.attempt === attempt
+					? withTuner(model, TunerState.Starting({ attempt, isSlow: true }))
+					: model,
+		}),
 	});
 
 // MANAGED RESOURCE

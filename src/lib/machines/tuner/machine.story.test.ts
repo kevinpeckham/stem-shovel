@@ -10,6 +10,7 @@ import {
 	type Model,
 	SavePreferences,
 	TunerState,
+	WaitBeforeSlowStartHint,
 	init,
 	inputRequirements,
 	toSnapshot,
@@ -36,6 +37,18 @@ const listening: Model = update(
 ).model;
 const run = (from: Model, ...messages: Message[]): Model =>
 	messages.reduce((current, next) => update(current, next).model, from);
+const starting = (attempt: number, isSlow = false) => TunerState.Starting({ attempt, isSlow });
+const waited = (attempt: number) => Message.CompletedWaitBeforeSlowStartHint({ attempt });
+/**
+ * Takes a start's timer off a story's pending list with a report for an attempt no start has,
+ * which changes nothing: a story sends no message while a Command is pending, and in the app the
+ * input usually answers before the timer (OK Tuner's FINDINGS, "A test cannot leave a timer pending").
+ */
+const timerSetAside = Command.resolve(WaitBeforeSlowStartHint, waited(-1));
+/** The Commands an update returned, by name and arguments (each carries an Effect of its own). */
+const named = (result: { commands?: readonly { name: string; args?: unknown }[] }) =>
+	result.commands?.map(({ name, args }) => ({ name, args }));
+const timerFor = (attempt: number) => [{ name: "WaitBeforeSlowStartHint", args: { attempt } }];
 
 describe("the tuner machine", () => {
 	describe("its first Model", () => {
@@ -81,9 +94,10 @@ describe("the tuner machine", () => {
 		test("is off and asks for no input; with autostart it starts at once", () => {
 			expect(off.tuner).toEqual(TunerState.Off());
 			expect(Option.isNone(inputRequirements(off))).toBe(true);
-			const autostarted = init({ ...flags, autostart: true }).model;
-			expect(autostarted.tuner).toEqual(TunerState.Starting());
-			expect(Option.isSome(inputRequirements(autostarted))).toBe(true);
+			const autostarted = init({ ...flags, autostart: true });
+			expect(autostarted.model.tuner).toEqual(starting(1));
+			expect(named(autostarted)).toEqual(timerFor(1));
+			expect(Option.isSome(inputRequirements(autostarted.model))).toBe(true);
 		});
 	});
 
@@ -97,8 +111,11 @@ describe("the tuner machine", () => {
 					expect(toSnapshot(next)).toMatchObject({ starting: true, running: false });
 					expect(Option.isSome(inputRequirements(next))).toBe(true);
 				}),
+				Command.expectExact(WaitBeforeSlowStartHint({ attempt: 1 })),
+				timerSetAside,
 				message(host(HostEvent.PressedPower())),
-				model((next) => expect(next.tuner).toEqual(TunerState.Starting())),
+				model((next) => expect(next.tuner).toEqual(starting(1))),
+				Command.expectNone(),
 				message(Message.SucceededAcquireInput()),
 				model((next) => expect(toSnapshot(next)).toMatchObject({ starting: false, running: true })),
 				message(host(HostEvent.PressedPower())),
@@ -116,6 +133,7 @@ describe("the tuner machine", () => {
 				update,
 				given(off),
 				message(host(HostEvent.PressedPower())),
+				timerSetAside,
 				message(Message.FailedAcquireInput({ reason: "Requested device not found" })),
 				model((next) => {
 					expect(toSnapshot(next)).toMatchObject({
@@ -127,15 +145,17 @@ describe("the tuner machine", () => {
 				}),
 				message(host(HostEvent.PressedPower())),
 				model((next) => expect(toSnapshot(next)).toMatchObject({ starting: true, error: null })),
+				Command.expectExact(WaitBeforeSlowStartHint({ attempt: 2 })),
+				timerSetAside,
 			);
 		});
 	});
 
 	describe("the host's start() and stop()", () => {
 		test("start() starts an idle tuner and changes nothing for one starting or listening", () => {
-			const starting = update(off, host(HostEvent.RequestedStart())).model;
-			expect(starting.tuner).toEqual(TunerState.Starting());
-			expect(update(starting, host(HostEvent.RequestedStart())).model).toBe(starting);
+			const started = update(off, host(HostEvent.RequestedStart())).model;
+			expect(started.tuner).toEqual(starting(1));
+			expect(update(started, host(HostEvent.RequestedStart())).model).toBe(started);
 			expect(update(listening, host(HostEvent.RequestedStart())).model).toBe(listening);
 		});
 
@@ -144,6 +164,7 @@ describe("the tuner machine", () => {
 				update,
 				given(hovering),
 				message(host(HostEvent.RequestedStart())),
+				timerSetAside,
 				message(Message.SucceededAcquireInput()),
 				message(host(HostEvent.RequestedStop({ isManual: false }))),
 				model((next) => {
@@ -151,7 +172,8 @@ describe("the tuner machine", () => {
 					expect(next.isManuallyOff).toBe(false);
 				}),
 				message(host(HostEvent.EnteredPage())),
-				model((next) => expect(next.tuner).toEqual(TunerState.Starting())),
+				model((next) => expect(next.tuner).toEqual(starting(2))),
+				timerSetAside,
 				message(host(HostEvent.RequestedStop({ isManual: true }))),
 				message(host(HostEvent.EnteredPage())),
 				model((next) => expect(next.tuner).toEqual(TunerState.Off())),
@@ -165,6 +187,7 @@ describe("the tuner machine", () => {
 				update,
 				given(off),
 				message(host(HostEvent.RequestedStart())),
+				timerSetAside,
 				message(host(HostEvent.RequestedStop({ isManual: false }))),
 				model((next) => {
 					expect(next.tuner).toEqual(TunerState.Off());
@@ -193,7 +216,8 @@ describe("the tuner machine", () => {
 				update,
 				given(hovering),
 				message(host(HostEvent.EnteredPage())),
-				model((next) => expect(next.tuner).toEqual(TunerState.Starting())),
+				model((next) => expect(next.tuner).toEqual(starting(1))),
+				timerSetAside,
 				message(Message.SucceededAcquireInput()),
 				message(host(HostEvent.EnteredPage())),
 				model((next) => expect(toSnapshot(next).running).toBe(true)),
@@ -209,9 +233,7 @@ describe("the tuner machine", () => {
 				host(HostEvent.EnteredPage()),
 				Message.FailedAcquireInput({ reason: "Requested device not found" }),
 			);
-			expect(update(failed, host(HostEvent.EnteredPage())).model.tuner).toEqual(
-				TunerState.Starting(),
-			);
+			expect(update(failed, host(HostEvent.EnteredPage())).model.tuner).toEqual(starting(2));
 		});
 	});
 
@@ -235,13 +257,62 @@ describe("the tuner machine", () => {
 				}),
 				message(host(HostEvent.PressedPower())),
 				model((next) => expect(toSnapshot(next)).toMatchObject({ starting: true, error: null })),
+				timerSetAside,
 			);
 		});
 
 		test("changes nothing when the tuner is not listening", () => {
 			expect(update(off, Message.LostInput()).model).toBe(off);
-			const starting = update(off, host(HostEvent.PressedPower())).model;
-			expect(update(starting, Message.LostInput()).model).toBe(starting);
+			const started = update(off, host(HostEvent.PressedPower())).model;
+			expect(update(started, Message.LostInput()).model).toBe(started);
+		});
+	});
+
+	describe("a start that waits", () => {
+		test("says what it waits for once its own timer is up, and stops saying it when the start ends", () => {
+			story(
+				update,
+				given(off),
+				message(host(HostEvent.PressedPower())),
+				model((next) => expect(toSnapshot(next).waiting).toBe(false)),
+				Command.resolve(WaitBeforeSlowStartHint, waited(1)),
+				model((next) => {
+					expect(next.tuner).toEqual(starting(1, true));
+					expect(toSnapshot(next)).toMatchObject({ starting: true, waiting: true });
+				}),
+				message(Message.SucceededAcquireInput()),
+				model((next) => expect(toSnapshot(next)).toMatchObject({ running: true, waiting: false })),
+			);
+			const slow = run(off, host(HostEvent.PressedPower()), waited(1));
+			expect(toSnapshot(run(slow, Message.FailedAcquireInput({ reason: "No." }))).waiting).toBe(
+				false,
+			);
+			expect(
+				toSnapshot(run(slow, host(HostEvent.RequestedStop({ isManual: false })))).waiting,
+			).toBe(false);
+		});
+
+		test("every start is numbered, and a timer that reports after its own start has ended changes nothing", () => {
+			// On, then off and on again within 1.2 s: the first timer reports during the second start.
+			const second = run(
+				off,
+				host(HostEvent.PressedPower()),
+				Message.SucceededAcquireInput(),
+				host(HostEvent.PressedPower()),
+				host(HostEvent.PressedPower()),
+			);
+			expect(second.tuner).toEqual(starting(2));
+			expect(update(second, waited(1)).model).toBe(second);
+			expect(update(second, waited(2)).model.tuner).toEqual(starting(2, true));
+			// A timer in any other state changes nothing.
+			expect(update(off, waited(1)).model).toBe(off);
+			expect(update(listening, waited(1)).model).toBe(listening);
+			// Each way of starting returns the timer for its attempt.
+			expect(
+				update(second, Message.FailedAcquireInput({ reason: "No." })).commands,
+			).toBeUndefined();
+			expect(named(update(off, host(HostEvent.RequestedStart())))).toEqual(timerFor(1));
+			expect(named(update(hovering, host(HostEvent.EnteredPage())))).toEqual(timerFor(1));
 		});
 	});
 

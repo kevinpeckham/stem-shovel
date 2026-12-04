@@ -19,6 +19,7 @@ export function offSnapshot(preferences: TunerPreferences): Snapshot {
 		tuningId: preferences.tuningId,
 		a4: preferences.a4,
 		spoken: null,
+		waiting: false,
 	};
 }
 

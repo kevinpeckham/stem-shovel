@@ -238,6 +238,23 @@ describe("TunerMachine", () => {
 		expect(alert.closest('[aria-hidden="true"]')).toBeNull();
 	});
 
+	test("a start that waits says so on the screen, in a status region that is there from the first drawing", async () => {
+		render(TunerMachine);
+		const messages = document.querySelector("[data-tuner-messages]");
+		const status = screen.getByRole("status");
+		expect(messages).toContainElement(status);
+		expect(status.textContent?.trim()).toBe("");
+		await started();
+		await show({ ...off, starting: true });
+		expect(status.textContent?.trim()).toBe("");
+		await show({ ...off, starting: true, waiting: true });
+		expect(status).toHaveTextContent(
+			"Waiting for the microphone. If your browser is asking for permission, allow it.",
+		);
+		await show(listening);
+		expect(status.textContent?.trim()).toBe("");
+	});
+
 	test("draws starting and a failed start", async () => {
 		render(TunerMachine);
 		await started();

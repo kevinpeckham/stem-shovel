@@ -65,6 +65,18 @@ describe("the tuner machine, running", () => {
 		expect(seen.some((snapshot) => snapshot.running)).toBe(false);
 	});
 
+	test("a prompt left open says what the tuner waits for after 1.2 s, and not before; the answer ends it", async () => {
+		const answer = fake.holdPrompt();
+		const { last } = start();
+		running?.send({ _tag: "PressedPower" });
+		const pressed = Date.now();
+		await expect.poll(() => last()?.waiting, { timeout: 3000 }).toBe(true);
+		expect(Date.now() - pressed).toBeGreaterThanOrEqual(1100);
+		answer("allow");
+		await expect.poll(() => last()?.running).toBe(true);
+		expect(last()?.waiting).toBe(false);
+	});
+
 	test("a refused prompt shows the tuner's sentence", async () => {
 		const answer = fake.holdPrompt();
 		const { last } = start();
