@@ -20,6 +20,11 @@
 	 * The song page's player and download row for a visitor, as the home
 	 * page's demo: transport, waveforms, mute/solo/faders, the stem downloads,
 	 * both mixes, the zip of stems and the demo recordings. Nothing here edits.
+	 * It plays streamed where the browser can (`streaming="always"`, whatever
+	 * the site's setting for song pages): a visitor has not asked for this
+	 * song, so the page should not fetch and decode all of it before Play
+	 * works (docs/stem-streaming.md, "The home demo"). A listener who chose
+	 * buffered in this browser still gets buffered.
 	 */
 	interface Props {
 		view: SongView;
@@ -119,6 +124,7 @@
 			onengine={(e) => (engine = e)}
 			songId={song.id}
 			showStatus={false}
+			streaming="always"
 			{keyboard}
 			contextItems={(_stem, seconds) => [
 				{

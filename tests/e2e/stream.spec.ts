@@ -12,7 +12,8 @@ test("streams the stems, plays, seeks, and switches back to buffered", async ({ 
 	await page.getByRole("tab", { name: /^Stems \(/ }).click();
 	await until(page, ([w]) => !!w.__stems && w.__stems.status === "ready", { ms: 60_000 });
 	expect(await hooked(page, ([w]) => w.__stems.mode)).toBe("streamed");
-	const status = page.locator('span[aria-live="polite"]');
+	// The song page draws the player's status itself, as a paragraph under the title.
+	const status = page.locator('p[aria-live="polite"]').first();
 	await expect(status).toContainText("streamed");
 	await hooked(page, ([w]) => w.__stems.play());
 	await until(page, ([w]) => w.__stems.position > 1.5, { ms: 15_000 });
@@ -33,11 +34,38 @@ test("streams the stems, plays, seeks, and switches back to buffered", async ({ 
 		ms: 15_000,
 	});
 	// Back to buffered from the footer: the same song, decoded whole.
-	await page.getByRole("button", { name: "play buffered" }).click();
+	await status.getByRole("button", { name: "play buffered" }).click();
 	await until(page, ([w]) => w.__stems.mode === "buffered" && w.__stems.status === "ready", {
 		ms: 60_000,
 	});
 	await expect(status).toContainText("decoded");
-	await expect(page.getByRole("button", { name: "stream", exact: true })).toBeVisible();
+	await expect(status.getByRole("button", { name: /^stream/ })).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
+/**
+ * The home page's song player demo streams by default (Kevin, 2026-12-04):
+ * buffered, Play waited for every stem to come down and be decoded (94 s
+ * on a throttled connection, measured on production), and the page held
+ * about 150 MB of decoded audio for a demo. The listener's own choice of
+ * buffered still wins, as on a song page.
+ */
+test("the home page's demo streams by default, and a listener's choice of buffered still wins", async ({
+	page,
+	errors,
+}) => {
+	await open(page, "/", "__stems");
+	await until(page, ([w]) => w.__stems.status === "ready", { ms: 60_000 });
+	expect(await hooked(page, ([w]) => w.__stems.mode)).toBe("streamed");
+	const demo = page.locator(".marketing-demo-container").first();
+	await demo.getByRole("button", { name: "Play", exact: true }).first().click();
+	await until(page, ([w]) => w.__stems.position > 1.5, { ms: 15_000 });
+	expect(await hooked(page, ([w]) => w.__stems.meter())).toBeGreaterThan(0.001);
+	await demo.getByRole("button", { name: "Pause", exact: true }).first().click();
+
+	await page.evaluate(() => localStorage.setItem("stemshovel.stemMode", "buffered"));
+	await open(page, "/", "__stems");
+	await until(page, ([w]) => w.__stems.status === "ready", { ms: 60_000 });
+	expect(await hooked(page, ([w]) => w.__stems.mode)).toBe("buffered");
 	expect(errors).toEqual([]);
 });
