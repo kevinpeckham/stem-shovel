@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vite-plus/test";
-import { detectPitch, frequencyOfMidi, noteFromFrequency, noteLabel } from "./pitch";
+import {
+	detectPitch,
+	frequencyOfMidi,
+	noteFromFrequency,
+	noteLabel,
+	spokenNoteLabel,
+} from "./pitch";
 
 const RATE = 48000;
 /** A tone with a few harmonics, like a plucked string, `seconds` long. */
@@ -63,5 +69,12 @@ describe("noteFromFrequency", () => {
 		expect(noteFromFrequency(432, 432).cents).toBe(0);
 		expect(frequencyOfMidi(69, 442)).toBe(442);
 		expect(noteLabel(40)).toBe("E2");
+	});
+
+	test("spokenNoteLabel writes a sharp as a word, for a screen reader that may skip the sign", () => {
+		expect(spokenNoteLabel(40)).toBe("E2");
+		expect(spokenNoteLabel(39)).toBe("D sharp 2");
+		expect(spokenNoteLabel(66)).toBe("F sharp 4");
+		expect(spokenNoteLabel(23)).toBe("B0");
 	});
 });

@@ -163,6 +163,52 @@ describe("TunerMachine", () => {
 		expect(region.textContent?.trim()).toBe("");
 	});
 
+	test("each string is read with its octave and a sharp as a word, and the lit one is current", async () => {
+		render(TunerMachine);
+		// The letter shown is hidden from assistive technology; the name read is off screen.
+		const strings = () =>
+			within(screen.getByRole("list", { name: "Strings" }))
+				.getAllByRole("listitem")
+				.map((item) => [
+					item.querySelector('[aria-hidden="true"]')?.textContent,
+					item.querySelector(".sr-only")?.textContent,
+				]);
+		expect(strings()).toEqual([
+			["E", "E2"],
+			["A", "A2"],
+			["D", "D3"],
+			["G", "G3"],
+			["B", "B3"],
+			["E", "E4"],
+		]);
+		await started();
+		await show({ ...listening, tuningId: "half-down", frequency: frequencyOfMidi(39), needle: 0 });
+		expect(strings()).toEqual([
+			["D♯", "D sharp 2"],
+			["G♯", "G sharp 2"],
+			["C♯", "C sharp 3"],
+			["F♯", "F sharp 3"],
+			["A♯", "A sharp 3"],
+			["D♯", "D sharp 4"],
+		]);
+		const current = screen
+			.getAllByRole("listitem")
+			.filter((item) => item.getAttribute("aria-current") === "true");
+		expect(current.map((item) => item.querySelector(".sr-only")?.textContent)).toEqual([
+			"D sharp 2",
+		]);
+		await show({
+			...listening,
+			tuningId: "half-down",
+			frequency: frequencyOfMidi(39),
+			needle: 0,
+			spoken: { midi: 39, intonation: "in tune" },
+		});
+		expect(document.querySelector("[aria-live]")).toHaveTextContent("D sharp 2, in tune");
+		await show(listening);
+		expect(document.querySelector('[aria-current="true"]')).toBeNull();
+	});
+
 	test("each control has a name that says what it is: the tuner a group, the picker its tuning, the settings button its menu", async () => {
 		render(TunerMachine);
 		const tuner = screen.getByRole("group", { name: "Tuner" });

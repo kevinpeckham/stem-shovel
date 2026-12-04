@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { frequencyOfMidi, noteFromFrequency, noteLabel } from "#lib/audio/pitch.js";
+	import {
+		frequencyOfMidi,
+		noteFromFrequency,
+		noteLabel,
+		spokenNoteLabel,
+	} from "#lib/audio/pitch.js";
 	import { TUNINGS, TUNINGS_OPTIONS } from "#lib/constants/tunings.js";
 	import { createMachine } from "#lib/machines/createMachine.svelte.js";
 	import type { Tap } from "#lib/machines/tuner/input.js";
@@ -128,7 +133,7 @@
 	     machine has seen them hold (never the cents). In the page from the first drawing, empty,
 	     since a region that arrives with its text may not be read. -->
 	<div class="sr-only" aria-live="polite" aria-atomic="true">
-		{#if tuner.spoken}{noteLabel(tuner.spoken.midi)}, {tuner.spoken.intonation}{/if}
+		{#if tuner.spoken}{spokenNoteLabel(tuner.spoken.midi)}, {tuner.spoken.intonation}{/if}
 	</div>
 	<div class="grid grid-cols-1">
 		<!-- display screen -->
@@ -228,7 +233,11 @@
 					aria-label="Strings"
 				>
 					{#each tuning.notes as midi (midi)}
-						<div class="border border-1px border-blue-300/10 rounded-5px" role="listitem">
+						<div
+							class="border border-1px border-blue-300/10 rounded-5px"
+							role="listitem"
+							aria-current={nearestString === midi ? "true" : undefined}
+						>
 							<span
 								class="bg-oxford-900 block rounded border px-3 py-1 font-mono text-14px tabular-nums shadow-inner {nearestString ===
 								midi
@@ -238,9 +247,10 @@
 									: 'border-white/10 text-blue-100/60'}"
 								title="{frequencyOfMidi(midi, tuner.a4).toFixed(2)} Hz"
 							>
-								<span class={running ? "opacity-100" : "opacity-10"}
+								<!-- The letter is shown; the note with its octave, a sharp as a word, is read. -->
+								<span class={running ? "opacity-100" : "opacity-10"} aria-hidden="true"
 									>{noteLabel(midi).replace(/-?\d+$/, "")}</span
-								>
+								><span class="sr-only">{spokenNoteLabel(midi)}</span>
 							</span>
 						</div>
 					{/each}

@@ -102,3 +102,12 @@ export function frequencyOfMidi(midi: number, a4 = 440): number {
 export function noteLabel(midi: number): string {
 	return `${NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
 }
+
+/**
+ * "E2", "F sharp 3": a note's name with its octave as a screen reader
+ * should say it. A screen reader may pass over "♯" in silence, and "F3"
+ * for an F sharp is the wrong note (OK Tuner's FINDINGS).
+ */
+export function spokenNoteLabel(midi: number): string {
+	return noteLabel(midi).replace("♯", " sharp ");
+}
