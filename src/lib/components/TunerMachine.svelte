@@ -162,31 +162,51 @@
 						<div class="w-3 h-3 rounded-full {running ? 'bg-green-400' : 'bg-oxford-800'}"></div>
 					</div>
 
-					<!-- note name & octave: plain text a screen reader can move to; what it is told is the region below -->
-					<div
-						class="font-mono text-56px leading-none tabular-nums h-56px leading-none {inTune
-							? 'text-green-300'
-							: ''}"
-					>
-						{#if note}
-							<span class="text-blue-100 opacity-95 inline-block font-sans">{note.name}</span><span
-								class="ml-1 text-blue-100 text-24px opacity-90 inline-block font-sans"
-								>{note.octave}</span
-							>
-						{:else}
-							<span class="opacity-30">&nbsp;</span>
-						{/if}
-					</div>
+					<!-- The note and the detail line, with the waiting and failure lines laid over their room:
+					     those lines belong to states that show no reading, and the screen's fixed height
+					     means they cannot move the page (OK Tuner's FINDINGS, "The waiting line and the
+					     failure line are on the tuner's screen"). -->
+					<div class="relative grid w-full place-items-center gap-1">
+						<!-- note name & octave: plain text a screen reader can move to; what it is told is the region above -->
+						<div
+							class="font-mono text-56px leading-none tabular-nums h-56px leading-none {inTune
+								? 'text-green-300'
+								: ''}"
+						>
+							{#if note}
+								<span class="text-blue-100 opacity-95 inline-block font-sans">{note.name}</span
+								><span class="ml-1 text-blue-100 text-24px opacity-90 inline-block font-sans"
+									>{note.octave}</span
+								>
+							{:else}
+								<span class="opacity-30">&nbsp;</span>
+							{/if}
+						</div>
 
-					<!-- note details -->
-					<div class="text-13px font-mono tabular-nums opacity-85 h-20px">
-						{#if reading && note}
-							{reading.frequency.toFixed(1)} Hz · {needle > 0 ? "+" : ""}{needle.toFixed(0)} cents · {intonation}
-						{:else if running}
-							&nbsp;
-						{:else}
-							&nbsp;
-						{/if}
+						<!-- note details -->
+						<div class="text-13px font-mono tabular-nums opacity-85 h-20px">
+							{#if reading && note}
+								{reading.frequency.toFixed(1)} Hz · {needle > 0 ? "+" : ""}{needle.toFixed(0)} cents ·
+								{intonation}
+							{:else if running}
+								&nbsp;
+							{:else}
+								&nbsp;
+							{/if}
+						</div>
+						<div
+							class="absolute inset-0 flex flex-col justify-center overflow-hidden text-center"
+							data-tuner-messages
+						>
+							{#if error}
+								<p
+									class="pointer-events-auto line-clamp-5 font-mono text-13px leading-4 wrap-anywhere text-red-400"
+									role="alert"
+								>
+									{error}
+								</p>
+							{/if}
+						</div>
 					</div>
 					<!-- The needle: −50 to +50 cents across the bar, green when in tune. -->
 					<div
@@ -329,10 +349,6 @@
 				<span class="text-14px">{starting ? "Starting…" : "On / Off"}</span>
 			</button>
 		</div>
-
-		{#if error}
-			<p class="text-sm text-red-400" role="alert">{error}</p>
-		{/if}
 
 		<div
 			class="absolute text-12px uppercase font-sans text-oxford bottom-3 right-3 text-shadow opacity-90 font-600 select-none pointer-events-none"

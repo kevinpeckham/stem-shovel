@@ -223,6 +223,21 @@ describe("TunerMachine", () => {
 		expect(within(tuner).getByRole("button", { name: "On / Off" })).toBeInTheDocument();
 	});
 
+	test("the failure line is drawn on the tuner's screen, over the room of the note, so the page does not move", async () => {
+		render(TunerMachine);
+		await started();
+		const messages = document.querySelector("[data-tuner-messages]");
+		// A layer laid over the note and the detail line, which keep their room in every state.
+		expect(messages).toHaveClass("absolute", "inset-0");
+		expect(messages?.parentElement?.querySelector(".text-56px")).not.toBeNull();
+		await show({ ...off, error: "No microphone was found." });
+		const alert = screen.getByRole("alert");
+		expect(messages).toContainElement(alert);
+		// The screen ignores the pointer; the sentence takes it back, so it can be selected.
+		expect(alert).toHaveClass("pointer-events-auto", "line-clamp-5");
+		expect(alert.closest('[aria-hidden="true"]')).toBeNull();
+	});
+
 	test("draws starting and a failed start", async () => {
 		render(TunerMachine);
 		await started();
