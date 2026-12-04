@@ -1,3 +1,4 @@
+import { repairChartRead } from "#lib/utils/repairChartRead.js";
 import { readBlob } from "#lib/server/blob.js";
 import { logAiRequest, saveChartRead } from "#lib/server/data.js";
 import { createGateway } from "@ai-sdk/gateway";
@@ -5,11 +6,6 @@ import { chartStatedAnswer } from "#lib/utils/chartStatedAnswer.js";
 import { chartReadWarnings } from "#lib/utils/chartReadWarnings.js";
 import { barmarkChartPlays } from "#lib/utils/barmarkChartPlays.js";
 import { DraftStoppedError } from "#lib/utils/draftStopped.js";
-import { repairChordSpellings } from "#lib/utils/repairChordSpellings.js";
-import { repairLeadingHolds } from "#lib/utils/repairLeadingHolds.js";
-import { repairRehearsalCells } from "#lib/utils/repairRehearsalCells.js";
-import { reflowChartRows } from "#lib/utils/reflowChartRows.js";
-import { repairRepeatLines } from "#lib/utils/repairRepeatLines.js";
 import { parseChart } from "barmark";
 import { settingsChartDisagreement } from "#lib/utils/settingsChartDisagreement.js";
 import { generateText, type ModelMessage } from "ai";
@@ -147,11 +143,8 @@ const readPart = (text: string): ScorePart => ({ text, barmark: barmarkChartPlay
 /** The read stored on a score file, when there is one. */
 const storedRead = (score: Pick<ScoreFileForAi, "chartRead">) => score.chartRead?.trim() ?? "";
 
-/** A read with its known slips repaired: rehearsal marks in cells of their own, repeats and endings on lines of their own, holds before any chord as N.C., stacked chord spellings as barmark reads them, then four bars to a row. */
-const repairRead = (text: string) =>
-	reflowChartRows(
-		repairChordSpellings(repairLeadingHolds(repairRepeatLines(repairRehearsalCells(text)))),
-	);
+/** A read with its known slips repaired (utils/repairChartRead). */
+const repairRead = repairChartRead;
 
 /**
  * A score's read for a member to see before any check (docs/audio-engine.md,
