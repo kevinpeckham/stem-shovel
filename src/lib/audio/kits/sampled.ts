@@ -7,7 +7,7 @@ async function reportMissingSample(
 	extra: { kit: string; voice: DrumVoiceId; url: string },
 ): Promise<void> {
 	try {
-		const Sentry = await import("@sentry/sveltekit");
+		const Sentry = await import("#lib/utils/sentryBrowser.js");
 		Sentry.captureException(error, { tags: { "drum.kit": extra.kit }, extra });
 	} catch {
 		// no Sentry here

@@ -37,7 +37,7 @@ export async function reportUploadDrop(
 ): Promise<void> {
 	if (!looksLikeNetwork(error)) return;
 	try {
-		const Sentry = await import("@sentry/sveltekit");
+		const Sentry = await import("#lib/utils/sentryBrowser.js");
 		Sentry.captureMessage("An upload's transfer was dropped by the network", {
 			level: last ? "error" : "warning",
 			fingerprint: ["upload-transfer-dropped"],

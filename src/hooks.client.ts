@@ -14,6 +14,12 @@ import { isNetworkFetchError } from "#lib/utils/isNetworkFetchError.js";
  * route and the browser. Replay records a sample of sessions with text and
  * inputs masked (its default), and every session that hits an error. On in
  * development too; the environment tag keeps it apart.
+ *
+ * Replay is not in this script: it is about a third of Sentry's browser
+ * code and nothing a page needs before it can be used, so it is fetched
+ * when the browser is idle (`startReplay` below; docs/home-page-load.md)
+ * and records from then on. An error in a page's first moments is still
+ * reported; it has no replay.
  */
 Sentry.init({
 	dsn: SENTRY_DSN,
@@ -26,13 +32,26 @@ Sentry.init({
 	tracesSampleRate: 0.2,
 	replaysSessionSampleRate: 0.1,
 	replaysOnErrorSampleRate: 1.0,
-	integrations: [Sentry.replayIntegration()],
 	dataCollection: { userInfo: false, httpBodies: [] },
 	beforeSend: async (event, hint) => {
 		if (dev && isViteHmrFailure(event)) return recordHmrFailure(event);
 		return (await retiredByRelease(hint.originalException)) ? null : event;
 	},
 });
+
+/** How long the replay may wait for the browser to be idle, and the wait where there is no requestIdleCallback (Safari before 26). */
+const REPLAY_IDLE_DEADLINE_MS = 5000;
+const REPLAY_FALLBACK_MS = 2000;
+/** Fetches Sentry's replay and switches it on (the sample rates above apply). A failed fetch leaves errors reported without one. */
+function startReplay(): void {
+	void import("@sentry/replay").then(
+		({ replayIntegration }) => Sentry.addIntegration(replayIntegration()),
+		() => {},
+	);
+}
+if (typeof requestIdleCallback === "function")
+	requestIdleCallback(startReplay, { timeout: REPLAY_IDLE_DEADLINE_MS });
+else setTimeout(startReplay, REPLAY_FALLBACK_MS);
 
 /**
  * Whether an error is a chunk that a newer release retired: the browser

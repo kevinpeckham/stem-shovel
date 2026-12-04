@@ -19,6 +19,7 @@
         "@libsql/client": "0.18.0",
         "@mediabunny/mp3-encoder": "^1.62.1",
         "@sentry/node": "11.20.0",
+        "@sentry/replay": "11.20.0",
         "@sentry/sveltekit": "11.20.0",
         "@spotify/basic-pitch": "^1.0.1",
         "@varlock/1password-plugin": "^2.0.5",

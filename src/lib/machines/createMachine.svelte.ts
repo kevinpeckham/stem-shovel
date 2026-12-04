@@ -102,7 +102,7 @@ function failure(error: unknown): MachineCrash {
 /** A crash goes to Sentry from the browser only, tagged with the tool, with the Model and the Message that broke it. */
 async function reportToSentry(feature: string, crash: MachineCrash): Promise<void> {
 	try {
-		const Sentry = await import("@sentry/sveltekit");
+		const Sentry = await import("#lib/utils/sentryBrowser.js");
 		Sentry.captureException(crash.error, {
 			tags: { feature },
 			extra: { model: crash.model, message: crash.message },

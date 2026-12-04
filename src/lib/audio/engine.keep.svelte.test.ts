@@ -28,6 +28,9 @@ vi.mock("#lib/audio/mediaCache.js", () => ({ mediaCache: cache }));
 /** What the engine reports to Sentry (`report` in engine.svelte.ts). */
 const sentry = vi.hoisted(() => ({ captureMessage: vi.fn() }));
 vi.mock("@sentry/sveltekit", () => sentry);
+// The engine reaches Sentry through this module, imported the first time it reports: loaded here,
+// so a report resolves within its own test and not in the next one.
+await import("#lib/utils/sentryBrowser.js");
 
 const { StemEngine } = await import("./engine.svelte");
 

@@ -178,7 +178,7 @@ async function stemBytes(src: StemSource, keep: string | null): Promise<ArrayBuf
 /** A warning to Sentry with what the load was carrying; the import is lazy so tests and SSR never load it. */
 async function report(message: string, extra: Record<string, unknown>): Promise<void> {
 	try {
-		const Sentry = await import("@sentry/sveltekit");
+		const Sentry = await import("#lib/utils/sentryBrowser.js");
 		Sentry.captureMessage(message, { level: "warning", extra });
 	} catch {
 		// no Sentry here
