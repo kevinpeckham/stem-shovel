@@ -319,6 +319,15 @@ data), the browser's cache on:
 | Play pressed first to sound, fast      | 0.5 s once it is in | 1.0 s         |
 | Play pressed first to sound, throttled | 0.7 s once it is in | 3.4 s         |
 
+On production after the release (v0.290.0, the same afternoon): a first
+visit to the home page fetches 2.0 MB where it fetched 16.2, none of it
+audio, nor on scrolling to the Dawn demo; long tasks while loading 439
+ms where they were 556 (desktop); Play pressed first has sound in 0.9 s
+on a fast connection and 3.3 s on the throttled profile, with 30 s of
+playing and no stall; the Dawn demo's Play plays. On the throttled
+profile the page's own load is unchanged (it is the page's scripts, not
+the audio, that take its nine seconds).
+
 - **The price is the first Play:** a second on a fast connection, about
   three on a throttled one, with "Loading…" on the button from the
   press. A mouse that has rested on the player has usually loaded it
