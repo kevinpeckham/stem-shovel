@@ -279,3 +279,59 @@ browser's cache on, the worker's requests read over CDP:
 - `tests/e2e/stream.spec.ts` holds the default and the listener's
   override in a browser (and its older test's selectors, stale since the
   song page began drawing the player's status itself, are repaired).
+
+### On intent (v0.290.0, 2026-12-04)
+
+Streamed at the page's load (v0.289.0, never on production) still read
+6 MB of a song nobody had asked for, and Kevin weighed going back
+("the home page must load quickly and not hang"). What makes the page
+heavy is that the audio is fetched before anyone asks, whichever way it
+is fetched; so the demo now fetches nothing until a visitor reaches for
+it, and streams from then (Kevin: "Proceed with the on-intent build").
+
+- **`loadOn="intent"`** on `StemPlayer` (the default is `"mount"`: a
+  song page is opened for its song). The engine holds the load
+  (`defer`), and `want()` starts it on a reach: a click anywhere in the
+  player, keyboard focus arriving in it, or a mouse that stays over it
+  200 ms (`utils/reachedFor`; a finger landing on it is how a page is
+  scrolled, so touch reaches by tapping).
+- **Play is offered before anything is loaded.** Pressed then, it reads
+  "Loading…" and the song plays when it is in (`playWanted`; a second
+  press takes the Play back and the song still loads). The space bar
+  does the same.
+- **The audio context starts inside that press** (`unlock`), at the rate
+  the load will want: a browser starts a context only from a gesture,
+  iOS most strictly, and the song arrives after the gesture is over.
+- **Meanwhile the player looks loaded:** rows at full strength and the
+  summed waveform, from the stored peaks.
+- **The Dawn demo** asks for its audio on the same reach, no longer when
+  it scrolls into view; its Play waited for the audio already.
+
+Measured on the dev branch's preview (a production build, staging's
+data), the browser's cache on:
+
+| The home page                          | Before (v0.288.0)   | On intent     |
+| -------------------------------------- | ------------------- | ------------- |
+| First visit, everything fetched        | 16.2 MB             | 1.7 MB        |
+| Audio fetched if the demo is untouched | 14 MB               | none          |
+| Long tasks while loading, desktop      | 556 ms              | 305 ms        |
+| Play offered, throttled                | after 94 s          | with the page |
+| Play pressed first to sound, fast      | 0.5 s once it is in | 1.0 s         |
+| Play pressed first to sound, throttled | 0.7 s once it is in | 3.4 s         |
+
+- **The price is the first Play:** a second on a fast connection, about
+  three on a throttled one, with "Loading…" on the button from the
+  press. A mouse that has rested on the player has usually loaded it
+  before the press (0.3 s to sound on the dev server).
+- **A browser that cannot stream pays more.** With no decoder (Safari
+  before 26, Firefox on Android), or for a listener who chose buffered,
+  the first Play waits for the whole song: 1.8 s on a fast connection
+  and 80 s on the throttled profile, where the same browser used to have
+  it loading while the page was read. The button says so; nothing
+  shorter is possible there without streaming.
+- **Seen in headless Chrome only.** The unlock is written for iOS and
+  has not been tried on one.
+- Held by `StemPlayer.svelte.test.ts` (nothing fetched on mount, each
+  kind of reach, Play first, Play taken back, the space bar),
+  `reachedFor.test.ts`, and in a browser by `tests/e2e/stream.spec.ts`
+  and `home-dawn.spec.ts`.

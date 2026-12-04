@@ -8,6 +8,36 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.290.0] - 2026-12-04
+
+### Changed
+
+- **The home page's demos fetch no audio until a visitor reaches for
+  them** (Kevin, 2026-12-04: "the home page must load quickly and not
+  hang"; "Proceed with the on-intent build"). The song player demo
+  takes `loadOn="intent"`: the engine holds the load (`defer`, `want`)
+  until a click in the player, keyboard focus, a mouse that stays over
+  it (`utils/reachedFor`) or Play. Play is offered before anything is
+  loaded; pressed then it reads "Loading…" and the song plays when it
+  is in (`playWanted`), with the audio context started inside that
+  press (`unlock`). The rows and the summed waveform draw from the
+  stored peaks meanwhile. Once asked, the demo streams (v0.289.0). The
+  Dawn demo asks for its audio on the same reach, no longer when it
+  scrolls into view. On the dev preview a first visit to the home page
+  fetches 1.7 MB where production's fetched 16.2, and Play pressed
+  first has sound in 1.0 s on a fast connection and 3.4 s on a
+  throttled one. A browser that cannot stream waits for the whole song
+  after that press. Song pages load on mount as before. Record:
+  docs/stem-streaming.md, "On intent"; docs/stem-engine.md, "A load
+  held for the listener".
+
+### Technical
+
+- v0.289.0 (the demo streamed from the page's load) was on `dev` only
+  and ships inside this release.
+- 12 new tests (the player's lazy load and `reachedFor`); the home
+  demo's and the Dawn demo's browser tests rewritten for it.
+
 ## [0.289.0] - 2026-12-04
 
 ### Changed

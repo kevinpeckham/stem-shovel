@@ -102,6 +102,20 @@ unless the song held whole is over the device's budget
 (`stemMemoryBudget`): then it stops with the error and "Reload the page
 to try again", since the fallback would end the tab (below).
 
+## A load held for the listener (2026-12-04)
+
+A page that shows a song nobody asked for (the home page's demo) does
+not load it on mount. `defer(start, options)` hands the engine the
+player's own load to hold and sets `lazy`; `want()` starts it, once,
+when the listener reaches for the player. While `lazy`, `toggle()` on a
+song that is not ready sets `playWanted` (and takes it back on a second
+press), starts the context inside the gesture (`unlock()`, at the rate
+`options` will load at) and calls `want()`; when the load settles,
+`#loadDone` plays if Play was still wanted and clears `lazy`. A load
+asked for outright (`load`) drops a held one. A player that is not lazy
+behaves as before: `toggle()` on a song that is not ready does nothing.
+The why and the numbers are in docs/stem-streaming.md, "On intent".
+
 ## What sits next to it
 
 The waveform display is not inside the engine: peaks are computed at upload

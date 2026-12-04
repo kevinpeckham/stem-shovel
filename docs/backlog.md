@@ -50,13 +50,6 @@ Noticed while working and put to Kevin; he has not said yes to any.
   list the songs whose saved key disagrees with a sure read of their
   chords, for a member to accept one by one. Wait for the bench study of
   the rule before offering it.
-- **The home page's Dawn demo waits for its own Play.** It asks for
-  its audio when it scrolls into view (v0.287.1). Since the song player
-  above it streams (v0.289.0), the browser's cache no longer holds the
-  whole files by then, so scrolling past Dawn fetches the rest of the
-  featured song (5 to 14 MB) and decodes five stems. Asking on Play only
-  would spare a visitor who scrolls by; the first Play would then wait
-  for the download (the demo already says "loading").
 - **Fewer bytes before Play when streamed.** mediabunny's `UrlSource`
   reads ahead hard, so a streamed song has 6 MB of 14 before Play on a
   fast connection (docs/stem-streaming.md, "The home demo"). Reading

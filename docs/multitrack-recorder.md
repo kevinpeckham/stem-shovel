@@ -2260,9 +2260,11 @@ Dawn link (the recorder for a member, sign-in otherwise); it loads the
 song on mount and empties the engine on leaving (since v0.287.1 the
 arrangement only: `studio.load(song, { cold: true })` decodes nothing,
 the timeline draws from the stored peaks, and the audio is fetched by
-`ensureReferenced` when the demo first comes into view or Play is
-pressed, so five stems are not decoded and held at the page's load for
-a demo two screens down), and takes Space and
+`ensureReferenced` when a visitor reaches for the demo (a click,
+keyboard focus, a mouse that stays over it: `utils/reachedFor`, since
+v0.290.0; when it scrolled into view before that) or presses Play, so
+nothing is fetched, decoded or held for a visitor who scrolls by), and
+takes Space and
 Home while it is the demo in view (the page's `spaceTarget`, a
 `dawn` share beside the player's and the instruments'). Nothing records
 and nothing is saved: the engine's dirty flag has no persistence here.

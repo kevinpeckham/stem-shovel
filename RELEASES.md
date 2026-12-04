@@ -4,6 +4,15 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.290.0] - 2026-12-04
+
+### Changed
+
+- **The home page opens much lighter.** The demo song is no longer
+  downloaded when the page opens: it loads when you reach for the
+  player (hover over it, click it, or press Play, which starts as soon
+  as the song is in). The Dawn demo further down does the same.
+
 ## [0.289.0] - 2026-12-04
 
 ### Changed
