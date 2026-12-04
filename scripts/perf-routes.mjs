@@ -78,6 +78,11 @@ const PROFILES = {
 };
 const profiles = (process.env.PERF_PROFILES ?? "desktop,phone").split(",");
 const POWER = '[aria-label="Tuner"].min-h-380px button[aria-pressed]';
+/**
+ * The control whose hydration says the page can be used: the tuner's button, or on the home page
+ * (where the tuner is mounted only as it nears the screen, since v0.292.0) the song player's Play.
+ */
+const USABLE = `.marketing-demo-container button[aria-label="Play"], ${POWER}`;
 
 const browser = await chromium.launch({
 	args: [
@@ -151,51 +156,65 @@ async function open(profileName) {
 		if (r) r.bytes = e.encodedDataLength;
 	});
 	await steer(cdp);
-	await page.addInitScript((power) => {
-		const perf = (window.__perf = {
-			cls: 0,
-			lcp: 0,
-			fcp: 0,
-			blocked: 0,
-			hydrated: 0,
-			clicked: 0,
-			ack: 0,
-			on: 0,
-		});
-		const watch = (type, each) => {
-			try {
-				new PerformanceObserver((list) => list.getEntries().forEach(each)).observe({
-					type,
-					buffered: true,
-				});
-			} catch {
-				// not in this browser
-			}
-		};
-		watch("layout-shift", (e) => !e.hadRecentInput && (perf.cls += e.value));
-		watch("largest-contentful-paint", (e) => (perf.lcp = e.startTime));
-		watch("paint", (e) => e.name === "first-contentful-paint" && (perf.fcp = e.startTime));
-		watch("longtask", (e) => (perf.blocked += Math.max(0, e.duration - 50)));
-		/** The first time only. */
-		const stamp = (key) => {
-			if (!perf[key]) perf[key] = performance.now();
-		};
-		// The tuner's button is interactive once Svelte has hydrated it (it then carries Svelte's own symbols).
-		const tick = () => {
-			const button = document.querySelector(power);
-			if (button && Object.getOwnPropertySymbols(button).length > 0) {
-				perf.hydrated = performance.now();
-				button.addEventListener("click", () => stamp("clicked"), { capture: true });
-				new MutationObserver(() => {
-					if (perf.clicked) stamp("ack");
-					if (button.getAttribute("aria-pressed") === "true") stamp("on");
-				}).observe(button, { attributes: true });
-				return;
-			}
+	await page.addInitScript(
+		({ power, usable }) => {
+			const perf = (window.__perf = {
+				cls: 0,
+				lcp: 0,
+				fcp: 0,
+				blocked: 0,
+				hydrated: 0,
+				tuner: 0,
+				clicked: 0,
+				ack: 0,
+				on: 0,
+			});
+			const watch = (type, each) => {
+				try {
+					new PerformanceObserver((list) => list.getEntries().forEach(each)).observe({
+						type,
+						buffered: true,
+					});
+				} catch {
+					// not in this browser
+				}
+			};
+			watch("layout-shift", (e) => !e.hadRecentInput && (perf.cls += e.value));
+			watch("largest-contentful-paint", (e) => (perf.lcp = e.startTime));
+			watch("paint", (e) => e.name === "first-contentful-paint" && (perf.fcp = e.startTime));
+			watch("longtask", (e) => (perf.blocked += Math.max(0, e.duration - 50)));
+			/** The first time only. */
+			const stamp = (key) => {
+				if (!perf[key]) perf[key] = performance.now();
+			};
+			// A control is interactive once Svelte has hydrated it (it then carries Svelte's own symbols).
+			const hydrated = (selector) => {
+				const element = document.querySelector(selector);
+				return element && Object.getOwnPropertySymbols(element).length > 0 ? element : null;
+			};
+			const usableTick = () => {
+				if (hydrated(usable)) stamp("hydrated");
+				else requestAnimationFrame(usableTick);
+			};
+			requestAnimationFrame(usableTick);
+			// The tuner's button, whenever it is there: its click and its answers are timed.
+			const tick = () => {
+				const button = hydrated(power);
+				if (button) {
+					stamp("tuner");
+					button.addEventListener("click", () => stamp("clicked"), { capture: true });
+					new MutationObserver(() => {
+						if (perf.clicked) stamp("ack");
+						if (button.getAttribute("aria-pressed") === "true") stamp("on");
+					}).observe(button, { attributes: true });
+					return;
+				}
+				requestAnimationFrame(tick);
+			};
 			requestAnimationFrame(tick);
-		};
-		requestAnimationFrame(tick);
-	}, POWER);
+		},
+		{ power: POWER, usable: USABLE },
+	);
 	return { ctx, page, cdp, requests, throttled: !!profile.cpu };
 }
 
@@ -267,6 +286,9 @@ const PRESS_KINDS = {
 	inview: {
 		arrive: arriveSettled,
 		aim: async (page) => {
+			// The tuner's place first: on the home page the tuner itself is mounted as it nears.
+			await page.locator(`[data-lazy="tuner"], ${POWER}`).first().scrollIntoViewIfNeeded();
+			await page.waitForFunction(() => window.__perf.tuner > 0, null, { timeout: 120000 });
 			await page.locator(POWER).first().scrollIntoViewIfNeeded();
 			await page.waitForTimeout(3000);
 		},
@@ -382,7 +404,8 @@ for (const profile of profiles) {
 		show("loads", key);
 	}
 	for (const path of ["/tuner", "/"].filter((p) => routes.includes(p))) {
-		for (const kind of Object.keys(PRESS_KINDS)) {
+		// On the home page the tuner is not there until it is scrolled to: only the press in view applies.
+		for (const kind of path === "/" ? ["inview"] : Object.keys(PRESS_KINDS)) {
 			const key = `${profile} ${path} ${kind}`;
 			result.presses[key] = await measure(times, () => press(profile, path, kind));
 			show("presses", key);

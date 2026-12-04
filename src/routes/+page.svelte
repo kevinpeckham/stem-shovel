@@ -1,30 +1,45 @@
 <script lang="ts">
 	import { pageTitle } from "#lib/utils/pageTitle.js";
-	import SongDocsDemo from "#lib/components/SongDocsDemo.svelte";
 	import HomeCallToAction from "#lib/components/HomeCallToAction.svelte";
+	import LazyMount from "#lib/components/LazyMount.svelte";
 	import SongPlayerDemo from "#lib/components/SongPlayerDemo.svelte";
-	import IdeaRecorderDemo from "#lib/components/IdeaRecorderDemo.svelte";
-	import StudioDemo from "#lib/components/StudioDemo.svelte";
 	import WaitlistForm from "#lib/components/WaitlistForm.svelte";
 	import { exampleComments } from "#lib/constants/demoComments.js";
-	import Tuner from "#lib/components/TunerMachine.svelte";
-	import Metronome from "#lib/components/Metronome.svelte";
-	import DrumMachine from "#lib/components/DrumMachine.svelte";
-	import ChordPlayer from "#lib/components/ChordPlayer.svelte";
-	import Piano from "#lib/components/Piano.svelte";
-	import { chordPiano, piano } from "#lib/audio/piano.svelte.js";
-	import { drumMachine } from "#lib/audio/drumMachine.svelte.js";
 	import { visibleShare } from "#lib/utils/visibleShare.js";
 
 	let { data } = $props();
 	// The demos' comments: examples plus whatever the visitor adds, kept in this page only.
 	let demoComments = $state(exampleComments());
 
-	/** The tuner demo while its tab is the one shown, for the prefetch of its machine. */
-	let tunerDemo = $state<ReturnType<typeof Tuner>>();
-	function prefetchTuner(share: number) {
-		if (share > 0) tunerDemo?.prefetch();
-	}
+	// Only the song player at the top is in the page's own script. Every demo below it is fetched
+	// and mounted as it nears the screen (LazyMount), its engine with it, so the top of the page can
+	// be used before the code of nine instruments has been downloaded, parsed and hydrated. The
+	// engines' warm-ups (a kit's samples, the piano's) are asked for when a demo is in view, as before.
+	const LOAD = {
+		recorder: () => import("#lib/components/IdeaRecorderDemo.svelte"),
+		dawn: () => import("#lib/components/StudioDemo.svelte"),
+		docs: () => import("#lib/components/SongDocsDemo.svelte"),
+		tuner: () => import("#lib/components/TunerMachine.svelte"),
+		metronome: () => import("#lib/components/Metronome.svelte"),
+		drums: () => import("#lib/components/DrumMachine.svelte"),
+		piano: () => import("#lib/components/Piano.svelte"),
+		chords: () => import("#lib/components/ChordPlayer.svelte"),
+	};
+	const warmDrums = () =>
+		void import("#lib/audio/drumMachine.svelte.js").then((m) => m.drumMachine.warmKit());
+	const warmPiano = () => void import("#lib/audio/piano.svelte.js").then((m) => m.piano.prefetch());
+	const warmChords = () =>
+		void import("#lib/audio/piano.svelte.js").then((m) => m.chordPiano.prefetch());
+	/** The height held for each demo until it arrives, so the page does not move under a reader (measured: docs/home-page-load.md). */
+	const HOLD = {
+		recorder: "min-h-627px md-min-h-786px xl-min-h-351px",
+		dawn: "min-h-847px",
+		docs: "min-h-668px",
+		tuner: "min-h-388px",
+		drums: "min-h-1839px md-min-h-1043px lg-min-h-947px",
+		piano: "min-h-934px md-min-h-432px",
+		chords: "min-h-499px sm-min-h-644px md-min-h-899px xl-min-h-834px",
+	};
 	// The tools section shows one of its two demos at a time, the tuner first.
 	const TOOLS = [
 		{ id: "tuner", name: "Guitar Tuner" },
@@ -157,20 +172,30 @@
 					<!-- The real recorder in its phone layout, nothing uploaded (IdeaRecorderDemo). -->
 					{@render tryIt()}
 					<div class=" mt-8">
-						<IdeaRecorderDemo
-							signedIn={!!data.user}
-							recorderHref={data.currentSlug ? "/idea-recorder" : null}
-						/>
+						<LazyMount load={LOAD.recorder} name="recorder" class={HOLD.recorder}>
+							{#snippet children(IdeaRecorderDemo)}
+								<IdeaRecorderDemo
+									signedIn={!!data.user}
+									recorderHref={data.currentSlug ? "/idea-recorder" : null}
+								/>
+							{/snippet}
+						</LazyMount>
 					</div>
 				</section>
 
 				<!-- Dawn Demo: a Dawn song chosen on /admin/home, in the real engine (StudioDemo). -->
 				{#if data.studioDemo}
+					<!-- Named here: a snippet below does not see the narrowing of the `if`. -->
+					{@const studioDemo = data.studioDemo}
 					<section class="mt-12 scroll-mt-6" id="dawn">
 						{@render feature("dawn")}
 						{@render tryIt("/multitrack-recorder")}
 						<div class="mt-8" {@attach visibleShare((s) => (dawnShare = s))}>
-							<StudioDemo song={data.studioDemo} keyboard={spaceTarget === "dawn"} />
+							<LazyMount load={LOAD.dawn} name="dawn" class={HOLD.dawn}>
+								{#snippet children(StudioDemo)}
+									<StudioDemo song={studioDemo} keyboard={spaceTarget === "dawn"} />
+								{/snippet}
+							</LazyMount>
 						</div>
 					</section>
 				{/if}
@@ -191,12 +216,17 @@
 				{@render tryIt()}
 				<div class="mt-8">
 					{#if data.demo}
-						<SongDocsDemo
-							view={data.demo}
-							href={data.demo.href}
-							comments={demoComments}
-							onremove={(id) => (demoComments = demoComments.filter((c) => c.id !== id))}
-						/>
+						{@const docsDemo = data.demo}
+						<LazyMount load={LOAD.docs} name="docs" class={HOLD.docs}>
+							{#snippet children(SongDocsDemo)}
+								<SongDocsDemo
+									view={docsDemo}
+									href={docsDemo.href}
+									comments={demoComments}
+									onremove={(id) => (demoComments = demoComments.filter((c) => c.id !== id))}
+								/>
+							{/snippet}
+						</LazyMount>
 					{:else}
 						<p class="text-dim">No demo song is chosen yet.</p>
 					{/if}
@@ -224,12 +254,16 @@
 						>
 					{/each}
 				</div>
-				<!-- The tuner's machine (about 110 kB of script) is fetched as the demo scrolls into view, not at load and not on the first press: a visitor who never gets here downloads nothing, and the first press finds it in. -->
-				<div class="mt-4" {@attach visibleShare(prefetchTuner)}>
+				<!-- The tuner's own script and its machine (about 110 kB) are fetched as the demo nears the screen: a visitor who never gets here downloads nothing of them, and the first press finds them in. -->
+				<div class="mt-4">
 					{#if tool === "tuner"}
-						<Tuner bind:this={tunerDemo} loadOn="first-event" />
+						<LazyMount load={LOAD.tuner} name="tuner" class={HOLD.tuner}>
+							{#snippet children(Tuner)}<Tuner />{/snippet}
+						</LazyMount>
 					{:else}
-						<Metronome />
+						<LazyMount load={LOAD.metronome} name="metronome" class={HOLD.tuner}>
+							{#snippet children(Metronome)}<Metronome />{/snippet}
+						</LazyMount>
 					{/if}
 				</div>
 			</section>
@@ -245,16 +279,20 @@
 				class="mt-8"
 				{@attach visibleShare((s) => {
 					drumsShare = s;
-					if (s > 0) drumMachine.warmKit();
+					if (s > 0) warmDrums();
 				})}
 			>
-				<DrumMachine
-					kits={data.kits}
-					keyboard={spaceTarget === "drums"}
-					starting={data.homeBeat}
-					homeAdmin={!!data.user?.isSystemAdmin}
-					textToBeat={data.textToBeat}
-				/>
+				<LazyMount load={LOAD.drums} name="drums" class={HOLD.drums}>
+					{#snippet children(DrumMachine)}
+						<DrumMachine
+							kits={data.kits}
+							keyboard={spaceTarget === "drums"}
+							starting={data.homeBeat}
+							homeAdmin={!!data.user?.isSystemAdmin}
+							textToBeat={data.textToBeat}
+						/>
+					{/snippet}
+				</LazyMount>
 			</div>
 		</section>
 
@@ -268,10 +306,14 @@
 				class="mt-8"
 				{@attach visibleShare((s) => {
 					pianoShare = s;
-					if (s > 0) piano.prefetch();
+					if (s > 0) warmPiano();
 				})}
 			>
-				<Piano keyboard={spaceTarget === "piano"} sitePresets={data.pianoPresets} />
+				<LazyMount load={LOAD.piano} name="piano" class={HOLD.piano}>
+					{#snippet children(Piano)}
+						<Piano keyboard={spaceTarget === "piano"} sitePresets={data.pianoPresets} />
+					{/snippet}
+				</LazyMount>
 			</div>
 		</section>
 
@@ -284,14 +326,18 @@
 				class="mt-8"
 				{@attach visibleShare((s) => {
 					chordsShare = s;
-					if (s > 0) chordPiano.prefetch();
+					if (s > 0) warmChords();
 				})}
 			>
-				<ChordPlayer
-					keyboard={spaceTarget === "chords"}
-					sitePresets={data.chordPresets}
-					pad={false}
-				/>
+				<LazyMount load={LOAD.chords} name="chords" class={HOLD.chords}>
+					{#snippet children(ChordPlayer)}
+						<ChordPlayer
+							keyboard={spaceTarget === "chords"}
+							sitePresets={data.chordPresets}
+							pad={false}
+						/>
+					{/snippet}
+				</LazyMount>
 			</div>
 		</section>
 

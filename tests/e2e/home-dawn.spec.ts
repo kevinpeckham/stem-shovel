@@ -18,7 +18,10 @@ test("the Dawn demo shows the featured song's stems and plays", async ({ page, e
 		await expect(section.getByText(/^Chosen:/)).toBeVisible({ timeout: 120_000 });
 		made = true;
 	}
-	await open(page, "/", "__studio");
+	// The demo's own script is fetched as its place nears the screen (LazyMount): scroll there first.
+	await open(page, "/");
+	await page.locator('[data-lazy="dawn"]').scrollIntoViewIfNeeded();
+	await page.waitForFunction(() => "__studio" in window, null, { timeout: 30_000 });
 	const demo = page.locator("[data-studio-demo]");
 	await expect(demo).toBeVisible();
 	await until(page, ([w]) => w.__studio.arrangement.tracks.length > 0, { ms: 30_000 });
