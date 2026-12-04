@@ -121,6 +121,7 @@
 
 <div
 	class="relative bg-slate-400 bg-gradient-to-b from-slate-500/10 via-slate-500/60 to-slate-500/80 px-5 py-5 rounded-md shadow-xl shadow-oxford-950 min-h-380px w-full max-w-600px"
+	role="group"
 	aria-label="Tuner"
 >
 	<!-- What a screen reader is told, off screen: the note and which way it is off, once the
@@ -291,6 +292,7 @@
 
 			<div class="border border-1 border-blue-200/10 rounded-7px">
 				<ContextMenu
+					ariaLabel="Tuner settings"
 					disabled={!running}
 					buttonClasses="h-37.38px text-blue-100/80 !border-none"
 					items={[{ snippet: adjustA4 }]}

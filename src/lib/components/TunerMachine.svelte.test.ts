@@ -1,5 +1,5 @@
 import { installFakePopover } from "../../../tests/helpers/fakePopover";
-import { fireEvent, render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { tick } from "svelte";
 import { beforeAll, beforeEach, describe, expect, test, vi } from "vite-plus/test";
@@ -161,6 +161,20 @@ describe("TunerMachine", () => {
 		expect(document.querySelectorAll("[aria-live]")).toHaveLength(1);
 		await show(off);
 		expect(region.textContent?.trim()).toBe("");
+	});
+
+	test("each control has a name that says what it is: the tuner a group, the picker its tuning, the settings button its menu", async () => {
+		render(TunerMachine);
+		const tuner = screen.getByRole("group", { name: "Tuner" });
+		// The ARIA combobox carries the chosen tuning as its content (Chrome exposes it as the value).
+		const picker = within(tuner).getByRole("combobox", { name: "Tuning" });
+		expect(picker).toHaveTextContent("Guitar - Standard");
+		// Icon only, so its label is its name.
+		expect(within(tuner).getByRole("button", { name: "Tuner settings" })).toBeInTheDocument();
+		expect(
+			within(tuner).getByRole("spinbutton", { name: "A4 (Hz)", hidden: true }),
+		).toBeInTheDocument();
+		expect(within(tuner).getByRole("button", { name: "On / Off" })).toBeInTheDocument();
 	});
 
 	test("draws starting and a failed start", async () => {
