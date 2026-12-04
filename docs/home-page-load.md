@@ -11,15 +11,21 @@ Measured on production, headless Chrome on the dev VM, medians of five
 runs ("desktop") and three ("phone": Lighthouse's mobile throttling, 1.6
 Mbps and a CPU four times slower):
 
-| Release  | What changed                                 | Fetched | Usable, desktop | Usable, phone |
-| -------- | -------------------------------------------- | ------- | --------------- | ------------- |
-| v0.288.0 | (the starting point)                         | 16.2 MB | 1.2 s           | 8.7 s         |
-| v0.290.0 | the demo songs load when reached for         | 2.0 MB  | 1.2 s           | 8.6 s         |
-| v0.292.0 | the demos below the first mount as they near | 0.7 MB  | 0.6 s           | 4.6 s         |
+| Release  | What changed                                   | Fetched | Usable, desktop | Usable, phone |
+| -------- | ---------------------------------------------- | ------- | --------------- | ------------- |
+| v0.288.0 | (the starting point)                           | 16.2 MB | 1.2 s           | 8.7 s         |
+| v0.290.0 | the demo songs load when reached for           | 2.0 MB  | 1.2 s           | 8.6 s         |
+| v0.292.0 | the demos mount as they near; a lighter Sentry | 0.65 MB | 0.65 s          | 3.9 s         |
 
 "Usable" is when the song player's Play has been hydrated. The last row
 is from the dev branch's preview deployment (a production build, the
-staging data), to be read again on production after the release.
+staging data), to be read again on production after the release. On the
+same preview the long tasks while the page loads fell from 556 ms to
+none on the desktop profile and from 2.6 s to 0.3 s on the phone one,
+and first paint on the phone profile from 4.8 s to 3.3 s. The lighter
+Sentry shows on every page: `/tuner` is usable at 2.4 s on the phone
+profile where it took 3.1 s, with 44 kB less script, and `/metronome`
+fetches 237 kB of script where it fetched 281.
 
 ## The audio (v0.289.0 to v0.290.0)
 
