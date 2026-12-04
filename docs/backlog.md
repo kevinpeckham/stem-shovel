@@ -55,13 +55,6 @@ Noticed while working and put to Kevin; he has not said yes to any.
   fast connection (docs/stem-streaming.md, "The home demo"). Reading
   through `StreamSource` with ranges of the worker's own would hold it
   to the index and the first window.
-- **A chord's notes on hover in a chart.** `@barmark/render` 0.24 can
-  show a chord symbol's notes while it is pointed at, and every chord of
-  a bar with its notes when the bar has focus or is tapped
-  (`chordNotes`; `chord-notes` on the elements). It is installed since
-  v0.288.0 and off: turning it on is one option in
-  `src/lib/server/chartHtml.ts` and one attribute in the editor's
-  preview, and it makes each bar a tab stop.
 - **More banjo tunings in the tuner.** It has a five-string's open G
   (v0.286.0, with the mandolin). Double C, open D, sawmill (G modal) and
   a four-string tenor are one row each in

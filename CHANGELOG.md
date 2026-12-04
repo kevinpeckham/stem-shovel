@@ -8,6 +8,33 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.291.0] - 2026-12-04
+
+### Added
+
+- **A chord's notes in a chart** (Kevin, 2026-12-04; `@barmark/render`
+  0.24's chord notes, installed with v0.288.0 and off until now). In a
+  chart's grid, a chord's notes show under it while it is pointed at,
+  and every chord of a bar with its notes while the bar has focus (Tab,
+  a click or a tap); Escape hides them. `chordNotes: true` in both of
+  `src/lib/server/chartHtml.ts`'s renderers and `chord-notes` on the
+  editor's preview, so drafts, history, score reads and the set list's
+  show page have them too. Each bar that holds a chord becomes a tab
+  stop. Nothing is printed, and the engraved Score ignores it.
+
+### Changed
+
+- **`bun run db:chart-check` judges a score's read as the app uses it.**
+  The app repairs a read's known slips whenever it uses one, a stored
+  one too, so the stored text of an older read can have errors the app
+  never sees. The check now reads a score read through the same repair
+  (`src/lib/utils/repairChartRead.ts`, which `aiDetect.ts` now uses):
+  a read whose stored text has errors the repair clears is listed as
+  "repaired" and no longer fails the check, and each score read's line
+  says when its file's row was last saved and whether a member
+  corrected the read. Production's four September reads were reported
+  as errors by every run, re-read or not.
+
 ## [0.290.0] - 2026-12-04
 
 ### Changed

@@ -4,6 +4,15 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.291.0] - 2026-12-04
+
+### Added
+
+- **See a chord's notes in a chart.** In a chart's grid, point at a
+  chord and its notes appear under it. Click or tap a bar (or reach it
+  with Tab) to see the notes of every chord in that bar; Escape hides
+  them.
+
 ## [0.290.0] - 2026-12-04
 
 ### Changed

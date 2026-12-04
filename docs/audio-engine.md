@@ -1347,10 +1347,14 @@ too. What changed for the app:
   (`style="--bm-i:3"`); the page's policy already allows inline styles
   (`style-src 'unsafe-inline'` in `vite.config.ts`), as the charts' own
   `<style>` elements need.
-- **Chord notes are off** (render 0.24's `chordNotes`, score 0.12's
+- **Chord notes** (render 0.24's `chordNotes`, score 0.12's
   `chord-notes`): a chord's notes on hover and a bar's on focus or tap.
-  Opt-in, about 1.2 kB in the element; not turned on here until Kevin
-  says (docs/backlog.md).
+  Opt-in, about 1.2 kB in the element. Left off with the bump; on since
+  v0.291.0 (Kevin, 2026-12-04: "let's also enable chords on hover in
+  charts"): `chordNotes: true` in both of `chartHtml.ts`'s renderers, so
+  every chart the server draws carries the attribute and keeps the notes
+  when its element draws again, and `chord-notes` on the editor's
+  preview. Each bar that holds a chord is a tab stop; nothing prints.
 - **MusicXML** (0.11): text lines are written once, in the top part; an
   import keeps its `part:` lines when the file has two or more parts,
   and a keyboard written on one line is one staff. A chart made from a
