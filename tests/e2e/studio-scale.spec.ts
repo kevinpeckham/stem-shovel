@@ -1,5 +1,14 @@
 import path from "node:path";
-import { deleteStudioSongs, newStudioSong, expect, hooked, open, test, until } from "./fixtures";
+import {
+	deleteStudioSongs,
+	expect,
+	hooked,
+	IMPORT_INPUT,
+	newStudioSong,
+	open,
+	test,
+	until,
+} from "./fixtures";
 
 /**
  * Scale in Dawn (docs/dawn-daw-plan.md, D8): a recording no clip plays
@@ -17,11 +26,11 @@ test.describe("Dawn scale", () => {
 		await until(page, ([w]) => w.__studio.arrangement.tracks.length > 0);
 		const file = path.resolve("static/stems/keys.wav");
 		await hooked(page, ([w]) => w.__studio.seek(0));
-		await page.locator("input[type=file]").setInputFiles(file);
+		await page.locator(IMPORT_INPUT).setInputFiles(file);
 		await until(page, ([w]) => w.__studio.arrangement.clips.length === 1);
 		// A second recording, then its clip removed: the recording stays with the song, played by nothing.
 		await hooked(page, ([w]) => w.__studio.seek(25));
-		await page.locator("input[type=file]").setInputFiles(file);
+		await page.locator(IMPORT_INPUT).setInputFiles(file);
 		await until(page, ([w]) => w.__studio.arrangement.clips.length === 2);
 		await until(page, ([w]) => !Object.values(w.__studio.sources).some((s: any) => s.pending), {
 			ms: 60_000,

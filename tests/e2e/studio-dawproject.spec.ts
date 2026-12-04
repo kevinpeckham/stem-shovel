@@ -1,7 +1,16 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { unzipSync } from "fflate";
-import { deleteStudioSongs, expect, hooked, newStudioSong, open, test, until } from "./fixtures";
+import {
+	deleteStudioSongs,
+	expect,
+	hooked,
+	IMPORT_INPUT,
+	newStudioSong,
+	open,
+	test,
+	until,
+} from "./fixtures";
 
 /**
  * A DAWproject round trip through Dawn (docs/dawproject-plan.md, phase
@@ -17,7 +26,7 @@ test("exports a DAWproject and opens it again as a new song", async ({ page, bro
 	await newStudioSong(page);
 	await page.getByLabel("Song title").fill("Round trip");
 	await page.getByLabel("Song title").press("Enter");
-	await page.locator("input[type=file]").setInputFiles(path.resolve("static/stems/keys.wav"));
+	await page.locator(IMPORT_INPUT).setInputFiles(path.resolve("static/stems/keys.wav"));
 	await until(page, ([w]) => w.__studio.arrangement.clips.length === 1);
 	await until(page, ([w]) => !Object.values(w.__studio.sources).some((s: any) => s.pending), {
 		ms: 60_000,
@@ -65,7 +74,7 @@ test("exports a DAWproject and opens it again as a new song", async ({ page, bro
 	await page.getByRole("button", { name: /^Close Export/ }).click();
 
 	// Open it: a new song named from the metadata, everything back.
-	await page.locator("input[type=file]").setInputFiles({
+	await page.locator(IMPORT_INPUT).setInputFiles({
 		name: "Round trip.dawproject",
 		mimeType: "application/zip",
 		buffer: await readFile(archivePath),
@@ -112,7 +121,7 @@ test("exports a DAWproject and opens it again as a new song", async ({ page, bro
 	const visitor = await (await browser.newContext()).newPage();
 	await visitor.goto("/multitrack-recorder", { waitUntil: "networkidle" });
 	await visitor.waitForFunction(() => !!(window as unknown as { __studio?: unknown }).__studio);
-	await visitor.locator("input[type=file]").setInputFiles({
+	await visitor.locator(IMPORT_INPUT).setInputFiles({
 		name: "Round trip.dawproject",
 		mimeType: "application/zip",
 		buffer: await readFile(archivePath),
@@ -147,7 +156,7 @@ test("saves a DAWproject into a song's files and opens it from there", async ({ 
 	await newStudioSong(page);
 	await page.getByLabel("Song title").fill("Saved to files");
 	await page.getByLabel("Song title").press("Enter");
-	await page.locator("input[type=file]").setInputFiles(path.resolve("static/stems/bass.wav"));
+	await page.locator(IMPORT_INPUT).setInputFiles(path.resolve("static/stems/bass.wav"));
 	await until(page, ([w]) => w.__studio.arrangement.clips.length === 1);
 	await until(page, ([w]) => !Object.values(w.__studio.sources).some((s: any) => s.pending), {
 		ms: 90_000,

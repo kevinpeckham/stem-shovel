@@ -78,6 +78,13 @@ export async function until<A = undefined>(
 	}
 }
 
+/**
+ * The Dawn page's own file input ("Import audio, MIDI or a project…"), the one that takes
+ * several files. Since "Sections from a chart" the page has a second file input (the chart's),
+ * so `input[type=file]` alone names two and Playwright refuses to choose.
+ */
+export const IMPORT_INPUT = "input[type=file][multiple]";
+
 /** Deletes every Studio song the bot has, through the app, so a spec leaves nothing behind. */
 /**
  * New song on the Dawn device, and the device holding it: a song may be

@@ -1,5 +1,14 @@
 import path from "node:path";
-import { deleteStudioSongs, newStudioSong, expect, hooked, open, test, until } from "./fixtures";
+import {
+	deleteStudioSongs,
+	expect,
+	hooked,
+	IMPORT_INPUT,
+	newStudioSong,
+	open,
+	test,
+	until,
+} from "./fixtures";
 
 /**
  * Time in Dawn (docs/dawn-daw-plan.md, D5): a tempo change from the Timing
@@ -67,7 +76,7 @@ test.describe("Dawn time", () => {
 
 		// A recording: Detect tempo reads it into the song's tempo, Stretch makes it half again as long.
 		await hooked(page, ([w]) => w.__studio.seek(0));
-		await page.locator("input[type=file]").setInputFiles(path.resolve("static/stems/keys.wav"));
+		await page.locator(IMPORT_INPUT).setInputFiles(path.resolve("static/stems/keys.wav"));
 		await until(page, ([w]) => w.__studio.arrangement.clips.length === 1);
 		await until(page, ([w]) => !Object.values(w.__studio.sources).some((s: any) => s.pending), {
 			ms: 60_000,

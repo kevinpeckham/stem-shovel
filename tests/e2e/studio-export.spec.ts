@@ -1,7 +1,16 @@
 import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
-import { deleteStudioSongs, newStudioSong, expect, hooked, open, test, until } from "./fixtures";
+import {
+	deleteStudioSongs,
+	expect,
+	hooked,
+	IMPORT_INPUT,
+	newStudioSong,
+	open,
+	test,
+	until,
+} from "./fixtures";
 
 /**
  * Export from Dawn (docs/dawn-daw-plan.md, D3): an imported recording on
@@ -30,7 +39,7 @@ test.describe("Dawn export", () => {
 		// (the default title's middle dots) as "download" (FINDINGS.md, Testing).
 		await page.getByLabel("Song title").fill("Export check");
 		await page.getByLabel("Song title").press("Enter");
-		await page.locator("input[type=file]").setInputFiles(path.resolve("static/stems/keys.wav"));
+		await page.locator(IMPORT_INPUT).setInputFiles(path.resolve("static/stems/keys.wav"));
 		await until(page, ([w]) => w.__studio.arrangement.clips.length === 1);
 		await until(page, ([w]) => !Object.values(w.__studio.sources).some((s: any) => s.pending), {
 			ms: 30_000,

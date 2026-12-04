@@ -1,5 +1,14 @@
 import path from "node:path";
-import { deleteStudioSongs, newStudioSong, expect, hooked, open, test, until } from "./fixtures";
+import {
+	deleteStudioSongs,
+	expect,
+	hooked,
+	IMPORT_INPUT,
+	newStudioSong,
+	open,
+	test,
+	until,
+} from "./fixtures";
 
 /**
  * The Studio (docs/multitrack-recorder.md) end to end with the fake
@@ -36,7 +45,7 @@ test.describe.serial("Studio", () => {
 		await open(page, "/multitrack-recorder", "__studio");
 		await until(page, ([w]) => w.__studio.arrangement.tracks.length > 0);
 		await hooked(page, ([w]) => w.__studio.seek(5));
-		await page.locator("input[type=file]").setInputFiles(path.resolve("static/stems/keys.wav"));
+		await page.locator(IMPORT_INPUT).setInputFiles(path.resolve("static/stems/keys.wav"));
 		await until(page, ([w]) => w.__studio.arrangement.clips.length === 2);
 		const clips = () =>
 			hooked(page, ([w]) =>

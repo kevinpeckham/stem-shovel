@@ -1,5 +1,14 @@
 import path from "node:path";
-import { deleteStudioSongs, newStudioSong, expect, hooked, open, test, until } from "./fixtures";
+import {
+	deleteStudioSongs,
+	expect,
+	hooked,
+	IMPORT_INPUT,
+	newStudioSong,
+	open,
+	test,
+	until,
+} from "./fixtures";
 
 /**
  * Editing depth in Dawn (docs/dawn-daw-plan.md, D4): a recording imported
@@ -20,7 +29,7 @@ test.describe("Dawn editing", () => {
 		await newStudioSong(page);
 		await until(page, ([w]) => w.__studio.arrangement.tracks.length > 0);
 		const file = path.resolve("static/stems/keys.wav");
-		const input = page.locator("input[type=file]");
+		const input = page.locator(IMPORT_INPUT);
 		await hooked(page, ([w]) => w.__studio.seek(0));
 		await input.setInputFiles(file);
 		await until(page, ([w]) => w.__studio.arrangement.clips.length === 1);

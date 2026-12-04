@@ -42,7 +42,7 @@ test("records the room and saves it as a session recording", async ({ page, erro
 	const title = recorder.getByLabel("Title");
 	await expect(title).toHaveValue(/^Practice \d/);
 	await title.fill(`${STAMP} take`);
-	await recorder.getByLabel("Input source").fill("Room mic");
+	await recorder.getByLabel("Input name").fill("Room mic");
 	await recorder.getByRole("button", { name: "Save to sessions" }).click();
 	await expect(page).toHaveURL(/\/sessions/, { timeout: 60_000 });
 	const row = page.locator("[data-recording]").first();
