@@ -50,16 +50,18 @@ Noticed while working and put to Kevin; he has not said yes to any.
   list the songs whose saved key disagrees with a sure read of their
   chords, for a member to accept one by one. Wait for the bench study of
   the rule before offering it.
-- **The song player demo's own audio on the home page.** The home page
-  fetches the featured song's five stems at load, about 14 MB, for the
-  song player at the top. The player is on screen as the page opens, so
-  there is no "later" to wait for by scrolling. Not fetching it up front
-  means choosing: the first Play waits for the download (waveforms still
-  draw from the stored peaks), or the demo plays streamed
-  (docs/stem-streaming.md: nothing whole is fetched, Safari without the
-  decoder falls back to today's), or it stays as it is, ready the moment
-  Play is pressed. Kevin's call (docs/machines.md, "After the
-  remedies").
+- **The home page's Dawn demo waits for its own Play.** It asks for
+  its audio when it scrolls into view (v0.287.1). Since the song player
+  above it streams (v0.289.0), the browser's cache no longer holds the
+  whole files by then, so scrolling past Dawn fetches the rest of the
+  featured song (5 to 14 MB) and decodes five stems. Asking on Play only
+  would spare a visitor who scrolls by; the first Play would then wait
+  for the download (the demo already says "loading").
+- **Fewer bytes before Play when streamed.** mediabunny's `UrlSource`
+  reads ahead hard, so a streamed song has 6 MB of 14 before Play on a
+  fast connection (docs/stem-streaming.md, "The home demo"). Reading
+  through `StreamSource` with ranges of the worker's own would hold it
+  to the index and the first window.
 - **A chord's notes on hover in a chart.** `@barmark/render` 0.24 can
   show a chord symbol's notes while it is pointed at, and every chord of
   a bar with its notes when the bar has focus or is tapped

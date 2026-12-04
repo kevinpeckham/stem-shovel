@@ -4,6 +4,15 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.289.0] - 2026-12-04
+
+### Changed
+
+- **The song demo on the home page is ready to play sooner.** It now
+  streams the song as it plays, where your browser can, so Play no
+  longer waits for the whole song to download: on a slow connection
+  that was over a minute.
+
 ## [0.288.0] - 2026-12-03
 
 ### Changed

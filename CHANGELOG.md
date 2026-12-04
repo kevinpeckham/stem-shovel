@@ -8,6 +8,38 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.289.0] - 2026-12-04
+
+### Changed
+
+- **The home page's song player demo streams by default** (Kevin,
+  2026-12-04). `SongPlayerDemo.svelte` passes `streaming="always"`: the
+  demo took no streaming setting and so played buffered, fetching and
+  decoding all five stems of the featured song before Play worked and
+  holding about 150 MB of decoded audio. Measured on production, Play
+  becomes available after 16 s where it took 94 s on a throttled
+  connection (1.9 s for 2.9 s on a fast one), with 6.1 MB fetched before
+  Play where buffered fetched 13.8. A listener's own choice of buffered
+  still wins, and a browser without the decoder plays buffered as
+  before. Record, with what streaming does not save:
+  docs/stem-streaming.md, "The home demo".
+
+### Fixed
+
+- **The record of the home page's audio** (v0.287.1's notes, corrected
+  in place): the page never downloaded its stems twice. The probes had
+  the browser's cache switched off (FINDINGS.md, 2026-12-04;
+  docs/machines.md, "The audio was not fetched twice"), and `bun run
+  perf:routes` now leaves it on.
+
+### Technical
+
+- `tests/e2e/stream.spec.ts`: the home demo's default and the listener's
+  override; the older test's selectors repaired (the song page's status
+  line is a paragraph since it began drawing it itself).
+- Production measured again on v0.288.0 with the cache on
+  (docs/machines.md, "After the remedies").
+
 ## [0.288.0] - 2026-12-03
 
 ### Changed

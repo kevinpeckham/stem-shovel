@@ -229,3 +229,53 @@ staging first.
    production after the bands with the biggest songs have tried it?
    _Recommendation: yes, and keep the buffered mode as the fallback for
    as long as it costs nothing._
+
+## The home demo (2026-12-04)
+
+Kevin: "let's look at switching the home page stem player demo to stream
+by default". The home page's song player (`SongPlayerDemo.svelte`) took
+no streaming setting, so it played buffered on every device with the
+budget for it: all five stems of the featured song fetched and decoded
+before Play worked, and about 150 MB of decoded audio held for a demo
+the visitor had not asked for. It now passes `streaming="always"`,
+whatever the site's setting for song pages. A listener who chose
+buffered in this browser still gets buffered (`stemPlaybackMode`), and a
+browser without the decoder plays buffered as before.
+
+Measured on production (v0.288.0, the same build either way: the
+listener's choice forces the mode), headless Chrome on the dev VM, the
+browser's cache on, the worker's requests read over CDP:
+
+| The home demo                        | Buffered     | Streamed        |
+| ------------------------------------ | ------------ | --------------- |
+| Play available, fast connection      | 2.9 s        | 1.9 s           |
+| Play available, throttled (1.6 Mbps) | 94 s         | 16 s            |
+| Play pressed to sound                | 0.5 to 0.7 s | 0.5 to 0.6 s    |
+| Audio fetched before Play, fast      | 13.8 MB      | 6.1 MB          |
+| After 30 s of playing, fast          | 13.8 MB      | 8.3 MB          |
+| Decoded audio held                   | 153 MB       | a window a stem |
+| Stalls in 30 s of playing, either    | none         | none            |
+
+- **Streamed is not "nothing up front".** mediabunny's `UrlSource` reads
+  with open-ended ranges and reads ahead hard once it sees sequential
+  access (its network prefetch profile, which `UrlSource` does not let a
+  caller change), so on a fast connection it has 6 MB of a 14 MB song
+  before Play and most of it after a seek or two. What streaming buys
+  here is that Play does not wait for all of it, and the memory. Fewer
+  bytes before Play would need the worker to read through mediabunny's
+  `StreamSource` with ranges of its own; not done.
+- **Bytes under throttling were not measured:** Chrome's counters under
+  network emulation did not add up, so the throttled row is time only.
+- **The Dawn demo further down** plays the same files. With the player
+  buffered, the browser's cache had all of them by the time Dawn asked;
+  streamed, it has what the player has read, and Dawn fetches the rest
+  when it comes into view (5.4 MB of 14.1 on the dev server, right
+  after load) and decodes all five stems. Whether Dawn should wait for
+  its own Play is in `docs/backlog.md`.
+- **The look is the same** but for the Comments row's waveform, drawn
+  from the stored peaks when streamed and a little coarser.
+- **Seen in headless Chrome only.** Safari 26 and Firefox have the
+  decoder and will stream; neither was tried here.
+- `tests/e2e/stream.spec.ts` holds the default and the listener's
+  override in a browser (and its older test's selectors, stale since the
+  song page began drawing the player's status itself, are repaired).

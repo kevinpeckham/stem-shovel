@@ -406,6 +406,13 @@ perf:routes`; production is measured again after the release.
 | `/tuner`, on a settled page             | 18 ms        | 64 ms        |
 | `/tuner`, at the first moment           | 50 ms        | 0.9 s        |
 
+On production itself after the release (v0.288.0, 2026-12-04, five
+runs and three; `after-v0.288.0.json`) the same holds: the button
+answers in 2 to 16 ms; the home page's press in view is on in 23 ms
+(desktop) and 108 ms (phone); pressed the moment it scrolls in, 116 to
+131 ms and 2.4 to 6.7 s; `/tuner` settled, 19 and 67 ms. Page loads are
+where they were.
+
 A press the instant the tuner scrolls into view still
 waits for the script on a throttled connection, but it is answered at
 once, and three seconds later the script is in.
