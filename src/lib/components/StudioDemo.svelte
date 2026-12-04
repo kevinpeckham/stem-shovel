@@ -15,9 +15,11 @@
 	 * mute, solo, zoom, drag clips and loop; nothing is saved and nothing
 	 * records. The engine is the page's singleton, so the demo loads the song
 	 * on mount and empties it on leaving. On mount it loads the arrangement
-	 * only, and the timeline draws from the stored peaks; the audio is fetched
-	 * when the demo first comes into view (or Play is pressed), so a visitor
-	 * who never scrolls this far downloads none of it.
+	 * only, and the timeline draws from the stored peaks; the audio is asked
+	 * for when the demo first comes into view (or Play is pressed), so nothing
+	 * is decoded and held for a visitor who never scrolls this far. (The files
+	 * are the song player's own at the top of the page, so the browser's cache
+	 * usually answers.)
 	 */
 	interface Props {
 		/** A Dawn song (the admin's choice), or the featured song's stems as one (utils/studioFromStems.ts). */

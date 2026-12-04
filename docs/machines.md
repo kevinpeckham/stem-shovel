@@ -341,8 +341,10 @@ microphone):
 - **The home page does not, on a slow connection.** Its first press
   fetches the machine (two scripts, 110 kB), and on the throttled
   profile that fetch queues behind what the page is already
-  downloading: the demo song's stems, about 29 MB, begun in the first
-  two seconds of a visit and each file fetched twice. The press then
+  downloading: the demo song's stems, about 14 MB, begun in the first
+  two seconds of a visit (this run counted 29 MB, each file twice: a
+  fault of the measure, corrected under "The audio was not fetched
+  twice" below). The press then
   takes four to nine seconds, and the button shows nothing meanwhile:
   the original drew "starting" at once, and a machine that has not
   loaded cannot. On the desktop profile the same press is 80 to 165
@@ -350,7 +352,7 @@ microphone):
   ms. Kevin said yes to the three remedies the same day, and v0.287.1
   has them: the tuner draws "starting" at the press, the home page
   fetches the machine as the tuner scrolls into view, and the Dawn demo
-  no longer fetches the stems a second time at load (below).
+  no longer loads its audio at the page's load (below).
 
 **Five seconds of listening on `/tuner`:** script time 106 → 167 ms
 (desktop) and 442 → 621 ms (phone, of 5000); the heap 8.3 → 12.8 MB.
@@ -404,8 +406,7 @@ perf:routes`; production is measured again after the release.
 | `/tuner`, on a settled page             | 18 ms        | 64 ms        |
 | `/tuner`, at the first moment           | 50 ms        | 0.9 s        |
 
-The home page's first visit there fetched 15.8 MB where production's
-fetched 30.3. A press the instant the tuner scrolls into view still
+A press the instant the tuner scrolls into view still
 waits for the script on a throttled connection, but it is answered at
 once, and three seconds later the script is in.
 
@@ -416,18 +417,46 @@ once, and three seconds later the script is in.
 - **The home page has the machine before the press.** Nothing of it is
   requested at load; it is requested when the tuner scrolls into view;
   the press then fetches no script.
-- **The home page's audio, once.** The 29 MB was the featured song's
-  five stems fetched by two demos at the same moment: the song player at
-  the top of the page and the Dawn demo two screens down, which plays
-  the same files. The Dawn demo now loads its arrangement on mount, draws
-  its timeline from the stored peaks, and fetches its audio when it
+- **The Dawn demo's audio waits for the demo.** Two demos asked for the
+  featured song's five stems at the same moment: the song player at the
+  top of the page and the Dawn demo two screens down, which plays the
+  same files. The Dawn demo now loads its arrangement on mount, draws
+  its timeline from the stored peaks, and asks for its audio when it
   first comes into view or Play is pressed (`studio.load(song, { cold:
-  true })`, then `ensureReferenced`): by then the browser's cache
-  usually has the files. At load the page fetches the five files once,
-  14.1 MB on the dev server.
+  true })`, then `ensureReferenced`). What that saves is the decoding
+  of five stems, and the memory they are held in, for a visitor who
+  never scrolls that far; it does not save bytes in Chrome (next).
 - **What is left:** the song player's own 14 MB. The player is on
   screen when the page opens on every size of screen measured, so "when
   it scrolls into view" is at once; not fetching it up front means
   either the first Play waits for the download or the demo plays
   streamed (docs/stem-streaming.md). That is a choice about how the
   main demo plays, and it is Kevin's (`docs/backlog.md`).
+
+### The audio was not fetched twice (corrected 2026-12-04)
+
+The runs above, and what was said from them on 2026-12-03, counted the
+home page's audio at 29 MB, "each file fetched twice", and v0.287.1 at
+half that. That was the measure's fault, not the page's. The scripts
+added the firewall's header with Playwright's `page.route`, and
+Playwright switches the browser's HTTP cache off while a route is set.
+With the cache off, the two demos' requests for one file are two
+downloads. With it on, as in a visitor's Chrome, the second request
+shares the first one's download:
+
+| Home page, first visit, cache on            | Requests | On the wire |
+| ------------------------------------------- | -------- | ----------- |
+| v0.287.0 on production (both demos at load) | 10       | 14.2 MB     |
+| v0.288.0 on staging, at load                | 5        | 14.1 MB     |
+| the same, after scrolling to the Dawn demo  | 10       | 14.1 MB     |
+
+So a visitor's Chrome fetched about 14 MB before and fetches about 14
+MB now; the Dawn demo's five requests are answered from the cache
+either way. Safari and Firefox were not measured. What stands from the
+runs above: every timing, the script sizes (no page asks for a script
+twice), and the slow first press on a throttled connection, which
+queued behind 14 MB of audio, not 29. What does not: any total that
+includes the home page's or a song page's audio (`totalKB`), and the
+"30.3 to 15.8 MB". `scripts/perf-routes.mjs` now adds its header
+through CDP's Fetch domain for the stage's own origin, which leaves the
+cache on; runs made before 2026-12-04 had it off (FINDINGS.md).

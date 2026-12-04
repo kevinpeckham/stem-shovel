@@ -56,15 +56,20 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
   as the demo scrolls into view, the way it warms the drum kit and the
   piano; a visitor who never gets that far still downloads nothing.
   This amends decision 2 of the machines design.
-- **The home page no longer downloads the featured song's stems
-  twice.** A first visit fetched about 29 MB of audio in its first two
-  seconds: the same five files for the song player at the top and for
-  the Dawn demo two screens down. The Dawn demo now loads its
-  arrangement on mount (`studio.load(song, { cold: true })`), draws its
-  timeline from the stored peaks, and fetches its audio when it first
-  comes into view or Play is pressed. The song player's own copy, about
-  14 MB, is still fetched at load: it is on screen as the page opens,
-  and what to do about it is in docs/backlog.md.
+- **The home page's Dawn demo loads its audio when it comes into
+  view.** Two demos asked for the featured song's five stems as the
+  page opened: the song player at the top and the Dawn demo two screens
+  down. The Dawn demo now loads its arrangement on mount
+  (`studio.load(song, { cold: true })`), draws its timeline from the
+  stored peaks, and asks for its audio when it first comes into view or
+  Play is pressed, so five stems are not decoded and held for a visitor
+  who never scrolls that far. _Corrected 2026-12-04:_ this entry first
+  said the page had downloaded the stems twice, about 29 MB. It had
+  not: a visitor's browser shares one download between the two
+  requests, and the measure had the browser's cache switched off
+  (docs/machines.md, "The audio was not fetched twice"). The page
+  fetched about 14 MB of audio at load before and does now; what to do
+  about that is in docs/backlog.md.
 
 ### Technical
 

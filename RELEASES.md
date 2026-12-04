@@ -21,8 +21,9 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
   button could sit unchanged for several seconds before the tuner
   started, most of all on the home page. It now reads "Starting…" the
   moment you press it, and on the home page it is ready sooner.
-- **The home page is lighter on a slow connection.** It no longer
-  downloads the demo song's audio twice when it opens.
+- **The home page does less as it opens.** The Dawn demo further down
+  the page now loads its audio when you scroll to it, not when the page
+  opens.
 
 ## [0.287.0] - 2026-12-03
 

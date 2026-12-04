@@ -50,10 +50,9 @@ Noticed while working and put to Kevin; he has not said yes to any.
   list the songs whose saved key disagrees with a sure read of their
   chords, for a member to accept one by one. Wait for the bench study of
   the rule before offering it.
-- **The song player demo's own audio on the home page.** After
-  v0.287.1 the home page fetches the featured song's five stems once at
-  load, about 14 MB, for the song player at the top (the Dawn demo's
-  second copy is gone). The player is on screen as the page opens, so
+- **The song player demo's own audio on the home page.** The home page
+  fetches the featured song's five stems at load, about 14 MB, for the
+  song player at the top. The player is on screen as the page opens, so
   there is no "later" to wait for by scrolling. Not fetching it up front
   means choosing: the first Play waits for the download (waveforms still
   draw from the stored peaks), or the demo plays streamed

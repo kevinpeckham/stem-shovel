@@ -7,6 +7,26 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## Playwright's `page.route` switches the HTTP cache off, so a file asked for twice is counted twice (2026-12-04)
+
+A probe that sets any route (`page.route`, `context.route`) runs with
+the browser's HTTP cache disabled: Playwright sends
+`Network.setCacheDisabled` while request interception is on. Every probe
+here that adds the firewall's `x-smoketest-token` did it with
+`page.route`. For a cold visit that is harmless, except where a page
+asks for the same URL more than once: the home page's song player and
+its Dawn demo both fetch the featured song's stems, and with the cache
+off those are two downloads each, where Chrome with its cache on shares
+the one download between the two requests. The before-and-after of the
+machines pilot reported "29 MB, each file fetched twice" from it, and a
+release note said so, until a run with the cache on showed ten requests
+and 14.2 MB on the wire. `scripts/perf-routes.mjs` now adds the header
+through CDP's own `Fetch.enable` with a pattern for the stage's origin
+(`steer`), which does not touch the cache; the one-off probe that
+settled it is `.screenshots/home-audio-cache.mjs` on the dev VM, which
+also reads `Network.requestServedFromCache` and `fromDiskCache`. Before
+saying a page downloads something twice, count bytes with the cache on.
+
 ## Fallow skips what git ignores, `.git/info/exclude` included: an unanchored pattern hid a route (2026-12-03)
 
 `bunx fallow audit` reported `listTriageReports` in

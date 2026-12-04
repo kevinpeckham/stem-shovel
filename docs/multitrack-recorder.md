@@ -2261,8 +2261,8 @@ song on mount and empties the engine on leaving (since v0.287.1 the
 arrangement only: `studio.load(song, { cold: true })` decodes nothing,
 the timeline draws from the stored peaks, and the audio is fetched by
 `ensureReferenced` when the demo first comes into view or Play is
-pressed, so the home page does not fetch the featured song's stems a
-second time at load), and takes Space and
+pressed, so five stems are not decoded and held at the page's load for
+a demo two screens down), and takes Space and
 Home while it is the demo in view (the page's `spaceTarget`, a
 `dawn` share beside the player's and the instruments'). Nothing records
 and nothing is saved: the engine's dirty flag has no persistence here.

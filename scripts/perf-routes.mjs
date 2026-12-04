@@ -17,7 +17,8 @@
 // PERF_ROUTES (a comma list, to measure only some of the pages),
 // PERF_SONG (a public song page's path, to include one), PERF_PROFILES (default
 // "desktop,phone"). The smoke-test header passes the firewall; analytics beacons and Sentry
-// envelopes are dropped, so the runs leave nothing in the field data.
+// envelopes are dropped, so the runs leave nothing in the field data. The browser's HTTP cache
+// is on, as a visitor's is (runs made before 2026-12-04 had it off: see `steer`).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
@@ -88,16 +89,41 @@ const browser = await chromium.launch({
 });
 
 /** A POST to Vercel's analytics on the stage itself (its per-project path, or /_vercel/). */
-const isAnalyticsPost = (request, url) =>
-	request.method() === "POST" &&
-	request.url().startsWith(base) &&
-	/^\/([0-9a-f]{16}|_vercel)\//.test(url.pathname);
+const isAnalyticsPost = (request) =>
+	request.method === "POST" &&
+	request.url.startsWith(base) &&
+	/^\/([0-9a-f]{16}|_vercel)\//.test(new URL(request.url).pathname);
 
 /** An analytics beacon or a Sentry envelope: dropped, so a run leaves nothing in the field data. */
-function isBeacon(request) {
-	const url = new URL(request.url());
-	if (request.resourceType() === "ping") return true;
-	return url.hostname.endsWith("sentry.io") || isAnalyticsPost(request, url);
+const isBeacon = (paused) =>
+	paused.resourceType === "Ping" ||
+	new URL(paused.request.url).hostname.endsWith("sentry.io") ||
+	isAnalyticsPost(paused.request);
+
+/**
+ * The firewall's header on the stage's own requests, and the beacons dropped, through CDP's
+ * Fetch domain for those two origins only. Not `page.route`: Playwright switches the browser's
+ * HTTP cache off while a route is set, and a page that asks for one file twice (the home page's
+ * two demos share their stems) then downloads it twice, where a visitor's browser shares the
+ * one download (FINDINGS.md, 2026-12-04).
+ */
+async function steer(cdp) {
+	await cdp.send("Fetch.enable", {
+		patterns: [{ urlPattern: `${base}/*` }, { urlPattern: "*sentry.io/*" }],
+	});
+	cdp.on("Fetch.requestPaused", (paused) => {
+		const { requestId, request } = paused;
+		const answer = isBeacon(paused)
+			? cdp.send("Fetch.failRequest", { requestId, errorReason: "Aborted" })
+			: cdp.send("Fetch.continueRequest", {
+					requestId,
+					headers: Object.entries({ ...request.headers, "x-smoketest-token": token }).map(
+						([name, value]) => ({ name, value }),
+					),
+				});
+		// A page closed meanwhile has no request to answer.
+		answer.catch(() => {});
+	});
 }
 
 async function open(profileName) {
@@ -124,12 +150,7 @@ async function open(profileName) {
 		const r = requests.get(e.requestId);
 		if (r) r.bytes = e.encodedDataLength;
 	});
-	await page.route("**/*", (route) => {
-		const request = route.request();
-		if (isBeacon(request)) return route.abort();
-		if (!request.url().startsWith(base)) return route.continue();
-		return route.continue({ headers: { ...request.headers(), "x-smoketest-token": token } });
-	});
+	await steer(cdp);
 	await page.addInitScript((power) => {
 		const perf = (window.__perf = {
 			cls: 0,
