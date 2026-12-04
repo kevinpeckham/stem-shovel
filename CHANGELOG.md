@@ -8,6 +8,75 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.292.0] - 2026-12-04
+
+### Changed
+
+- **The home page mounts its demos below the song player as they near
+  the screen** (Kevin, 2026-12-04: "the home page must load quickly and
+  not hang"). The page's own script held all seven with their engines,
+  366 kB gzip to download, parse and hydrate before its top could be
+  used; it is 133 kB. `LazyMount.svelte` (`utils/nearViewport`) fetches
+  and mounts the Idea Recorder demo, the Dawn demo, the documents demo,
+  the tuner and metronome, the drum machine, the piano and the chord
+  player when each comes within a screen of the viewport, holding its
+  place at the demo's measured height. The server no longer draws those
+  seven. Record and numbers: docs/home-page-load.md.
+- **Sentry's script on every page is 59 kB gzip where it was 153.**
+  Four modules imported the whole SDK dynamically, which kept every
+  export it has in the shared chunk; they import
+  `#lib/utils/sentryBrowser.js` (a test forbids the other form). Session
+  replay is fetched when the browser is idle, from `@sentry/replay`: an
+  error is reported at once and its replay follows; an error in a page's
+  first moments has none. The script every page shares is 136 kB gzip
+  where it was 227.
+
+### Added
+
+- **The tuner's second pass** (Kevin, 2026-12-04; the improvements made
+  in OK Tuner, docs/foldkit-machines-design-2026-12-02.md, "A second
+  pass"), each decision in the machine with its Story test:
+  - **A screen reader hears the note and which way it is off** ("A2, in
+    tune"), from one polite live region, once the note and its state
+    have held for 0.3 s; never the cents.
+  - **The tuner and its settings button are named** (`group "Tuner"`,
+    "Tuner settings"); the tuning picker already was.
+  - **String chips are read with their octave, a sharp as a word** ("D
+    sharp 2"), and the lit one is marked current.
+  - **A failed start is said on the tuner's screen,** so the page no
+    longer moves (it moved 20 px), and **a start that waits more than
+    1.2 s says what it waits for** (the permission prompt).
+  - **No microphone, a busy one and an unplugged one are told apart,**
+    in three sentences; a microphone unplugged while listening is
+    noticed and the tuner fails with the third.
+  - **The strings of the chosen tuning can be read while the tuner is
+    off** (their letters were 1.09:1 against the chip; 4.64:1 now). The
+    rest of the tuner's text and controls measured at or above the AA contrast ratio.
+  - **The tuner hears a five-string bass's low B** (30.87 Hz): its
+    detector's floor follows the chosen tuning (`utils/tunerFloorHz`:
+    40 Hz as before for most, a tenth under the lowest string where
+    that is lower), since the lower floor costs every reading about a
+    third more. The detector's own default is unchanged.
+- **The browser tests through Swamp:** `swamp workflow run
+  browser-tests` runs the Playwright suite against the dev server and
+  keeps the result as data (`@kevin/browser-tests`). Not scheduled:
+  docs/testing.md says what wants settling first.
+
+### Fixed
+
+- **Nine browser tests had gone stale** and failed on every run, eight
+  since 2026-11-02 (a second file input on the Dawn page) and one since
+  2026-10-26 (a renamed field). Nothing runs that suite on a schedule.
+
+### Technical
+
+- **Sentry 11.9.0 to 11.20.0** (`@sentry/sveltekit`, `@sentry/node`,
+  and `@sentry/replay` as a direct dependency), pinned exactly: the
+  newest release at least a week old.
+- `bun run perf:routes` reads the home page as usable from the song
+  player's Play, and presses the home page's tuner only once it has been
+  scrolled to.
+
 ## [0.291.0] - 2026-12-04
 
 ### Added

@@ -4,6 +4,31 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.292.0] - 2026-12-04
+
+### Changed
+
+- **The home page is ready sooner.** It now loads each demo's code as
+  you scroll toward it, where it used to load all of them before the
+  page could be used.
+- **Every page loads a little less** before it can be used.
+
+### Added
+
+- **The tuner works with a screen reader.** It says the note and
+  whether it is flat, sharp or in tune, names its controls, and reads
+  each string with its octave.
+- **The tuner says what is wrong with the microphone:** none found, in
+  use by another app, or disconnected, and tells you when it is waiting
+  for you to allow the microphone.
+- **The tuner hears a five-string bass's low B.**
+
+### Fixed
+
+- **A tuner message no longer moves the page.** A failed start is shown
+  on the tuner's own screen.
+- **You can read the chosen tuning's strings while the tuner is off.**
+
 ## [0.291.0] - 2026-12-04
 
 ### Added
