@@ -314,10 +314,11 @@ describe("sanitizeHtml: text", () => {
 		expect(sanitizeHtml("<p>a &lt; b &amp; c &gt; d</p>")).toBe("<p>a &lt; b &amp; c &gt; d</p>");
 	});
 	it("escapes & and quotes in attribute values", () => {
-		// parse5's serializer escapes &, " and nbsp in attribute values; < is
-		// legal there and stays as is.
+		// parse5's serializer escapes &, " and nbsp in attribute values, and since 8.1 < and > too
+		// (the HTML standard's serializing rule changed to close a class of mutation XSS): the
+		// attribute's value is the same once parsed.
 		expect(sanitizeHtml('<a href="https://x" title="a&quot;b<c>">t</a>')).toBe(
-			'<a href="https://x" title="a&quot;b<c>">t</a>',
+			'<a href="https://x" title="a&quot;b&lt;c&gt;">t</a>',
 		);
 	});
 	it("returns an empty string for an empty string", () => {

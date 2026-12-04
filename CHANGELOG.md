@@ -8,6 +8,35 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.292.1] - 2026-12-04
+
+### Technical
+
+- **Sixteen libraries to their newest release at least a week old,**
+  pinned exactly (Kevin, 2026-12-04: "let's look for other outdated
+  packages"): `ai` 7.0.184 and `@ai-sdk/gateway` 4.0.157, `better-auth`
+  and `@better-auth/passkey` 1.7.28, `mediabunny` and
+  `@mediabunny/mp3-encoder` 1.66.5, `varlock` 1.25.0 with
+  `@varlock/1password-plugin` 2.0.7 and `@varlock/vite-integration`
+  1.5.6, `@vercel/blob` 2.9.0, `@vercel/speed-insights` 2.1.1,
+  `isomorphic-dompurify` 4.9.0, `marked` 18.3.0, `parse5` 8.1.1,
+  `pdfjs-dist` 6.5.438, `resend` 6.41.0. One change of behavior:
+  `parse5` 8.1 escapes `<` and `>` in an attribute's value when it
+  writes HTML (the HTML standard's rule, against a class of mutation
+  XSS), so the sanitizer's output carries `&lt;` there; the value is the
+  same once parsed.
+- **Checked** with the unit tests, the build and the whole browser
+  suite through the new Swamp workflow (62 of 66 passed outright, two
+  passed on their retry, one is the standing skip, and one failed on the
+  test's own dialog handling, since made robust).
+- **Held, each for its reason:** the framework and build tools (Svelte
+  5.59, SvelteKit 3.4, the Vercel adapter, UnoCSS 66.13, Vite+ 1.8 with
+  its coverage package, Playwright 1.65) want their own pass; TypeScript
+  7, jsdom 31 and jest-dom 8 are majors; `pdfkit` 0.21 is a 0.x minor;
+  Effect and Foldkit move together and wait for the machines pilot's
+  gate; Fallow is pinned across projects; `client-zip` and `valibot`
+  have nothing a week old yet.
+
 ## [0.292.0] - 2026-12-04
 
 ### Changed

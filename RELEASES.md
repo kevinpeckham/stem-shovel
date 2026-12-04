@@ -4,6 +4,10 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.292.1] - 2026-12-04
+
+Maintenance release with no user-visible changes.
+
 ## [0.292.0] - 2026-12-04
 
 ### Changed
