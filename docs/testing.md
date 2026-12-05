@@ -45,17 +45,45 @@ once. `bunx varlock run -- swamp data query 'behavior("browser-dev") &&
 name == "run"' --select content` shows the last run. A whole run takes
 16 to 19 minutes.
 
-**The workflow carries no schedule,** and three things want settling
-before it gets one (Kevin's to decide): a nightly run deletes every
-session on the bot account's Sessions page on dev and leaves about
-twenty notifications there; nothing yet tells anyone that a run failed
-(the nightly smoke test's Sentry cron monitor is the pattern to follow);
-and the dev unit serves the working tree, which may be mid-edit at any
-hour. Nobody ran these tests for weeks at a time: on 2026-12-04 nine of
-the 66 had been failing on stale selectors, eight of them for a month
-(a second file input on the Dawn page) and one for six weeks (a renamed
-field), and one skips on every run because the bot's test song on dev
-has fewer than two sections.
+**It runs every night at 06:00 UTC** (Kevin, 2026-12-04: "proceed with
+your recommendations"), under the serve daemon (`swamp-serve-stem-shovel`),
+in `nightly` mode (`--input mode=nightly`; by hand the mode is `check`,
+which deletes nothing and sends nothing). After the suite, whatever its
+outcome:
+
+- **`tidy`** clears the inbox notifications the run raised for the
+  members of the bot's accounts, about twenty a run, which no spec
+  removes (`bun run e2e:tidy --since <ms> [--apply]`,
+  `scripts/browser-tests-tidy.ts`). It refuses any database but dev's.
+- **`report`** tells Sentry (`bun run e2e:report --run <file>`,
+  `scripts/browser-tests-report.ts`; `NIGHTLY_DRY=1` sends nothing): a
+  check-in on the cron monitor `nightly-browser-tests`, so a night that
+  fails and a night that never runs (the daemon or the dev server down)
+  both become an issue, and one event a failed test, fingerprinted by
+  the test's title, in the environment `browser-tests`. A flaky test is
+  not reported; more than fifteen failures are one event; a server that
+  was down is one event (`src/lib/utils/browserTestsReport.ts`, with its
+  tests).
+
+`swamp workflow schedule list` shows the schedule, and `swamp workflow
+schedule pause browser-tests` stops it for a while.
+
+What a nightly run means on this VM, accepted:
+
+- **It runs against the dev unit,** which serves the working tree: a
+  night may test uncommitted work or a server restarting. The result
+  records the commit and whether the tree was dirty.
+- **The session specs delete every session on the bot account's
+  Sessions page on dev,** at their start and their end: keep nothing
+  there you want.
+- **A run by hand at 06:00 UTC collides with it** (the two share the
+  bot's account).
+
+Nobody ran these tests for weeks at a time before this: on 2026-12-04
+nine of the 66 had been failing on stale selectors, eight of them for a
+month (a second file input on the Dawn page) and one for six weeks (a
+renamed field), and one skipped on every run because it looked for
+sections named in Roman numerals.
 
 ## Coverage
 

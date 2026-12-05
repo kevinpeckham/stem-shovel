@@ -25,6 +25,15 @@ import { z } from "npm:zod@4";
 const CONFIG_DEFAULT_BASE = "https://stem-shovel.bench.lj.dev";
 /** Where this run's traces of failures land (gitignored with the rest of .screenshots/). */
 const OUTPUT_DIR = ".screenshots/e2e-swamp";
+/**
+ * The last run's result as a file beside its traces, with when it started: `report` and
+ * `tidy` read it (the scripts they run take a file and a time), so they act on this
+ * checkout's own last run and can tell a result an earlier night left.
+ */
+const LAST_RUN = ".screenshots/e2e-swamp-last-run.json";
+/** `check` is a run by hand: nothing is sent to Sentry and nothing is deleted. `nightly` is the schedule's. */
+const ModeSchema = z.enum(["check", "nightly"]).default("check");
+type Mode = z.infer<typeof ModeSchema>;
 
 const GlobalArgsSchema = z.object({
 	label: z.string().default("dev").describe("A name for the server under test"),
@@ -77,6 +86,24 @@ const RunSchema = z.object({
 	skippedTests: z.array(TestRefSchema),
 });
 type Run = z.infer<typeof RunSchema>;
+
+const ReportSchema = z.object({
+	mode: ModeSchema,
+	sent: z.boolean().describe("Whether anything went to Sentry (never in check mode)"),
+	reportedAt: z.string(),
+	status: z.enum(["ok", "error"]).describe("The cron monitor's check-in"),
+	lines: z.array(z.string()).describe("What the report script said: the check-in and each event"),
+});
+type Report = z.infer<typeof ReportSchema>;
+
+const TidySchema = z.object({
+	mode: ModeSchema,
+	tidiedAt: z.string(),
+	database: z.string().describe("The database's host (the script refuses any but dev's)"),
+	notifications: z.number().int().describe("Notifications the run left in the bot's accounts"),
+	deleted: z.number().int().describe("How many were deleted (none in check mode)"),
+});
+type Tidy = z.infer<typeof TidySchema>;
 
 type Context = {
 	signal: AbortSignal;
@@ -203,6 +230,91 @@ function collect(report: JsonReport) {
 	return { passed, failures, flakyTests, skippedTests };
 }
 
+async function keepLastRun(context: Context, data: Run, startedAt: number): Promise<void> {
+	await Deno.writeTextFile(
+		`${context.repoDir}/${LAST_RUN}`,
+		JSON.stringify({ ...data, startedAtMs: startedAt }),
+	);
+}
+
+/** A package script through varlock (`bun run <script> …`), its output as text; throws on a non-zero exit. */
+async function script(
+	context: Context,
+	name: string,
+	args: string[],
+	env: Record<string, string> = {},
+): Promise<string> {
+	const out = await new Deno.Command("bun", {
+		args: ["run", name, ...args],
+		cwd: context.repoDir,
+		env,
+		stdout: "piped",
+		stderr: "piped",
+		signal: context.signal,
+	}).output();
+	const text = (decoder.decode(out.stdout) + decoder.decode(out.stderr)).replace(ANSI, "");
+	if (out.code !== 0) throw new Error(`bun run ${name} exited ${out.code}:\n${text.trim()}`);
+	return text;
+}
+
+/** Tells Sentry about the last run (`bun run e2e:report`): really in `nightly` mode, a dry run in `check`. */
+async function report(mode: Mode, context: Context): Promise<{ name: string }[]> {
+	const text = await script(
+		context,
+		"e2e:report",
+		["--run", LAST_RUN],
+		mode === "nightly" ? {} : { NIGHTLY_DRY: "1" },
+	);
+	const lines = text
+		.split("\n")
+		.map((line) => line.trim())
+		.filter((line) => line && !line.startsWith("$") && !line.startsWith("[varlock]"));
+	const data: Report = {
+		mode,
+		sent: mode === "nightly",
+		reportedAt: new Date().toISOString(),
+		status: lines.some((line) => line.includes("check-in ok")) ? "ok" : "error",
+		lines,
+	};
+	context.logger.info("Browser tests report ({mode}): {line}", { mode, line: lines[0] ?? "" });
+	return [await context.writeResource("report", "report", data)];
+}
+
+/** Clears the last run's notifications from the dev database (`bun run e2e:tidy`): deleted in `nightly` mode, counted in `check`. */
+async function tidy(mode: Mode, context: Context): Promise<{ name: string }[]> {
+	let since = Date.now() - 45 * 60_000;
+	try {
+		const last = JSON.parse(await Deno.readTextFile(`${context.repoDir}/${LAST_RUN}`)) as {
+			startedAtMs?: number;
+		};
+		// A start within the last hour is this run's; anything older was left by another.
+		if (typeof last.startedAtMs === "number" && Date.now() - last.startedAtMs < 60 * 60_000)
+			since = last.startedAtMs;
+	} catch {
+		// no last run: the last 45 minutes
+	}
+	const text = await script(context, "e2e:tidy", [
+		"--since",
+		String(since),
+		...(mode === "nightly" ? ["--apply"] : []),
+	]);
+	const line = text.split("\n").find((l) => l.trim().startsWith("{")) ?? "{}";
+	const found = JSON.parse(line) as { database?: string; notifications?: number; deleted?: number };
+	const data: Tidy = {
+		mode,
+		tidiedAt: new Date().toISOString(),
+		database: found.database ?? "",
+		notifications: found.notifications ?? 0,
+		deleted: found.deleted ?? 0,
+	};
+	context.logger.info("Browser tests tidy ({mode}): {n} notification(s), {d} deleted", {
+		mode,
+		n: data.notifications,
+		d: data.deleted,
+	});
+	return [await context.writeResource("tidy", "tidy", data)];
+}
+
 async function run(filter: string, context: Context): Promise<{ name: string }[]> {
 	const { label, retries } = context.globalArgs;
 	const base = context.globalArgs.base ?? CONFIG_DEFAULT_BASE;
@@ -254,6 +366,7 @@ async function run(filter: string, context: Context): Promise<{ name: string }[]
 			flakyTests: [],
 			skippedTests: [],
 		};
+		await keepLastRun(context, data, startedAt);
 		return [await context.writeResource("run", "run", data)];
 	}
 
@@ -321,6 +434,7 @@ async function run(filter: string, context: Context): Promise<{ name: string }[]
 			skippedTests,
 		};
 		if (!ok) context.logger.warning("Browser tests: {summary}", { summary });
+		await keepLastRun(context, data, startedAt);
 		const handle = await context.writeResource("run", "run", data);
 		const logFile = await context.createFileWriter("log", "log").writeText(log);
 		return [handle, logFile];
@@ -331,7 +445,7 @@ async function run(filter: string, context: Context): Promise<{ name: string }[]
 
 export const behavior = {
 	type: "@kevin/browser-tests",
-	version: "2026.12.04.1",
+	version: "2026.12.05.1",
 	description:
 		"Stem Shovel's Playwright browser tests run against a dev server, the outcome kept as data",
 	globalArguments: GlobalArgsSchema,
@@ -340,6 +454,18 @@ export const behavior = {
 			description:
 				"One run of the browser tests: counts, ok, every failed, flaky and skipped test, the commit served",
 			schema: RunSchema,
+			lifetime: "infinite",
+			garbageCollection: 30,
+		},
+		report: {
+			description: "What a run told Sentry: the cron monitor's check-in and an event a failed test",
+			schema: ReportSchema,
+			lifetime: "infinite",
+			garbageCollection: 30,
+		},
+		tidy: {
+			description: "The notifications a run left in the dev database, and how many were cleared",
+			schema: TidySchema,
 			lifetime: "infinite",
 			garbageCollection: 30,
 		},
@@ -364,6 +490,22 @@ export const behavior = {
 			}),
 			execute: async (args: { filter: string }, context: Context) => ({
 				dataHandles: await run(args.filter, context),
+			}),
+		},
+		report: {
+			description:
+				"Tell Sentry about the last run: a check-in on the cron monitor nightly-browser-tests and an event a failed test (nightly), or a dry run of the same (check)",
+			arguments: z.object({ mode: ModeSchema }),
+			execute: async (args: { mode: Mode }, context: Context) => ({
+				dataHandles: await report(args.mode, context),
+			}),
+		},
+		tidy: {
+			description:
+				"Clear the notifications the last run left in the dev database (nightly), or count them (check)",
+			arguments: z.object({ mode: ModeSchema }),
+			execute: async (args: { mode: Mode }, context: Context) => ({
+				dataHandles: await tidy(args.mode, context),
 			}),
 		},
 	},

@@ -361,8 +361,9 @@ Swamp holds no secret of the app's. The run data lives in `.swamp/`
 
 The browser tests have their own workflow, `browser-tests`
 (docs/testing.md, "Browser tests"), against the dev server only, since
-they need the dev build's hooks and the preview token. It is not
-scheduled.
+they need the dev build's hooks and the preview token. It runs every
+night at 06:00 UTC and reports to Sentry (the cron monitor
+`nightly-browser-tests`).
 
 ### Nightly, from GitHub
 

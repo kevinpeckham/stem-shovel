@@ -15,7 +15,8 @@ test("a section loops, the selection clears, the whole song loops", async ({ pag
 	await page.waitForFunction(() => !!(window as unknown as { __stems?: unknown }).__stems);
 	const rows = page.locator("[data-stem-row]");
 	test.skip((await rows.count()) === 0, `${SONG} has no stems on this server`);
-	const sections = page.getByRole("tab", { name: /^[IVX]+$/ });
+	// Whatever the song's sections are called (they were Roman numerals once; the bot's song now has "Part I", "V1", …).
+	const sections = page.getByRole("tablist", { name: "Jump to section" }).getByRole("tab");
 	test.skip((await sections.count()) < 2, `${SONG} has fewer than two sections on this server`);
 	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeEnabled({
 		timeout: 60_000,

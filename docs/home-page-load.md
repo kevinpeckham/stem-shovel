@@ -27,6 +27,14 @@ Sentry shows on every page: `/tuner` is usable at 2.4 s on the phone
 profile where it took 3.1 s, with 44 kB less script, and `/metronome`
 fetches 237 kB of script where it fetched 281.
 
+On production after the release (v0.292.1, 2026-12-05, the same script):
+the home page is usable at 0.70 s on the desktop profile and 4.5 s on
+the phone one (1.27 s and 8.7 s before), paints at 0.52 s and 3.5 s,
+spends 26 ms and 0.9 s in long tasks (556 ms and 2.6 s), and fetches
+0.65 MB, 433 kB of it script (703 kB). `/tuner` fetches 337 kB of script
+(381) and `/metronome` 237 kB (281). The phone figures were taken while
+another job ran on the VM and are a little worse than the preview's.
+
 ## The audio (v0.289.0 to v0.290.0)
 
 Fourteen megabytes of the 16 were the featured song's stems, fetched and

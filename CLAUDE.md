@@ -65,7 +65,9 @@ bun run dev          # the VM runs this as a systemd unit on :5173 — do not st
 bun run test         # Vitest: unit (Node) + component (jsdom) projects — docs/testing.md
 bun run test:coverage # the same with V8 coverage (text summary; the HTML report in coverage/, gitignored)
 bunx varlock run -- bun run test:e2e   # Playwright against the dev server as the bot, fake microphone (tests/e2e; docs/testing.md "Browser tests")
-bunx varlock run -- swamp workflow run browser-tests [--input filter=<spec>]   # Swamp: the browser tests against the dev server, the result kept as data (docs/testing.md "Browser tests"); 16 to 19 minutes; not scheduled
+bunx varlock run -- swamp workflow run browser-tests [--input filter=<spec>] [--input mode=nightly]   # Swamp: the browser tests against the dev server, the result kept as data (docs/testing.md "Browser tests"); 11 to 19 minutes; every night at 06:00 UTC in nightly mode, which also clears the run's notifications on dev and reports to Sentry (cron monitor nightly-browser-tests)
+bun run e2e:report --run <file>   # tell Sentry about a browser-tests run: the cron monitor's check-in and an event a failed test; NIGHTLY_DRY=1 sends nothing
+bun run e2e:tidy --since <ms> [--apply]   # the notifications a browser-tests run left in the DEV database (refuses any other): count, or delete
 bun run check        # svelte-check
 bun run lint         # vp check: format check + Oxlint + tsgolint
 bun run format       # Oxfmt (formats .svelte templates too)

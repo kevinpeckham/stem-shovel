@@ -32,6 +32,8 @@
 		"audit:seo": "varlock run -- bun run scripts/seo-audit.ts",
 		"og": "bun scripts/og.ts",
 		"smoke:nightly": "varlock run -- bun scripts/smoke-nightly.mjs",
+		"e2e:report": "varlock run -- bun scripts/browser-tests-report.ts",
+		"e2e:tidy": "varlock run -- bun scripts/browser-tests-tidy.ts",
 		"sentry:scan": "varlock run -- bun scripts/sentry-scan.ts",
 		"sentry:diagnose": "varlock run -- bun scripts/sentry-diagnose.ts",
 		"reports:scan": "varlock run -- bun scripts/report-scan.ts",

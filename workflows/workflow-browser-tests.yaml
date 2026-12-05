@@ -7,15 +7,29 @@ description: >-
   test that passed on its retry is kept as flaky and does not fail the run).
   `bunx varlock run -- swamp workflow run browser-tests` by hand, `--input
   filter=<spec>` for part of the suite; the results stay queryable as data.
-  Not scheduled.
+  Every night at 06:00 UTC the serve daemon runs it in `nightly` mode, which
+  also clears the notifications the run left in the dev database and tells
+  Sentry (a check-in on the cron monitor nightly-browser-tests, an event a
+  failed test); by hand the mode is `check`, which deletes nothing and sends
+  nothing.
 tags:
   area: browser-tests
+trigger:
+  schedule: "0 6 * * *"
+  inputs:
+    filter: ""
+    mode: nightly
 inputs:
   properties:
     filter:
       type: string
       default: ""
       description: A Playwright filter (a spec file or a pattern); empty runs the whole suite
+    mode:
+      type: string
+      enum: [check, nightly]
+      default: check
+      description: check runs and records only; nightly also tidies the dev database and reports to Sentry
 jobs:
   - name: test
     description: Run the browser tests
@@ -28,12 +42,43 @@ jobs:
           methodName: run
           inputs:
             filter: ${{ inputs.filter }}
+  - name: after
+    description: Tidy what the run left and tell Sentry, whatever the suite's outcome
+    dependsOn:
+      - job: test
+        condition:
+          type: completed
+    steps:
+      - name: tidy
+        description: The run's notifications in the dev database, cleared (nightly) or counted (check)
+        allowFailure: true
+        task:
+          type: behavior
+          behavior: browser-dev
+          methodName: tidy
+          inputs:
+            mode: ${{ inputs.mode }}
+      - name: report
+        description: The cron monitor's check-in and an event a failed test (nightly), or a dry run (check)
+        dependsOn:
+          - step: tidy
+            condition:
+              type: completed
+        task:
+          type: behavior
+          behavior: browser-dev
+          methodName: report
+          inputs:
+            mode: ${{ inputs.mode }}
   - name: verify
     description: Fail the run when the suite did not come back clean
     dependsOn:
       - job: test
         condition:
           type: succeeded
+      - job: after
+        condition:
+          type: completed
     steps:
       - name: server-up
         description: The dev server answered and served a dev build

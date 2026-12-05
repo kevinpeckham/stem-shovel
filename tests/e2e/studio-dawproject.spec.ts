@@ -149,8 +149,32 @@ test("exports a DAWproject and opens it again as a new song", async ({ page, bro
  * rendered, Open in Dawn brings it back as a new song, and the file is
  * removed at the end.
  */
+/**
+ * Removes every "Saved to files (DAWproject)" attachment from the song's page: the one the test
+ * made, and any an earlier run left when it failed part way (three of them once made the test's
+ * own locator name three tiles, and it then failed every night).
+ */
+async function removeSavedFiles(page: import("@playwright/test").Page, songPage: string) {
+	await open(page, songPage);
+	await page.getByRole("button", { name: /Show the attachments/ }).click();
+	const tiles = page.getByRole("listitem", { name: "Saved to files (DAWproject)" });
+	const accept = (dialog: { accept: () => Promise<void> }) => void dialog.accept().catch(() => {});
+	page.on("dialog", accept);
+	for (let left = await tiles.count(); left > 0; left = await tiles.count()) {
+		await tiles
+			.first()
+			.getByRole("button", { name: "Actions for Saved to files (DAWproject)" })
+			.click();
+		await page.getByRole("button", { name: "Remove" }).click();
+		await expect(tiles).toHaveCount(left - 1, { timeout: 15_000 });
+	}
+	page.off("dialog", accept);
+}
+
 test("saves a DAWproject into a song's files and opens it from there", async ({ page, errors }) => {
 	test.setTimeout(300_000);
+	const songPage = "/mmkk/projects/badverbs/eat-all-the-clocks";
+	await removeSavedFiles(page, songPage);
 	await open(page, "/multitrack-recorder", "__studio");
 	await deleteStudioSongs(page);
 	await newStudioSong(page);
@@ -174,7 +198,6 @@ test("saves a DAWproject into a song's files and opens it from there", async ({ 
 	await page.keyboard.press("Escape");
 
 	// The attachment lands once the jobs function has rendered it.
-	const songPage = "/mmkk/projects/badverbs/eat-all-the-clocks";
 	const tile = page.getByRole("listitem", { name: "Saved to files (DAWproject)" });
 	for (let i = 0; i < 40; i++) {
 		await open(page, songPage);
@@ -209,12 +232,7 @@ test("saves a DAWproject into a song's files and opens it from there", async ({ 
 	});
 	expect(errors).toEqual([]);
 	// Cleanup: the attachment, then the bot's songs.
-	await open(page, songPage);
-	await page.getByRole("button", { name: /Show the attachments/ }).click();
-	await tile.getByRole("button", { name: "Actions for Saved to files (DAWproject)" }).click();
-	page.once("dialog", (d) => d.accept());
-	await page.getByRole("button", { name: "Remove" }).click();
-	await expect(tile).toHaveCount(0, { timeout: 15_000 });
+	await removeSavedFiles(page, songPage);
 	await open(page, "/multitrack-recorder", "__studio");
 	await deleteStudioSongs(page);
 });
