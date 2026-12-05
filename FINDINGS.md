@@ -7,6 +7,39 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## jsdom 31 writes a transform back in its short form (2026-12-05)
+
+`element.style.transform = "translate(80px, 0px)"` reads back as
+`translate(80px)` under jsdom 31 (its newer CSS library serializes a
+value the way a browser's computed style does); jsdom 30 kept the text
+as written. A test that compares a style's text exactly breaks on the
+bump while the component is unchanged: match either form, or compare
+what the text means. Found raising jsdom 30.1 to 31.0.1
+(`StudioTimeline.svelte.test.ts`, the one failure in 6,552 tests).
+
+## A browser test that fails part way leaves what trips its next run (2026-12-05)
+
+The DAWproject test saves an attachment to a song on dev and removes it
+as its last step. Three runs that failed before that step left three
+attachments of the same name, and from then on the test's own locator
+named three tiles (Playwright's strict mode) and it failed on every
+run, for a reason that had nothing to do with the app. A test that
+writes to a shared stage clears its leftovers at its start as well as
+its end (`removeSavedFiles` in `tests/e2e/studio-dawproject.spec.ts`).
+Found on the first nightly-mode run of the browser tests.
+
+## pdfkit 0.21 loads as an ES module, with dependencies that are ES modules only (2026-12-05)
+
+pdfkit 0.21.0 moved to fontkit 3, linebreak 2, png-js 3 and
+`@noble/*` 2, all `"type": "module"`, and gained a Node entry of its
+own (`js/pdfkit.node.mjs`, chosen by the `node` + `import` export
+condition). The built functions trace that file, so the chain is ESM
+from our import down, which is the direction the server-dependency
+rule wants; its CommonJS entry (`js/pdfkit.js`) would `require()` those
+ES modules, the thing Vercel's launcher has refused at cold start, so
+nothing here may `require("pdfkit")`. Checked in
+`.vercel/output/functions/*/node_modules/pdfkit/js` after the build.
+
 ## A Foldkit Command cannot be compared with `toEqual`, and a Story cannot leave one pending (2026-12-04)
 
 Two things met when the tuner's start began returning a timer

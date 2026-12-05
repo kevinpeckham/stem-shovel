@@ -8,6 +8,47 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.292.2] - 2026-12-05
+
+### Technical
+
+- **The framework and the build tools, the libraries 0.292.1 held,**
+  each at its newest release at least a week old and pinned exactly
+  (Kevin, 2026-12-04: "proceed with held packages as a second
+  release"), raised in four steps with the tests run after each: the
+  test libraries and `pdfkit` (`jsdom` 31.0.1, `@testing-library/jest-dom`
+  8.0.0, `@testing-library/user-event` 14.6.13, `fake-indexeddb` 6.2.8,
+  `cspell` 10.5.2, `devalue` 6.0.4, `@types/svg-to-pdfkit` 0.1.5,
+  `pdfkit` 0.21.0); the framework (`svelte` 5.59.2, `@sveltejs/kit`
+  3.4.1, `@sveltejs/adapter-vercel` 7.0.5,
+  `@sveltejs/vite-plugin-svelte` 7.3.2, `svelte-check` 4.7.8, `unocss`
+  and its three packages 66.13.0); the build tool (`vite-plus` 1.8.0
+  with its core as `vite` 8.3.8001, which brings Vitest 5.1.1, Oxlint
+  1.94 and Oxfmt 0.79, and `@vitest/coverage-v8` 5.1.1 to match); and
+  Playwright 1.65.1 with its Chromium.
+- **What the bumps changed:** one test's expectation (jsdom 31 writes a
+  `translate` with no vertical part in its short form) and nothing in
+  the app's code; the newer formatter and linter reformatted and
+  flagged nothing. `pdfkit` 0.21 loads as an ES module with
+  dependencies that are ES modules only, which the built functions
+  trace (FINDINGS.md). The shared scripts measure 140 kB gzip (136
+  before), the home page's own 133 kB (132).
+- **Checked** with the unit tests (6,552), type-check, lint, the build,
+  Fallow's audit, the dev site audit and the whole browser suite through
+  Swamp: 66 of 66 passed, none flaky, none skipped.
+- **The browser tests run every night at 06:00 UTC** (the Swamp
+  workflow `browser-tests` in `nightly` mode, under the serve daemon),
+  clear the notifications a run raises in the dev database, and tell
+  Sentry: a check-in on the cron monitor `nightly-browser-tests` and an
+  event a failed test (`bun run e2e:report`, `bun run e2e:tidy`;
+  docs/testing.md "Browser tests"). Two tests no longer stand in a clean
+  night's way: the loop test skipped on every run, and the DAWproject
+  test tripped on attachments its own failed runs had left.
+- **Still held:** TypeScript 7 (SvelteKit 3.4 and svelte-check 4.7
+  accept 5 or 6 only); Effect and Foldkit, which move together and wait
+  for the machines pilot's gate (on or after 2026-12-17); Fallow, pinned
+  across projects; `client-zip` and `valibot`, with nothing a week old.
+
 ## [0.292.1] - 2026-12-04
 
 ### Technical

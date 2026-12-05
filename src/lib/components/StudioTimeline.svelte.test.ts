@@ -673,7 +673,8 @@ describe("StudioTimeline", () => {
 		await fireEvent.pointerDown(c1, at(100));
 		await fireEvent.pointerMove(c1, at(180));
 		expect(c1).toHaveClass("cursor-grabbing");
-		expect(c1.style.transform).toBe("translate(80px, 0px)");
+		// jsdom 31 writes a translate with no vertical part in its short form; both say the same.
+		expect(c1.style.transform).toMatch(/^translate\(80px(, 0px)?\)$/);
 		await fireEvent.pointerUp(c1, at(180));
 		expect(fake.moveClip).toHaveBeenCalledWith("c1", 4, "t1");
 		expect(c1.style.transform).toBe("");
