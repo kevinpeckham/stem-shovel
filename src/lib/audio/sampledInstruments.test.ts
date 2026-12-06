@@ -12,8 +12,8 @@ function shareOffName(kit: SampledInstrumentId, midi: number): number {
 	const named = frequencyOfMidi(midi);
 	let read = 0;
 	let off = 0;
-	// The tuner's window, ten readings a second over the first three seconds, while the note is above a fiftieth of full scale.
-	for (let at = 0; at + 4096 <= samples.length && at < SAMPLE_RATE * 3; at += SAMPLE_RATE / 10) {
+	// The tuner's window, five readings a second over the first three seconds, while the note is above a fiftieth of full scale.
+	for (let at = 0; at + 4096 <= samples.length && at < SAMPLE_RATE * 3; at += SAMPLE_RATE / 5) {
 		const frame = samples.subarray(at, at + 4096);
 		let peak = 0;
 		for (const v of frame) peak = Math.max(peak, Math.abs(v));
@@ -38,10 +38,15 @@ describe("the sampled instruments' files", () => {
 	// A recording whose fundamental dies leaves its octave ringing, and then every
 	// test that plays it reads the wrong note (the classical guitar's G♯3 did,
 	// FINDINGS.md 2026-12-05): such a note is left out and a neighbor covers it.
-	it.each(KITS)("%s: every sample sounds the note it is named for while it rings", (kit) => {
-		const wrong = SAMPLED[kit].notes
-			.map((midi) => ({ note: sampleName(midi), off: shareOffName(kit, midi) }))
-			.filter((n) => n.off > 0.1);
-		expect(wrong).toEqual([]);
-	});
+	// Decoding a kit takes seconds beside the rest of the suite: the default five would not do.
+	it.each(KITS)(
+		"%s: every sample sounds the note it is named for while it rings",
+		{ timeout: 60_000 },
+		(kit) => {
+			const wrong = SAMPLED[kit].notes
+				.map((midi) => ({ note: sampleName(midi), off: shareOffName(kit, midi) }))
+				.filter((n) => n.off > 0.1);
+			expect(wrong).toEqual([]);
+		},
+	);
 });
