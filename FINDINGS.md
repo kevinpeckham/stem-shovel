@@ -7,6 +7,20 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## Sticky does nothing inside a box that could scroll but never does (2026-12-06)
+
+`position: sticky` sticks to the nearest ancestor that is a scroll
+container, and `overflow: auto` or `hidden` makes one whether or not it
+ever scrolls. The song page's transport sat inside a docked panel whose
+body is `overflow: auto` (for when the panel floats at a fixed height)
+and whose root is `overflow: hidden` (for its rounded corners): as tall
+as its content, neither moves, so the sticky transport scrolled away
+with the page. `overflow: clip` clips the same corners without making a
+scroll container, and sticky then reaches the window. The actions row
+at the foot of the page has always worked because it is the panel's
+sibling, not inside it. From giving the stem player a floating transport
+(`scrollsWithPage` on `FloatingPanel`).
+
 ## A row dragged down a keyed list loses its pointer capture (2026-12-06)
 
 The drag-to-reorder lists pressed a grip, called `setPointerCapture` on

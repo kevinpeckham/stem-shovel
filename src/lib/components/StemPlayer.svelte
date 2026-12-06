@@ -100,6 +100,8 @@
 		keyboard?: boolean;
 		/** When given, the rows can be reordered by their grips (a drag, or the arrow keys); called with the stems' ids in the new order once a move is done. */
 		onreorder?: (ids: string[]) => void | Promise<void>;
+		/** The transport stays at the top of the window, from md up, while the rows under it scroll past (the song page: Play in reach from the last row of a long song). */
+		floatTransport?: boolean;
 	}
 
 	let {
@@ -126,6 +128,7 @@
 		showStatus = true,
 		keyboard = true,
 		onreorder,
+		floatTransport = false,
 		streaming = "auto",
 		loadOn = "mount",
 	}: Props = $props();
@@ -451,7 +454,14 @@
 				this device may have free. If the page goes blank or reloads while loading, try it on a computer.
 			</p>
 		{/if}
-		<div class="rounded-md border border-current/40 bg-blue/5 px-4 py-3 mb-5">
+		<!-- Floating (the song page): from md up it stays at the top of the window while the rows run under it, as the actions row
+		     stays at the foot (SongActionsMenu), and leaves with the player. Opaque then, since rows pass under it. -->
+		<div
+			class="rounded-md border border-current/40 px-4 py-3 mb-5 {floatTransport
+				? 'bg-oxford-800 md:sticky md:top-2 md:z-20 md:shadow-lg md:shadow-black/40'
+				: 'bg-blue/5'}"
+			data-transport
+		>
 			<Transport {engine} {changes} {grid} {endAt} {fps} {keyboard} {click} editor={changeEditor} />
 			{#if onaddsection}
 				<div class="mt-2 flex justify-end">

@@ -92,3 +92,33 @@ test("a row dragged down by its grip ends its drag and saves the order", async (
 	expect(await order()).toEqual(before);
 	expect(errors).toEqual([]);
 });
+
+/**
+ * The transport floats (docs/stem-engine.md): on the song page, from md
+ * up, it stays at the top of the window while the stems under it scroll
+ * past, so Play is in reach from the last row of a long song.
+ */
+test("the transport stays in view while the stems scroll under it", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 520 });
+	await open(page, SONG);
+	const stemsTab = page.getByRole("tab", { name: /^Stems/ });
+	if (await stemsTab.count()) await stemsTab.click();
+	const rows = page.locator("[data-stem-row]");
+	test.skip(
+		(await rows.count()) < 4,
+		`${SONG} has too few stems here to scroll the transport away`,
+	);
+	const play = page.getByRole("button", { name: "Play", exact: true });
+	await expect(play).toBeInViewport();
+	await rows.last().scrollIntoViewIfNeeded();
+	await page.mouse.wheel(0, 200);
+	await expect(rows.first()).not.toBeInViewport();
+	await expect(play).toBeInViewport();
+	// It floats above the rows, not among them: the row under it does not take its clicks.
+	const box = (await play.boundingBox())!;
+	const onTop = await page.evaluate(
+		([x, y]) => !!document.elementFromPoint(x!, y!)?.closest("[data-transport]"),
+		[box.x + box.width / 2, box.y + box.height / 2],
+	);
+	expect(onTop).toBe(true);
+});

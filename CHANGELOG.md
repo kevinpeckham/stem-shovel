@@ -8,6 +8,17 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **The stem player's transport floats.** On the song page, from the md
+  breakpoint up, the transport stays at the top of the window while the
+  stems under it scroll past, so Play is in reach from the last row of
+  a long song (Kevin, 2026-12-06); it leaves with the player.
+  `floatTransport` on `StemPlayer`, `position: sticky`, and
+  `scrollsWithPage` on `FloatingPanel` so a docked panel is no scroll
+  container in the way (docs/stem-engine.md; FINDINGS.md). A phone's
+  transport stays in the flow.
+
 ### Fixed
 
 - **A stem dragged down no longer stalls and snaps back.** In the stem

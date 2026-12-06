@@ -603,3 +603,30 @@ not given.
 - Not done: the details in the stems zip's names, the documentation PDF
   or a Dawn import; suggestions for the instrument and the player from
   the account's artists.
+
+## The floating transport, and rows dragged into order (2026-12-06)
+
+On the song page the transport stays at the top of the window, from the
+md breakpoint up, while the rows under it scroll past, and leaves with
+the player (Kevin: on a song with many stems Play was a long scroll
+away; the actions row has stayed at the foot of the window the same way
+since 2026-11-30). It is `position: sticky` on the transport's box
+(`floatTransport` on `StemPlayer`, which the song page alone sets),
+opaque then, since rows pass under it. Sticky needs the window to be the
+nearest scroller, and a docked `FloatingPanel` put two in the way that
+never scroll: its body's `overflow: auto` and its root's `overflow:
+hidden`. With `scrollsWithPage` a docked panel's body is no scroll
+container and its root clips with `overflow: clip`, which keeps the
+rounded corners without making one (FINDINGS.md). Popped out, the
+panel's body scrolls and the transport sticks to the top of the panel
+instead. A phone's transport is 176 px tall and is left in the flow.
+
+The rows are put in order by a grip: a drag (pointer events, so a
+finger works) or the arrow keys, saved once the move is done
+(`reorderStems`). The drag follows the pointer from the window
+(`utils/followPointer.ts`), not from the grip: the list moves the
+dragged row's own element when it goes down, and a browser takes the
+pointer's capture from an element that leaves the page. `dropIndexAt`
+puts the row where the pointer is, leaving the dragged row's own box out
+of the count. `tests/e2e/player.spec.ts` drags a row down and back, and
+scrolls the rows under the transport.

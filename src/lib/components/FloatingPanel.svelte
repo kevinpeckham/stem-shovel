@@ -41,6 +41,13 @@
 		extraClass?: string;
 		/** Keep the panel mounted while closed, hidden rather than gone (the stem player: its decoded audio and playback survive a minimize). */
 		keep?: boolean;
+		/**
+		 * Docked, the panel is as tall as what it holds and the page scrolls it, so nothing inside it scrolls: its body is
+		 * then no scroll container, and something sticky inside sticks to the window (the song page's transport). Without
+		 * this the body's `overflow: auto` is the nearest scroller, one that never moves, and sticky does nothing. Not for
+		 * a docked panel given a height (`h-full`), whose body has to scroll; floating, the body scrolls as ever.
+		 */
+		scrollsWithPage?: boolean;
 	}
 	let {
 		open,
@@ -56,7 +63,14 @@
 		closable = true,
 		extraClass = "",
 		keep = false,
+		scrollsWithPage = false,
 	}: Props = $props();
+	/** Docked in the page's flow with no scrolling of its own: `clip` keeps the root's rounded corners without making a scroll container, as `hidden` would, and the body does not scroll. */
+	let overflow = $derived(
+		scrollsWithPage && !floating
+			? { root: "overflow-clip", body: "" }
+			: { root: "overflow-hidden", body: "overflow-auto" },
+	);
 
 	let x = $state(24);
 	let y = $state(96);
@@ -163,7 +177,7 @@
 
 {#if open || keep}
 	<div
-		class="relative w-full grid grid-rows-[auto_1fr] rounded-lg border border-current/15 bg-oxford shadow-lg shadow-black/40 overflow-hidden {extraClass} {open
+		class="relative w-full grid grid-rows-[auto_1fr] rounded-lg border border-current/15 bg-oxford shadow-lg shadow-black/40 {overflow.root} {extraClass} {open
 			? ''
 			: '!hidden'} {floating
 			? 'lg-fixed lg-z-[var(--fp-z)] lg-shadow-2xl lg-shadow-black/60 lg-resize lg-min-w-480px lg-min-h-[var(--fp-min-h)] lg-max-w-[calc(100vw-16px)] lg-max-h-[calc(100vh-16px)] lg-left-[var(--fp-x)] lg-top-[var(--fp-y)] lg-w-[var(--fp-w)] lg-h-[var(--fp-h)]'
@@ -211,7 +225,7 @@
 				</button>
 			{/if}
 		</header>
-		<div class="@container min-h-0 overflow-auto p-3">
+		<div class="@container min-h-0 p-3 {overflow.body}">
 			{@render children()}
 		</div>
 	</div>

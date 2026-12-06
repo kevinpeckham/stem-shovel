@@ -673,6 +673,7 @@
 			open={layout.mode !== "minimised"}
 			floating={layout.mode === "floating"}
 			keep={true}
+			scrollsWithPage
 			title="Player"
 			storageKey="stemshovel.song.player-panel"
 			width={900}
@@ -985,6 +986,7 @@
 				manifest={data.manifest}
 				streaming={data.stemStreaming}
 				showStatus={false}
+				floatTransport
 				{stemMenu}
 				{stemBadge}
 				midiViews={midi.views}
