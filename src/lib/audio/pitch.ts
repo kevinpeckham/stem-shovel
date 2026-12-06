@@ -24,6 +24,18 @@ export interface Note {
 const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
 
 /**
+ * How near the tallest peak an earlier one must stand to be taken as the
+ * period. A ringing bass string's second harmonic takes over as the note
+ * dies, and the peak at half its period climbs to within 2 to 7 % of the
+ * true one: at 0.93 a recorded open A read as A2 from 2.4 s into its ring,
+ * and the tuner lit the G string. Measured over the app's own sampled
+ * instruments at a reading a frame (2026-12-05): the bass's wrong readings
+ * fall from 146 in 2,082 to 2, and the classical guitar gains 3 in 5,416,
+ * an octave low inside one pluck; the electric guitar has none either way.
+ */
+const PEAK_TOLERANCE = 0.98;
+
+/**
  * The buffer's pitch, or null when nothing periodic enough is there.
  * Searches `minHz`..`maxHz`; the window must hold two periods of the lowest
  * pitch wanted (2048 samples at 48 kHz reach a bass's low E at 41 Hz).
@@ -48,8 +60,8 @@ export function detectPitch(
 		}
 		nsdf[tau] = m > 0 ? (2 * acf) / m : 0;
 	}
-	// Peaks between positive-going zero crossings; the first one near the
-	// highest wins, which keeps octave errors out.
+	// Peaks between positive-going zero crossings; the first one within
+	// PEAK_TOLERANCE of the highest wins, which keeps octave errors out.
 	const peaks: number[] = [];
 	let tau = minLag;
 	while (tau <= maxLag && nsdf[tau] > 0) tau++; // leave the lag-0 lobe
@@ -70,7 +82,7 @@ export function detectPitch(
 	let highest = 0;
 	for (const p of peaks) highest = Math.max(highest, nsdf[p]);
 	if (highest < minClarity) return null;
-	const chosen = peaks.find((p) => nsdf[p] >= highest * 0.93) ?? peaks[0];
+	const chosen = peaks.find((p) => nsdf[p] >= highest * PEAK_TOLERANCE) ?? peaks[0];
 	// Parabolic interpolation around the peak, for a fraction of a sample.
 	const y0 = nsdf[chosen - 1] ?? nsdf[chosen];
 	const y1 = nsdf[chosen];

@@ -8,6 +8,30 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Fixed
+
+- **A bass string left to ring no longer reads an octave high.** As the
+  note died its second harmonic took over and the tuner showed the
+  octave above: an open A read as A2 from about 2.4 s into its ring,
+  and the G string lit. The needle was never wrong (an octave is the
+  same cents). The pitch detector now takes an earlier peak only within
+  2 % of the tallest, where it allowed 7 % (`PEAK_TOLERANCE` in
+  `src/lib/audio/pitch.ts`, with the measurement; FINDINGS.md). Both
+  tuners share the detector.
+
+### Technical
+
+- **The tuner is tested against a real bass** (Kevin, 2026-12-05, with
+  no five-string to hand): `input.bass.test.ts` plays the chord
+  player's sampled electric bass through the tuner's own input and
+  window, every open string of the four- and five-string tunings from
+  the pluck through three seconds of ringing, the low B (30.87 Hz) as
+  the chord player sounds it, the B1 sample at half speed. The low B
+  read correctly before any change; the open A is what failed.
+  `tests/helpers/sampledNote.ts` decodes the app's own sample files with
+  the ffmpeg binary the app already installs, and
+  `tests/helpers/fakeAudioInput.ts` can play a recording.
+
 ## [0.292.2] - 2026-12-05
 
 ### Technical

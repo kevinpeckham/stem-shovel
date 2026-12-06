@@ -4,8 +4,9 @@ import { vi } from "vite-plus/test";
  * A microphone and just enough Web Audio for the tuner's input
  * (src/lib/machines/tuner/input.ts), in jsdom: `getUserMedia` answers with
  * a stream of one track, `AudioContext` makes analysers that read whatever
- * `play` sets, and every connect, disconnect, track stop and context close
- * is counted. `holdPrompt` keeps the permission prompt open until the test
+ * `play` sets (a sine) or `playRecording` and `seek` set (a recording, the
+ * window that starts where `seek` put it), and every connect, disconnect,
+ * track stop and context close is counted. `holdPrompt` keeps the permission prompt open until the test
  * answers it. Call `restore` after each test.
  */
 type Signal = { frequency: number; amplitude: number };
@@ -18,6 +19,8 @@ export function fakeAudioInput() {
 		closedContexts: 0,
 		session: { type: "auto" },
 		signal: { frequency: 0, amplitude: 0 } as Signal,
+		recording: null as Float32Array | null,
+		position: 0,
 		contextError: null as Error | null,
 		analyserError: null as Error | null,
 		heldPrompt: null as ((answer: "allow" | "deny") => void) | null,
@@ -44,6 +47,11 @@ export function fakeAudioInput() {
 				smoothingTimeConstant: 0.8,
 				getFloatTimeDomainData(buffer: Float32Array) {
 					if (state.analyserError) throw state.analyserError;
+					if (state.recording) {
+						buffer.fill(0);
+						buffer.set(state.recording.subarray(state.position, state.position + buffer.length));
+						return;
+					}
 					const { frequency, amplitude } = state.signal;
 					for (let i = 0; i < buffer.length; i++)
 						buffer[i] = amplitude * Math.sin((2 * Math.PI * frequency * i) / 48000);
@@ -110,7 +118,17 @@ export function fakeAudioInput() {
 		}),
 		/** What every analyser reads from now on: a sine at this frequency and amplitude. */
 		play: (signal: Signal) => {
+			state.recording = null;
 			state.signal = signal;
+		},
+		/** What every analyser reads from now on: this recording (48 kHz), from where `seek` last put it. */
+		playRecording: (samples: Float32Array) => {
+			state.recording = samples;
+			state.position = 0;
+		},
+		/** The sample of the recording the next reading's window starts at. */
+		seek: (sample: number) => {
+			state.position = sample;
 		},
 		/** The next prompt waits; answer it with the function this returns. */
 		holdPrompt: () => {

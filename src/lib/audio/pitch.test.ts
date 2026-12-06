@@ -44,6 +44,23 @@ describe("detectPitch", () => {
 			Math.abs(1200 * Math.log2((detectPitch(tone(880), RATE)?.frequency ?? 1) / 880)),
 		).toBeLessThan(1);
 	});
+	test("a string whose second harmonic has taken over still reads at its fundamental", () => {
+		// A bass's open A late in its ring: the octave carries forty times the fundamental's power
+		// (measured on a recorded A1, where the tuner showed A2 from 2.4 s; input.bass.test.ts).
+		for (const hz of [30.87, 55, 110]) {
+			const p = detectPitch(tone(hz, 4096 / RATE, [0.15, 1]), RATE, { minHz: 27 });
+			expect(Math.abs(1200 * Math.log2((p?.frequency ?? 1) / hz)), `${hz} Hz`).toBeLessThan(5);
+		}
+	});
+	test("a plucked note dying fast is not read an octave low", () => {
+		// The other side of the same choice: the period wins over twice the period.
+		for (const hz of [82.41, 110, 196, 329.63, 659.26]) {
+			const x = tone(hz, 4096 / RATE);
+			for (let i = 0; i < x.length; i++) x[i] *= Math.exp(-i / (RATE * 0.03));
+			const p = detectPitch(x, RATE);
+			expect(Math.abs(1200 * Math.log2((p?.frequency ?? 1) / hz)), `${hz} Hz`).toBeLessThan(5);
+		}
+	});
 	test("silence and noise read as nothing", () => {
 		expect(detectPitch(new Float32Array(2048), RATE)).toBeNull();
 		const noise = new Float32Array(2048);

@@ -29,7 +29,12 @@ src/lib/components/TunerMachine.svelte   draws the snapshot, sends what the pers
 Tests sit beside each file (`machine.story.test.ts`, `machine.test.ts`,
 `input.test.ts`, `defineMachine.test.ts`, `createMachine.svelte.test.ts`,
 `TunerMachine.svelte.test.ts`). Shared fakes are in `tests/helpers/`
-(`fakeAudioInput.ts`, `MachineHost.svelte`).
+(`fakeAudioInput.ts`, `MachineHost.svelte`). `input.bass.test.ts` reads
+a real bass through the same input: the chord player's sampled notes
+(`tests/helpers/sampledNote.ts` decodes the app's own mp3 files with the
+ffmpeg binary the app installs), each open string of both bass tunings
+from its pluck through three seconds, a five-string's low B being the
+B1 sample at half speed, as the chord player sounds it.
 
 ## The bridge
 

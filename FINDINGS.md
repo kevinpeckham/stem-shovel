@@ -7,6 +7,27 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A ringing bass string reads an octave high once its second harmonic takes over (2026-12-05)
+
+A plucked bass string's fundamental dies faster than its octave. In the
+detector's normalized autocorrelation the peak at half the period then
+climbs toward the true one: on FreePats' recorded bass it reached 92 to
+98 % of it between 1.3 and 3 s into the note. McLeod's method takes the
+first peak within a tolerance of the tallest, and at the usual 0.93 the
+half-period peak won: a recorded open A read as A2 from 2.4 s on, at
+two thirds of its starting level, and the tuner lit the G string (the
+needle did not move: an octave is the same cents). A sine, or a tone
+with fixed harmonics, never shows this, which is why the synthetic
+tests passed for months. Measured over the app's sampled instruments,
+0.98 takes the bass's wrong readings from 146 in 2,082 to 2 and costs
+the classical guitar 3 in 5,416, an octave low inside one pluck; 0.99
+starts to cost more than it saves (`PEAK_TOLERANCE` in
+`src/lib/audio/pitch.ts`). Found when Kevin asked for a test of a
+five-string's low B on the chord player's bass samples: the low B read
+correctly; the open A did not (`input.bass.test.ts`). One sample in the
+classical guitar's set, `static/kits/guitar/Gs3.mp3`, reads a note
+other than its name throughout, whatever the tolerance: not looked into.
+
 ## jsdom 31 writes a transform back in its short form (2026-12-05)
 
 `element.style.transform = "translate(80px, 0px)"` reads back as
