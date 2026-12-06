@@ -6,6 +6,11 @@
  * following the trigger (call it when the popover closes).
  */
 import { type PlacementOptions, popoverPlacement } from "#lib/utils/popoverPlacement.js";
+import {
+	type PopoverSides,
+	type PopoverSidesWanted,
+	popoverSides,
+} from "#lib/utils/popoverSides.js";
 
 export const supportsAnchor = typeof CSS !== "undefined" && CSS.supports("anchor-name: --a");
 
@@ -40,5 +45,44 @@ export function placePopover(
 	return () => {
 		window.removeEventListener("scroll", place, true);
 		window.removeEventListener("resize", place);
+	};
+}
+
+/**
+ * Chooses an open popover's side of its trigger (popoverSides) now, and
+ * again as the page scrolls or the window resizes while it stays open,
+ * telling `choose` each time the choice changes. The component turns the
+ * choice into a plain `position-area` class: the browser's own flip
+ * (`position-try-fallbacks`) is not used, since a popover lost its
+ * background while one was in effect (FINDINGS.md, 2026-12-06). The
+ * popover has to be showing, so it can be measured. Returns a function
+ * that stops watching (call it when the popover closes).
+ */
+export function watchPopoverSides(
+	popover: HTMLElement,
+	trigger: HTMLElement,
+	want: PopoverSidesWanted,
+	choose: (sides: PopoverSides) => void,
+): () => void {
+	let last = "";
+	const pick = () => {
+		const box = popover.getBoundingClientRect();
+		const sides = popoverSides(
+			trigger.getBoundingClientRect(),
+			{ width: box.width, height: box.height },
+			{ width: window.innerWidth, height: window.innerHeight },
+			want,
+		);
+		const key = `${sides.block} ${sides.inline}`;
+		if (key === last) return;
+		last = key;
+		choose(sides);
+	};
+	pick();
+	window.addEventListener("scroll", pick, true);
+	window.addEventListener("resize", pick);
+	return () => {
+		window.removeEventListener("scroll", pick, true);
+		window.removeEventListener("resize", pick);
 	};
 }

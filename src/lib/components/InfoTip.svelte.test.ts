@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { describe, expect, test, vi } from "vite-plus/test";
 
 // jsdom answers yes to `CSS.supports("anchor-name: --a")` and lays nothing out, so the tests run as a
@@ -43,5 +44,25 @@ describe("InfoTip", () => {
 		button.getBoundingClientRect = () => rect(200, 40, 18, 18);
 		window.dispatchEvent(new Event("scroll"));
 		expect(tip.style.top).toBe("174px");
+	});
+	test("the tip opens above a button with no room below and centers where it is too wide beside it, never by the browser's flip", async () => {
+		render(InfoTip, { text: "Takes are numbered within the idea.", label: "About takes" });
+		const button = screen.getByRole("button", { name: "About takes" });
+		const tip = document.getElementById(button.getAttribute("popovertarget") ?? "") as HTMLElement;
+		tip.getBoundingClientRect = () => rect(0, 0, 288, 100);
+
+		// jsdom's window is 1024 × 768: 30 px under the button.
+		button.getBoundingClientRect = () => rect(200, 720, 18, 18);
+		tip.dispatchEvent(toggled("open"));
+		await tick();
+		expect(tip).toHaveClass("[position-area:top_span-right]");
+		expect(tip.className).not.toContain("position-try-fallbacks");
+		tip.dispatchEvent(toggled("closed"));
+
+		// Too near the right edge for 288 px beside it: centered on the button, below.
+		button.getBoundingClientRect = () => rect(900, 100, 18, 18);
+		tip.dispatchEvent(toggled("open"));
+		await tick();
+		expect(tip).toHaveClass("[position-area:bottom]");
 	});
 });

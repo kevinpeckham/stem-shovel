@@ -21,6 +21,17 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ### Fixed
 
+- **A menu that opens above its button keeps its background.** In
+  Chrome and Safari on a Mac a stem row's ⋯ menu low in the window was
+  drawn with no background, the rows showing through it: the browser
+  dropped the popover's color while its own flip
+  (`position-try-fallbacks`) was in effect. The side a menu or an info
+  tip opens on is now chosen in script as it opens
+  (`utils/popoverSides`) and applied as a plain `position-area`, in
+  `ContextMenu` (button menus and the menus at the pointer) and
+  `InfoTip` (FINDINGS.md). Not reproducible on the VM's browsers; the
+  fix rests on Kevin's observation that the background returned when
+  the fallback was removed.
 - **A stem dragged down no longer stalls and snaps back.** In the stem
   player a row dragged down by its grip stopped following after one
   place, stayed dimmed, and its order was never saved: the list moved

@@ -122,3 +122,52 @@ test("the transport stays in view while the stems scroll under it", async ({ pag
 	);
 	expect(onTop).toBe(true);
 });
+
+/**
+ * A row's ⋯ menu low in the window opens above its button, and the app
+ * chooses that side itself (utils/popoverSides): while the browser's own
+ * flip (`position-try-fallbacks`) was in effect the menu lost its
+ * background in Chrome and Safari on a Mac (FINDINGS.md, 2026-12-06).
+ */
+test("a row's menu opens above its button low in the window, with its background", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await open(page, SONG);
+	const stemsTab = page.getByRole("tab", { name: /^Stems/ });
+	if (await stemsTab.count()) await stemsTab.click();
+	const rows = page.locator("[data-stem-row]");
+	test.skip((await rows.count()) === 0, `${SONG} has no stems on this server`);
+	const button = rows.last().getByRole("button", { name: /: options$/ });
+	/** Opens the menu with its button `fromTop` px down the window; where the menu landed and how it is styled. */
+	const openAt = async (fromTop: number) => {
+		await button.evaluate(
+			(el, y) => window.scrollBy(0, el.getBoundingClientRect().top - y),
+			fromTop,
+		);
+		await button.click();
+		const menu = page.locator('[popover][id*="context-menu"]:popover-open');
+		await expect(menu).toBeVisible();
+		const found = await menu.evaluate((el) => {
+			const style = getComputedStyle(el);
+			const box = el.getBoundingClientRect();
+			return {
+				top: box.top,
+				bottom: box.bottom,
+				browserFlip: style.getPropertyValue("position-try-fallbacks"),
+				background: style.backgroundColor,
+			};
+		});
+		const at = (await button.boundingBox())!;
+		await page.keyboard.press("Escape");
+		await expect(menu).toHaveCount(0);
+		return { ...found, buttonTop: at.y, buttonBottom: at.y + at.height };
+	};
+	const low = await openAt(800);
+	expect(low.bottom).toBeLessThanOrEqual(low.buttonTop);
+	expect(low.browserFlip).toBe("none");
+	expect(low.background).not.toBe("rgba(0, 0, 0, 0)");
+	const high = await openAt(200);
+	expect(high.top).toBeGreaterThanOrEqual(high.buttonBottom);
+	expect(high.browserFlip).toBe("none");
+});

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, type Snippet } from "svelte";
-	import { placePopover } from "#lib/utils/anchorFallback.js";
+	import { placePopover, watchPopoverSides } from "#lib/utils/anchorFallback.js";
+	import type { PopoverSides } from "#lib/utils/popoverSides.js";
 
 	/**
 	 * A small info button that opens an anchored popover with a short
@@ -11,9 +12,11 @@
 	 * anchor): under it, lined up with its left edge, following it as the page
 	 * scrolls. It opens above where there is no room below, and where it is
 	 * wider than the room to the button's right (a phone) it takes the
-	 * viewport's width and is centered on the button instead. A browser
-	 * without anchor positioning gets the same from script
-	 * (src/lib/utils/anchorFallback.ts).
+	 * viewport's width and is centered on the button instead. The side is
+	 * chosen here as it opens (`popoverSides`), not by the browser's
+	 * `position-try-fallbacks`, which cost a popover its background while a
+	 * fallback was in effect. A browser without anchor positioning gets the
+	 * same from script (src/lib/utils/anchorFallback.ts).
 	 *
 	 * Pass `text` for a sentence or two, or `children` for richer content.
 	 */
@@ -33,15 +36,43 @@
 	let buttonEl = $state<HTMLButtonElement | null>(null);
 	let tipEl = $state<HTMLDivElement | null>(null);
 
+	const WANTED = { block: "bottom", inline: "right", gap: 6, edge: 8, narrow: "center" } as const;
+	// The sides -> static classes (CSP-safe): beside the button from its left edge, or centered on it.
+	const AREA_CLASSES: Record<string, string> = {
+		"bottom right": "[position-area:bottom_span-right]",
+		"top right": "[position-area:top_span-right]",
+		"bottom center": "[position-area:bottom]",
+		"top center": "[position-area:top]",
+	};
+	/** The side chosen while the tip is open (null closed). */
+	let sides = $state<PopoverSides | null>(null);
+	/** Open but not yet measured: hidden for that moment, so the tip is never seen on the side it then leaves. */
+	let placing = $state(false);
+	let placementClasses = $derived(
+		`${AREA_CLASSES[`${(sides ?? WANTED).block} ${(sides ?? WANTED).inline}`] ?? AREA_CLASSES["bottom right"]} ${placing ? "invisible" : ""}`,
+	);
+
 	let stopFallback: (() => void) | null = null;
+	let stopSides: (() => void) | null = null;
+	function onBeforeToggle(e: ToggleEvent) {
+		if (e.newState === "open") placing = true;
+	}
 	function onToggle(e: ToggleEvent) {
 		stopFallback?.();
 		stopFallback = null;
+		stopSides?.();
+		stopSides = null;
+		sides = null;
 		if (e.newState === "open" && buttonEl && tipEl) {
+			stopSides = watchPopoverSides(tipEl, buttonEl, WANTED, (chosen) => (sides = chosen));
 			stopFallback = placePopover(tipEl, buttonEl, { gap: 6, keepInView: true });
 		}
+		placing = false;
 	}
-	onDestroy(() => stopFallback?.());
+	onDestroy(() => {
+		stopFallback?.();
+		stopSides?.();
+	});
 </script>
 
 <button
@@ -58,8 +89,9 @@
 	{id}
 	popover="auto"
 	bind:this={tipEl}
+	onbeforetoggle={onBeforeToggle}
 	ontoggle={onToggle}
-	class="[position-area:bottom_span-right] [position-try-fallbacks:flip-block,bottom,top] [margin:6px_8px_6px_0] max-w-[calc(100vw-1rem)] rounded-md border border-white/15 bg-oxford px-4 py-3 text-sm font-400 leading-snug text-neutral-100 text-left shadow-2xl shadow-black/60 {width}"
+	class="{placementClasses} [margin:6px_8px_6px_0] max-w-[calc(100vw-1rem)] rounded-md border border-white/15 bg-oxford px-4 py-3 text-sm font-400 leading-snug text-neutral-100 text-left shadow-2xl shadow-black/60 {width}"
 	role="note"
 >
 	{#if children}

@@ -7,6 +7,43 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A popover lost its background while the browser's position fallback was in effect (2026-12-06)
+
+The menus and info tips were placed by CSS anchor positioning with
+`position-try-fallbacks: flip-block`, so the browser opened one above
+its button where there was no room below. On Kevin's Mac, in Chrome 158
+and in Safari, a menu in that flipped placement was drawn with no
+background at all: its text and its dividers in the right place, the
+rows behind showing through. Read in his console, the open popover's box
+was right (258 × 412, `position-area: span-right top`), the `bg-oxford`
+class was on it, and its computed `background-color` was `rgba(0, 0, 0,
+0)`. Removing `position-try-fallbacks` from the element in DevTools
+brought the background back at once (and the menu returned below). The
+same stem's menu was fine whenever it had room to open below.
+
+Not reproduced here: Chromium 159 and Chrome 150 on Linux computed the
+color in every flipped menu, on dev and on staging's build (some 300
+openings, wide and narrow layouts, 5 and 32 stems, every row muted). Why
+those two browsers drop it was not found. `bg-oxford` is
+`color-mix(in oklab, var(--colors-oxford-DEFAULT) var(--un-bg-opacity),
+transparent)`, and a declaration that computes to plain transparent
+with its class still matching is one whose `var()` did not resolve; the
+padding on the same element, from the inherited `--spacing`, did
+resolve, which points at the registered, non-inherited
+`--un-bg-opacity` in the fallback's style pass. That is a guess, not
+something measured.
+
+What is certain is that a popover in its plain placement paints, so the
+side is now chosen in script as the popover opens (`utils/popoverSides`,
+`watchPopoverSides` in `anchorFallback.ts`) and applied as an ordinary
+`position-area` class: `ContextMenu` (the row and toolbar menus, and the
+menus at the pointer) and `InfoTip`. Nothing in `src/` uses
+`position-try-fallbacks` any more; do not bring it back for a popover
+with a background from a UnoCSS color utility without seeing it on a
+Mac. Still open: where a menu fits on neither side (a short window) it
+runs off the foot of the window, as it did under the browser's
+fallback.
+
 ## Sticky does nothing inside a box that could scroll but never does (2026-12-06)
 
 `position: sticky` sticks to the nearest ancestor that is a scroll

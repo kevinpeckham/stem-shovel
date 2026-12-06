@@ -171,6 +171,57 @@ describe("ContextMenu", () => {
 		);
 	});
 
+	test("opens above a trigger with no room below, on the side asked for with room, and never by the browser's flip", async () => {
+		const user = userEvent.setup();
+		const box = (top: number, height: number, left = 100, width = 20) =>
+			({ top, left, width, height, bottom: top + height, right: left + width }) as DOMRect;
+		render(ContextMenu, {
+			props: { items: [{ label: "Rename", action: () => {} }], position: "bottom right" },
+		});
+		const trigger = screen.getByRole("button", { name: "More actions" });
+		const popover = document.querySelector("[popover]") as HTMLElement;
+		popover.getBoundingClientRect = () => box(0, 300, 0, 200);
+
+		// jsdom's window is 768 px tall: 20 px under the trigger, 728 above it.
+		trigger.getBoundingClientRect = () => box(728, 20);
+		await user.click(trigger);
+		expect(popover).toHaveClass("[position-area:top_span-right]");
+		expect(popover).not.toHaveClass("invisible");
+		expect(popover.className).not.toContain("position-try-fallbacks");
+
+		// Scrolled up while open, it has room below again and returns there.
+		trigger.getBoundingClientRect = () => box(100, 20);
+		window.dispatchEvent(new Event("scroll"));
+		await tick();
+		expect(popover).toHaveClass("[position-area:bottom_span-right]");
+
+		// Closed and reopened low in the window, it starts over from the measurement.
+		await user.click(trigger);
+		trigger.getBoundingClientRect = () => box(728, 20);
+		await user.click(trigger);
+		expect(popover).toHaveClass("[position-area:top_span-right]");
+	});
+
+	test("at the pointer the menu turns left where it would leave the viewport's right edge", async () => {
+		const box = (top: number, left: number, width: number, height: number) =>
+			({ top, left, width, height, bottom: top + height, right: left + width }) as DOMRect;
+		render(ContextMenu, {
+			props: {
+				items: [{ label: "Seek here", action: () => {} }],
+				at: { x: 1000, y: 40 },
+				openState: "closed",
+			},
+		});
+		const trigger = document.querySelector<HTMLElement>("button[popovertarget]")!;
+		const popover = document.querySelector("[popover]") as HTMLElement;
+		// jsdom's window is 1024 px wide.
+		trigger.getBoundingClientRect = () => box(40, 1000, 1, 1);
+		popover.getBoundingClientRect = () => box(0, 0, 224, 120);
+		popover.showPopover();
+		await tick();
+		expect(popover).toHaveClass("[position-area:bottom_span-left]");
+	});
+
 	test("a disabled trigger renders disabled, with a label after the icon", () => {
 		render(ContextMenu, { props: { disabled: true, label: "Options", ariaLabel: "Options" } });
 		const trigger = screen.getByRole("button", { name: "Options" });

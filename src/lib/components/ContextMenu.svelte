@@ -1,11 +1,15 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
-	import { placePopover } from "#lib/utils/anchorFallback.js";
+	import { placePopover, watchPopoverSides } from "#lib/utils/anchorFallback.js";
+	import type { PopoverSides } from "#lib/utils/popoverSides.js";
 
 	/**
 	 * A ⋯ button opening a small menu of actions, links or custom snippets in
 	 * a native popover, placed beside the button by CSS anchor positioning
 	 * (`position-area`) with a JS fallback (src/lib/utils/anchorFallback.ts).
+	 * Which side it opens on is chosen here as it opens (`popoverSides`: the
+	 * side asked for, or the other where it does not fit), not by the
+	 * browser's `position-try-fallbacks`, which cost the menu its background.
 	 * Light dismiss, Escape and focus leaving the menu close it; `bind:openState`
 	 * lets a parent open or close it too. With `at`, the trigger is a hidden
 	 * anchor at those viewport coordinates instead of a button: the menu opens
@@ -102,22 +106,53 @@
 		}
 		if (openState === "closed" && actuallyOpen) popoverEl.hidePopover();
 	});
-	// why $effect: removes the placement fallback's listeners on unmount
-	$effect(() => () => stopFallback?.());
+	// why $effect: removes the placement's listeners on unmount
+	$effect(() => () => {
+		stopFallback?.();
+		stopSides?.();
+	});
 
+	/** The side asked for: `position`'s, or below and to the right of the pointer. */
+	let wanted = $derived.by((): { block: "bottom" | "top"; inline: "left" | "right" } => {
+		const where = at ? "bottom right" : (position ?? "bottom left");
+		return {
+			block: where.startsWith("top") ? "top" : "bottom",
+			// "bottom left" (span-left) lines the menu up with the button's right edge.
+			inline: where.endsWith("left") ? "left" : "right",
+		};
+	});
+	/** The side chosen while the menu is open (null closed: the next opening starts from the side asked for). */
+	let sides = $state<PopoverSides | null>(null);
+	/** Open but not yet measured: hidden for that moment, so the menu is never seen on the side it then leaves. */
+	let placing = $state(false);
+	let stopSides: (() => void) | null = null;
+
+	function onBeforeToggle(e: ToggleEvent) {
+		if (e.newState === "open") placing = true;
+	}
 	function onToggle(e: ToggleEvent) {
 		actuallyOpen = e.newState === "open";
 		openState = actuallyOpen ? "open" : "closed";
 		stopFallback?.();
 		stopFallback = null;
+		stopSides?.();
+		stopSides = null;
+		sides = null;
 		if (actuallyOpen && buttonEl && popoverEl) {
-			// "bottom left" (span-left) lines the menu up with the button's right edge.
-			const where = position ?? "bottom left";
+			// At the pointer the menu may also turn to the left at the viewport's edge.
+			stopSides = watchPopoverSides(
+				popoverEl,
+				buttonEl,
+				{ ...wanted, narrow: at ? "flip" : undefined },
+				(chosen) => (sides = chosen),
+			);
+			const shown: PopoverSides = sides ?? wanted;
 			stopFallback = placePopover(popoverEl, buttonEl, {
-				side: where.startsWith("top") ? "top" : "bottom",
-				align: where.endsWith("left") ? "end" : "start",
+				side: shown.block,
+				align: shown.inline === "left" ? "end" : "start",
 			});
 		}
+		placing = false;
 	}
 
 	// Close when focus moves out of the popover (e.g. Tab past the last item),
@@ -127,29 +162,25 @@
 		if (next && !popoverEl?.contains(next)) popoverEl?.hidePopover();
 	}
 
-	// Friendly position names -> static classes (no per-instance values, so CSP-safe).
-	// The popover is position: fixed, so its anchor areas are the visible space beside the button
-	// (absolute would measure from the top of the document, and a menu near the top of a scrolled
-	// page would open off screen instead of flipping).
-	const positionClasses: Record<Position, string> = {
-		// flip-block: a menu that does not fit on its side of the button opens on the other.
-		"bottom left":
-			"[position-area:bottom_span-left] [margin:0.25rem_0_0] [position-try-fallbacks:flip-block]",
-		"bottom right":
-			"[position-area:bottom_span-right] [margin:0.25rem_0_0] [position-try-fallbacks:flip-block]",
-		"top left":
-			"[position-area:top_span-left] [margin:0_0_0.25rem] [position-try-fallbacks:flip-block]",
-		"top right":
-			"[position-area:top_span-right] [margin:0_0_0.25rem] [position-try-fallbacks:flip-block]",
+	// The sides -> static classes (no per-instance values, so CSP-safe). The popover is position: fixed,
+	// so its anchor areas are the visible space beside the button (absolute would measure from the top
+	// of the document). No `position-try-fallbacks`: the side is chosen in script (onToggle).
+	const AREA_CLASSES: Record<string, string> = {
+		"bottom left": "[position-area:bottom_span-left] [margin:0.25rem_0_0]",
+		"bottom right": "[position-area:bottom_span-right] [margin:0.25rem_0_0]",
+		"top left": "[position-area:top_span-left] [margin:0_0_0.25rem]",
+		"top right": "[position-area:top_span-right] [margin:0_0_0.25rem]",
 	};
-
 	/**
-	 * At the pointer: below and to the right of the anchor, flipped on either axis where it would
-	 * leave the viewport. The minimum width matters: a popover with an automatic width shrinks to
-	 * the room left beside the anchor instead of overflowing it, and only an overflow triggers a flip.
+	 * The popover's placement classes. At the pointer the minimum width matters: a popover with an
+	 * automatic width shrinks to the room left beside the anchor instead of overflowing it, and the
+	 * side is chosen from the width it has.
 	 */
-	const POINTER_CLASSES =
-		"min-w-56 [position-area:bottom_span-right] [margin:0.25rem_0_0] [position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline]";
+	let placementClasses = $derived.by(() => {
+		const shown = sides ?? wanted;
+		const area = AREA_CLASSES[`${shown.block} ${shown.inline}`] ?? AREA_CLASSES["bottom left"];
+		return `${at ? "min-w-56" : ""} ${area} ${placing ? "invisible" : ""}`;
+	});
 
 	async function run(item: ContextMenuItem) {
 		popoverEl?.hidePopover();
@@ -185,11 +216,8 @@
 		id={popoverId}
 		bind:this={popoverEl}
 		popover="auto"
-		class="{at
-			? POINTER_CLASSES
-			: positionClasses[
-					position ?? 'bottom left'
-				]} h-auto overflow-hidden fixed bg-oxford rounded-md mt-1 text-current px-0 pt-3 pb-4 border border-current/0 text-0.9em max-h-400px {popoverClasses}"
+		class="{placementClasses} h-auto overflow-hidden fixed bg-oxford rounded-md mt-1 text-current px-0 pt-3 pb-4 border border-current/0 text-0.9em max-h-400px {popoverClasses}"
+		onbeforetoggle={onBeforeToggle}
 		ontoggle={onToggle}
 		onfocusout={onFocusOut}
 	>
