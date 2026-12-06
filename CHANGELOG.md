@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.293.0] - 2026-12-06
+
 ### Added
 
 - **The stem player's transport floats.** On the song page, from the md

@@ -4,6 +4,32 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.293.0] - 2026-12-06
+
+### Added
+
+- **The stem player's transport stays in reach.** On a song's page the
+  transport now stays at the top of the window while you scroll down
+  through the stems, so Play is there from the last row of a long
+  song. On a phone it stays where it was.
+
+### Changed
+
+- **The Acoustic Guitar's G♯ below middle C rings true.** That one note
+  thinned to the octave above as it rang; it now sounds like its
+  neighbors.
+
+### Fixed
+
+- **Dragging a stem down the list works again.** A stem dragged down
+  by its grip could stop following, stay dimmed and snap back after a
+  reload. Rows in the other lists you can drag (a project's songs, a
+  set list, a show's sets, a session's recordings) now also move when
+  the pointer reaches the next row, not a row early.
+- **Menus that open upward keep their background.** In Chrome and
+  Safari on a Mac, a stem's ⋯ menu near the bottom of the window could
+  appear with no background, the rows showing through it.
+
 ## [0.292.3] - 2026-12-06
 
 ### Fixed
