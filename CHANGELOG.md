@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.292.3] - 2026-12-06
+
 ### Fixed
 
 - **A bass string left to ring no longer reads an octave high.** As the

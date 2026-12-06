@@ -4,6 +4,15 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.292.3] - 2026-12-06
+
+### Fixed
+
+- **The tuner no longer mistakes a ringing bass string for the octave
+  above.** An open A left to ring could light the G string a couple of
+  seconds after the pluck. The needle was never wrong, only which
+  string was shown.
+
 ## [0.292.2] - 2026-12-05
 
 Maintenance release with no user-visible changes.
