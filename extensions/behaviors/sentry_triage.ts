@@ -239,7 +239,7 @@ async function triage(context: Context): Promise<{ name: string }[]> {
 
 export const behavior = {
 	type: "@kevin/sentry-triage",
-	version: "2026.11.06.2",
+	version: "2026.12.06.1",
 	description:
 		"Sentry triage: production's unresolved issues as data, and a headless Claude Code diagnosing the newest ones, with a pull request against dev when the fix is small",
 	globalArguments: GlobalArgsSchema,
