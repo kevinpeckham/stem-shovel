@@ -7,6 +7,26 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## Svelte 5.58.1 to 5.60.2: a keyed each can throw as its branch is replaced (2026-12-06)
+
+`TypeError: Cannot read properties of undefined (reading 'e')` in
+`reconcile` (svelte's `each.js`), from the each block's `commit`, with no
+frame of the app's in the stack. Since 5.58.1 the commit reads the list
+again as the committing batch sees it; when the same flush has already
+replaced the branch the block lives in, that list can hold a key the
+block never built an item for. Upstream:
+[sveltejs/svelte#19371](https://github.com/sveltejs/svelte/issues/19371),
+open, with a fix in review (#19372, not in 5.60.2); 5.58.0 and 5.57.3 do
+not have it. Production saw it once, the day v0.292.2 took Svelte from
+5.57.3 to 5.59.2: two events a second apart in one session, on arriving
+at the front page from a sign-in that followed a sign-out
+(STEM-SHOVEL-8S). Not reproduced: `.screenshots/signin-home.mjs` walks
+the same trail through the real controls, four times on dev and six on
+staging's build, without an error. Before the next Svelte bump, read
+that issue: take a release that carries the fix. If the error returns
+for more people first, the way back is `svelte` pinned to 5.58.0, as a
+release of its own.
+
 ## A ringing bass string reads an octave high once its second harmonic takes over (2026-12-05)
 
 A plucked bass string's fundamental dies faster than its octave. In the
