@@ -24,9 +24,21 @@ the classical guitar 3 in 5,416, an octave low inside one pluck; 0.99
 starts to cost more than it saves (`PEAK_TOLERANCE` in
 `src/lib/audio/pitch.ts`). Found when Kevin asked for a test of a
 five-string's low B on the chord player's bass samples: the low B read
-correctly; the open A did not (`input.bass.test.ts`). One sample in the
-classical guitar's set, `static/kits/guitar/Gs3.mp3`, reads a note
-other than its name throughout, whatever the tolerance: not looked into.
+correctly; the open A did not (`input.bass.test.ts`).
+
+No tolerance holds the octave once the fundamental is gone, and one
+recording in the app shows it: the classical guitar's G♯3
+(`static/kits/guitar/Gs3.mp3`). It is named correctly (it reads 209 Hz
+for its first 0.7 s, and FreePats' own instrument file maps it to that
+key), but its fundamental falls 24 dB below its octave within a second
+and 34 dB by two, where the G3 and A3 beside it stay within 0 and 9 dB.
+From 0.8 s the note reads 417 Hz, G♯4, and rightly: what is left is a
+G♯4. Likely that guitar's body resonance, which sits near 200 Hz on a
+classical guitar and drains a note there fast (not checked beyond the
+measurement). The other 78 sampled notes (47 guitar, 19 electric
+guitar, 12 bass) read as named, within 16 cents. Only a tuner that
+remembers the octave it first heard would keep such a note's name while
+it rings; ours does not (looked into 2026-12-06, when Kevin asked).
 
 ## jsdom 31 writes a transform back in its short form (2026-12-05)
 
