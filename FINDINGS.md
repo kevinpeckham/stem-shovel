@@ -7,6 +7,34 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A row dragged down a keyed list loses its pointer capture (2026-12-06)
+
+The drag-to-reorder lists pressed a grip, called `setPointerCapture` on
+it and listened for `pointermove` and `pointerup` on the grip alone. As
+rows trade places a keyed `{#each}` moves elements in the page, and
+which ones it moves is its own business: dragged up, the neighbors
+moved and the grip kept its capture; dragged down, the dragged row
+itself was taken out and put back, and a browser releases capture from
+an element that leaves the document (`lostpointercapture` fires). The
+moves and the lift then went to whatever was under the pointer: the row
+stopped following, stayed dimmed for good, and the order was never
+saved, so a reload put it back. The build before the December
+framework bumps did the same (checked on its preview deployment), so it
+did not come with them; when it began was not found. The drag now
+follows the pointer from the window (`utils/followPointer.ts`). The
+stall was seen in the stem player; the four other lists dragged the
+same way (the project page's songs, a set list's rows, a show's sets, a
+session's recordings) got the same change, though the project page did
+not stall when tried: which rows a list moves decides it. Two smaller
+things surfaced with it:
+`dropIndexAt` counted the dragged row's own middle, so a row dragged
+down jumped a place ahead of the pointer after a few pixels (which is
+what made the stall so easy to reach); and Node's `EventTarget` does not
+remove a capturing listener when `removeEventListener` is given a bare
+`true`, only `{ capture: true }`, where a browser takes either. Found
+when Kevin reported a stem reorder that stalled and snapped back;
+`tests/e2e/player.spec.ts` drags a row down and back.
+
 ## Svelte 5.58.1 to 5.60.2: a keyed each can throw as its branch is replaced (2026-12-06)
 
 `TypeError: Cannot read properties of undefined (reading 'e')` in

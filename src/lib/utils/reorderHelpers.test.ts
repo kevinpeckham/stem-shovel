@@ -9,12 +9,27 @@ describe("dropIndexAt", () => {
 		{ top: 40, height: 40 },
 		{ top: 80, height: 40 },
 	];
-	test("the first row whose middle the pointer is above; the last when below them all", () => {
-		expect(dropIndexAt(boxes, 10)).toBe(0);
-		expect(dropIndexAt(boxes, 25)).toBe(1);
-		expect(dropIndexAt(boxes, 65)).toBe(2);
-		expect(dropIndexAt(boxes, 500)).toBe(2);
-		expect(dropIndexAt([], 5)).toBe(0);
+	test("a row dragged down moves once the pointer is past the middle of the row below, not its own", () => {
+		expect(dropIndexAt(boxes, 25, 0)).toBe(0);
+		expect(dropIndexAt(boxes, 59, 0)).toBe(0);
+		expect(dropIndexAt(boxes, 65, 0)).toBe(1);
+		expect(dropIndexAt(boxes, 105, 0)).toBe(2);
+		expect(dropIndexAt(boxes, 500, 0)).toBe(2);
+	});
+	test("a row dragged up moves once the pointer is past the middle of the row above", () => {
+		expect(dropIndexAt(boxes, 65, 2)).toBe(2);
+		expect(dropIndexAt(boxes, 55, 2)).toBe(1);
+		expect(dropIndexAt(boxes, 10, 2)).toBe(0);
+		expect(dropIndexAt(boxes, -50, 2)).toBe(0);
+	});
+	test("a row in the middle stays while the pointer is between its neighbors' middles", () => {
+		expect(dropIndexAt(boxes, 21, 1)).toBe(1);
+		expect(dropIndexAt(boxes, 99, 1)).toBe(1);
+		expect(dropIndexAt(boxes, 19, 1)).toBe(0);
+		expect(dropIndexAt(boxes, 101, 1)).toBe(2);
+	});
+	test("no rows: the top", () => {
+		expect(dropIndexAt([], 5, 0)).toBe(0);
 	});
 });
 

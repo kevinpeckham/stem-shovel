@@ -19,6 +19,7 @@
 	import { slugify } from "#lib/utils/slugify.js";
 	import { reorderSongs, updateProject } from "#lib/remote/projects.remote.js";
 	import { dropIndexAt } from "#lib/utils/dropIndexAt.js";
+	import { followPointer } from "#lib/utils/followPointer.js";
 	import { moveId } from "#lib/utils/moveId.js";
 	import { reorderById } from "#lib/utils/reorderById.js";
 	import { reorderWithinGroup } from "#lib/utils/reorderWithinGroup.js";
@@ -136,6 +137,8 @@
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 		dragging = { id: song.id, group: groupOf(song) };
 		orderAtStart = order();
+		// From the window: the dragged row is itself moved in the page as rows trade places, which takes the grip's capture.
+		followPointer(e.pointerId, { move: (move) => gripMove(move, song), end: gripUp });
 	}
 	function gripMove(e: PointerEvent, song: Song) {
 		if (dragging?.id !== song.id) return;
@@ -144,11 +147,13 @@
 				`[data-song-group="${dragging.group}"] [data-song-row]`,
 			),
 		];
+		const from = groupIds(dragging.group).indexOf(song.id);
 		const index = dropIndexAt(
 			rows.map((r) => r.getBoundingClientRect()),
 			e.clientY,
+			from,
 		);
-		if (groupIds(dragging.group).indexOf(song.id) !== index) moveWithin(song, index);
+		if (from !== index) moveWithin(song, index);
 	}
 	function gripUp() {
 		if (!dragging) return;
@@ -777,9 +782,6 @@
 		aria-label="Move {song.title}"
 		title="Drag to reorder, or use the arrow keys"
 		onpointerdown={(e) => gripDown(e, song)}
-		onpointermove={(e) => gripMove(e, song)}
-		onpointerup={gripUp}
-		onpointercancel={gripUp}
 		onkeydown={(e) => gripKey(e, song)}
 	>
 		<span class="i-ph-dots-six-vertical block text-18px" aria-hidden="true"></span>

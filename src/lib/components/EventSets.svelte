@@ -3,6 +3,7 @@
 	import type { EventSetRow } from "#lib/server/data.js";
 	import { notify } from "#lib/state/notifications.svelte.js";
 	import { dropIndexAt } from "#lib/utils/dropIndexAt.js";
+	import { followPointer } from "#lib/utils/followPointer.js";
 	import { errorMessage } from "#lib/utils/errorMessage.js";
 	import { moveId } from "#lib/utils/moveId.js";
 	import { reorderById } from "#lib/utils/reorderById.js";
@@ -59,15 +60,18 @@
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 		dragging = row.id;
 		orderAtStart = ids();
-	}
-	function gripMove(e: PointerEvent, row: EventSetRow) {
+		// From the window: the dragged row is itself moved in the page as rows trade places, which takes the grip's capture.
 		const list = (e.currentTarget as HTMLElement).closest("ol");
+		followPointer(e.pointerId, { move: (move) => gripMove(move, row, list), end: gripUp });
+	}
+	function gripMove(e: PointerEvent, row: EventSetRow, list: HTMLElement | null) {
 		if (dragging !== row.id || !list) return;
 		const boxes = [...list.querySelectorAll<HTMLElement>("[data-event-set]")].map((el) =>
 			el.getBoundingClientRect(),
 		);
-		const index = dropIndexAt(boxes, e.clientY);
-		if (ids().indexOf(row.id) !== index) moveTo(row.id, index);
+		const from = ids().indexOf(row.id);
+		const index = dropIndexAt(boxes, e.clientY, from);
+		if (from !== index) moveTo(row.id, index);
 	}
 	function gripUp() {
 		if (!dragging) return;
@@ -127,9 +131,6 @@
 							aria-label="Move {row.title}"
 							title="Drag to reorder, or use the arrow keys"
 							onpointerdown={(e) => gripDown(e, row)}
-							onpointermove={(e) => gripMove(e, row)}
-							onpointerup={gripUp}
-							onpointercancel={gripUp}
 							onkeydown={(e) => gripKey(e, row)}
 						>
 							<span class="i-ph-dots-six-vertical block text-18px" aria-hidden="true"></span>

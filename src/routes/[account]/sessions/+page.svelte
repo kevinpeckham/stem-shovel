@@ -40,6 +40,7 @@
 	import { postJson, saveAs, uploadSessionFile, type SessionReservation } from "#lib/upload.js";
 	import { downloadBuilt } from "#lib/utils/downloadBuilt.js";
 	import { dropIndexAt } from "#lib/utils/dropIndexAt.js";
+	import { followPointer } from "#lib/utils/followPointer.js";
 	import { errorMessage } from "#lib/utils/errorMessage.js";
 	import { formatBytes } from "#lib/utils/formatBytes.js";
 	import { formatDate } from "#lib/utils/formatDate.js";
@@ -166,6 +167,11 @@
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 		draggingRecording = { id: r.id, sessionId: s.id };
 		recordingOrderAtStart = recordingIds(s);
+		// From the window: the dragged row is itself moved in the page as rows trade places, which takes the grip's capture.
+		followPointer(e.pointerId, {
+			move: (move) => recordingGripMove(move, s, r),
+			end: () => recordingGripUp(s),
+		});
 	}
 	function recordingGripMove(e: PointerEvent, s: Session, r: Recording) {
 		if (draggingRecording?.id !== r.id) return;
@@ -174,11 +180,13 @@
 				`[data-recording-list="${s.id}"] > [data-recording]`,
 			),
 		];
+		const from = recordingIds(s).indexOf(r.id);
 		const index = dropIndexAt(
 			rows.map((row) => row.getBoundingClientRect()),
 			e.clientY,
+			from,
 		);
-		if (recordingIds(s).indexOf(r.id) !== index) moveRecording(s, r, index);
+		if (from !== index) moveRecording(s, r, index);
 	}
 	function recordingGripUp(s: Session) {
 		if (!draggingRecording) return;
@@ -1052,9 +1060,6 @@
 												aria-label="Move {titleOf(r)}"
 												title="Drag to reorder, or use the arrow keys"
 												onpointerdown={(e) => recordingGripDown(e, s, r)}
-												onpointermove={(e) => recordingGripMove(e, s, r)}
-												onpointerup={() => recordingGripUp(s)}
-												onpointercancel={() => recordingGripUp(s)}
 												onkeydown={(e) => recordingGripKey(e, s, r)}
 											>
 												<span class="i-ph-dots-six-vertical block text-18px" aria-hidden="true"

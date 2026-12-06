@@ -7,6 +7,7 @@
 		snapshotLocalMix,
 	} from "#lib/audio/localMix.js";
 	import { dropIndexAt } from "#lib/utils/dropIndexAt.js";
+	import { followPointer } from "#lib/utils/followPointer.js";
 	import { moveId } from "#lib/utils/moveId.js";
 	import { StemEngine } from "#lib/audio/engine.svelte.js";
 	import { DeviceKeep } from "#lib/audio/deviceKeep.svelte.js";
@@ -379,15 +380,18 @@
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 		dragging = id;
 		orderAtStart = order();
+		// From the window: the dragged row is itself moved in the page as rows trade places, which takes the grip's capture.
+		followPointer(e.pointerId, { move: gripMove, end: gripUp });
 	}
 	function gripMove(e: PointerEvent) {
 		if (!dragging || !rowsEl) return;
 		const rows = [...rowsEl.querySelectorAll<HTMLElement>("[data-stem-row]")];
+		const from = order().indexOf(dragging);
 		const index = dropIndexAt(
 			rows.map((r) => r.getBoundingClientRect()),
 			e.clientY,
+			from,
 		);
-		const from = order().indexOf(dragging);
 		if (from !== index) moveTo(dragging, index);
 	}
 	function gripUp() {
@@ -611,9 +615,6 @@
 		aria-label="Move {stem.label}"
 		title="Drag to reorder, or use the arrow keys"
 		onpointerdown={(e) => gripDown(e, stem.id)}
-		onpointermove={gripMove}
-		onpointerup={gripUp}
-		onpointercancel={gripUp}
 		onkeydown={(e) => gripKey(e, stem.id)}
 	>
 		<span class="i-ph-dots-six-vertical block text-16px" aria-hidden="true"></span>

@@ -8,6 +8,23 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Fixed
+
+- **A stem dragged down no longer stalls and snaps back.** In the stem
+  player a row dragged down by its grip stopped following after one
+  place, stayed dimmed, and its order was never saved: the list moved
+  the dragged row's own element, which took the pointer's capture from
+  the grip, and the grip alone was listening. The drag now follows the
+  pointer from the window (`utils/followPointer.ts`; FINDINGS.md).
+  Dragging up was not affected. The four other lists dragged the same
+  way (the project page's songs, a set list's rows, a show's sets, a
+  session's recordings) follow the pointer the same way now; the
+  project page did not stall when tried, the others were not tried.
+- **A dragged row moves when the pointer passes its neighbor's middle,
+  down as well as up.** Going down it moved as soon as the pointer
+  passed its own middle and sat a place ahead of the pointer
+  (`dropIndexAt` now leaves the dragged row's box out).
+
 ### Changed
 
 - **The Acoustic Guitar's G♯3 plays from the G3 sample.** FreePats'
@@ -19,6 +36,9 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ### Technical
 
+- **A browser test drags a stem row down and back**
+  (`tests/e2e/player.spec.ts`): the drag ends, the order is saved, and
+  the song is left as found. No test had dragged a row by the pointer.
 - **Every sampled note is held to its name** (`sampledInstruments.test.ts`):
   each file in `static/kits/{bass,guitar,eguitar}` is listed and each
   listed note has its file, and each recording reads as the note it is
