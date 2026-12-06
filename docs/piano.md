@@ -492,8 +492,11 @@ E1 to D#2, an octave under the key, for the chord player's notes mode)
 the Electric Guitar (direct) (FreePats' FSBS direct set, a Fender's raw
 bridge-pickup signal, nineteen notes C2 to C#6, dry, for the Practice
 Amp; docs/practice-amp.md, "Demo through the chord player"),
-and the Acoustic Guitar (the Spanish classical guitar, forty-eight notes
-G1 to C6). `src/lib/audio/sampledInstruments.ts` is the one module for
+and the Acoustic Guitar (the Spanish classical guitar, forty-seven notes
+G1 to C6; FreePats' G♯3 is left out since 2026-12-06, because its
+fundamental dies within a second and the note rings on as G♯4, so the G3
+plays that key a semitone up, and `sampledInstruments.test.ts` holds
+every sample to the note it is named for). `src/lib/audio/sampledInstruments.ts` is the one module for
 both: a spec per instrument (notes, transpose, release, level and cutoff
 curves), `warmSamples` fetching the mp3s from static/kits/<id> nearest
 middle C first, `loadSamples` decoding each as it lands, and

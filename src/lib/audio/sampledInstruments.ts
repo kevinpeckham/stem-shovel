@@ -39,12 +39,13 @@ export const SAMPLED: Record<SampledInstrumentId, SampledSpec> = {
 		level: [0.35, 1],
 		cutoff: [1200, 6200],
 	},
-	// FreePats' Spanish classical guitar: G1 to C6 with gaps, at pitch.
+	// FreePats' Spanish classical guitar: G1 to C6 with gaps, at pitch. Their G♯3 (56) is left
+	// out: its fundamental dies within a second and the note rings on as G♯4, so the G3 covers it.
 	guitar: {
 		notes: [
-			31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 43, 45, 47, 48, 50, 52, 53, 54, 55, 56, 57, 58,
-			59, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82,
-			83, 84,
+			31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 43, 45, 47, 48, 50, 52, 53, 54, 55, 57, 58, 59,
+			60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83,
+			84,
 		],
 		transpose: 0,
 		release: 0.06,

@@ -8,6 +8,22 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Changed
+
+- **The Acoustic Guitar's G♯3 plays from the G3 sample.** FreePats'
+  G♯3 recording is named right but its fundamental dies within a
+  second, leaving the octave above: the note thinned as it rang, and
+  any test that played it read G♯4. The file is gone from
+  `static/kits/guitar` and the key plays the G3 a semitone up, as the
+  set's six other gaps do.
+
+### Technical
+
+- **Every sampled note is held to its name** (`sampledInstruments.test.ts`):
+  each file in `static/kits/{bass,guitar,eguitar}` is listed and each
+  listed note has its file, and each recording reads as the note it is
+  named for while it rings.
+
 ## [0.292.3] - 2026-12-06
 
 ### Fixed
