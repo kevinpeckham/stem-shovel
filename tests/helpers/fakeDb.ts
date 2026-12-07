@@ -664,6 +664,10 @@ export function fakeDb(fixtures: Fixtures = {}) {
 	function update(table: Table) {
 		return {
 			set(values: Row) {
+				// As Drizzle does (its `mapUpdateSet`), and at the same moment: `.set()` itself throws, before any
+				// query, when no value is defined. Production met it in `finishStemMetadata` (STEM-SHOVEL-82).
+				if (!Object.values(values).some((value) => value !== undefined))
+					throw new Error("No values to set");
 				const state: { where?: SQL } = {};
 				const run = () => {
 					calls.push({ op: "update", table: getTableName(table), values, where: state.where });

@@ -217,14 +217,14 @@ describe("deleteSongRows", () => {
 		expect(deletes()).not.toContain("set_list_item");
 	});
 	test("without comments the versions' delete is skipped", async () => {
-		fake.reset({ song: [{ id: "s1", accountId: "a1" }] });
+		fake.reset({ song: [{ id: "s1", accountId: "a1", title: "One" }] });
 		await deleteSongRows(["s1"]);
 		expect(deletes()).not.toContain("comment_version");
 		expect(deletes()).toContain("comment");
 	});
 	test("the song's dashboard pins go, not a project's or a session's with the same id", async () => {
 		fake.reset({
-			song: [{ id: "s1", accountId: "a1" }],
+			song: [{ id: "s1", accountId: "a1", title: "One" }],
 			dashboardPin: [
 				{ userId: "u1", kind: "song", targetId: "s1", accountId: "a1" },
 				{ userId: "u2", kind: "song", targetId: "s2", accountId: "a1" },
@@ -253,8 +253,8 @@ describe("deleteProjectRows", () => {
 				{ id: "p2", accountId: "a1" },
 			],
 			song: [
-				{ id: "s1", projectId: "p1", accountId: "a1" },
-				{ id: "s2", projectId: "p2", accountId: "a1" },
+				{ id: "s1", projectId: "p1", accountId: "a1", title: "One" },
+				{ id: "s2", projectId: "p2", accountId: "a1", title: "Two" },
 			],
 		}),
 	);
@@ -491,8 +491,8 @@ describe("deleteAccountRows", () => {
 				{ id: "p2", accountId: "a2" },
 			],
 			song: [
-				{ id: "s1", accountId: "a1", projectId: "p1" },
-				{ id: "s0", accountId: "a1", projectId: null },
+				{ id: "s1", accountId: "a1", projectId: "p1", title: "One" },
+				{ id: "s0", accountId: "a1", projectId: null, title: "Loose" },
 			],
 			artist: [{ id: "ar1", accountId: "a1" }],
 			idea: [{ id: "i1", accountId: "a1" }],

@@ -9692,7 +9692,13 @@ export async function stemForMetadata(stemId: string) {
 	return row?.url ? row : null;
 }
 
-/** Fills the stem's metadata the measuring found, where the row had none; what was there stands. */
+/**
+ * Fills the stem's metadata the measuring found, where the row had none;
+ * what was there stands. Nothing is written when the row lacks nothing:
+ * two visits can schedule the same stem, the second measuring then ends
+ * after the first filled the row, and Drizzle refuses an update with no
+ * values ("No values to set", STEM-SHOVEL-82).
+ */
 export async function finishStemMetadata(
 	stemId: string,
 	m: { peaks: number[]; durationSeconds: number; channels: number; sampleRate?: number | null },
@@ -9702,15 +9708,14 @@ export async function finishStemMetadata(
 		columns: { peaks: true, durationSeconds: true, channels: true, sampleRate: true },
 	});
 	if (!row) return;
-	await db
-		.update(stem)
-		.set({
-			...(row.peaks === null ? { peaks: m.peaks } : {}),
-			...(row.durationSeconds === null ? { durationSeconds: m.durationSeconds } : {}),
-			...(row.channels === null ? { channels: m.channels } : {}),
-			...(row.sampleRate === null && m.sampleRate ? { sampleRate: m.sampleRate } : {}),
-		})
-		.where(eq(stem.id, stemId));
+	const missing = {
+		...(row.peaks === null ? { peaks: m.peaks } : {}),
+		...(row.durationSeconds === null ? { durationSeconds: m.durationSeconds } : {}),
+		...(row.channels === null ? { channels: m.channels } : {}),
+		...(row.sampleRate === null && m.sampleRate ? { sampleRate: m.sampleRate } : {}),
+	};
+	if (Object.keys(missing).length === 0) return;
+	await db.update(stem).set(missing).where(eq(stem.id, stemId));
 }
 
 /** Which of a song's ready stems still want a rendition (never tried, failed a while ago, or stuck). */

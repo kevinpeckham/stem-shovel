@@ -817,6 +817,32 @@ describe("stem metadata measured after the fact", () => {
 		await finishStemMetadata("s1", { peaks: [0.5, 1], durationSeconds: 4, channels: 1 });
 		expect(row("stem", "s1")).toMatchObject({ peaks: [0.5, 1], durationSeconds: 9, channels: 1 });
 	});
+	test("finishStemMetadata writes nothing for a stem another pass already filled", async () => {
+		// Two visits schedule the same stem; the second measuring ends after the first wrote everything.
+		// Drizzle refuses an update with no values ("No values to set", STEM-SHOVEL-82), as the fake does.
+		const { finishStemMetadata } = await import("./data");
+		const full = { peaks: [0.25], durationSeconds: 9, channels: 2, sampleRate: 48000 };
+		reset({ stem: [stem("s1", { status: "ready", url: "https://b/s1.wav", ...full })] });
+		await expect(
+			finishStemMetadata("s1", {
+				peaks: [0.5, 1],
+				durationSeconds: 4,
+				channels: 1,
+				sampleRate: 44100,
+			}),
+		).resolves.toBeUndefined();
+		expect(row("stem", "s1")).toMatchObject(full);
+		expect(callsTo("update", "stem")).toEqual([]);
+	});
+	test("finishStemMetadata writes nothing when only the sample rate is missing and the probe found none", async () => {
+		const { finishStemMetadata } = await import("./data");
+		const full = { peaks: [0.25], durationSeconds: 9, channels: 2, sampleRate: null };
+		reset({ stem: [stem("s1", { status: "ready", url: "https://b/s1.wav", ...full })] });
+		await expect(
+			finishStemMetadata("s1", { peaks: [0.5, 1], durationSeconds: 4, channels: 1 }),
+		).resolves.toBeUndefined();
+		expect(callsTo("update", "stem")).toEqual([]);
+	});
 });
 
 describe("stem MIDI files", () => {
