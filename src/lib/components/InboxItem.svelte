@@ -3,9 +3,10 @@
 	import { goto } from "$app/navigation";
 	import { notify } from "#lib/state/notifications.svelte.js";
 	import { errorMessage } from "#lib/utils/errorMessage.js";
+	import { followLink } from "#lib/utils/followLink.js";
 	import { formatWhen } from "#lib/utils/formatWhen.js";
 
-	/** One inbox notification as a row (the inbox and the dashboard): opening it reads it and goes where it points. */
+	/** One inbox notification as a row (the inbox and the dashboard): opening it reads it and goes where it points, a page of the app or an address the server alone answers (`followLink`). */
 	interface Props {
 		item: {
 			id: string;
@@ -41,7 +42,7 @@
 		} catch (e) {
 			notify(errorMessage(e), { kind: "error" });
 		}
-		await goto(item.href || "/inbox", { refreshAll: true });
+		await followLink(item.href || "/inbox", (to) => goto(to, { refreshAll: true }));
 	}
 </script>
 
