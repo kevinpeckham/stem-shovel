@@ -296,7 +296,11 @@ describe("DemoPanel, a file the browser cannot play", () => {
 		render(DemoPanel, { demos: [demo("d1", { playbackUrl: null })] });
 		await fireEvent.click(screen.getByRole("button", { name: "Play Take d1" }));
 		await vi.waitFor(() => expect(h.notify).toHaveBeenCalledTimes(1));
-		expect(h.notify).toHaveBeenCalledWith(expect.stringMatching(/MP3 copy/), { kind: "info" });
+		// One id, so a second press replaces the notice instead of stacking another.
+		expect(h.notify).toHaveBeenCalledWith(expect.stringMatching(/MP3 copy/), {
+			kind: "info",
+			id: "demo-refused",
+		});
 		expect(pause).toHaveBeenCalled();
 		expect(screen.getByRole("button", { name: "Play Take d1" })).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
@@ -316,7 +320,26 @@ describe("DemoPanel, a file the browser cannot play", () => {
 		render(DemoPanel, { demos: [demo("d1")] });
 		await fireEvent.click(screen.getByRole("button", { name: "Play Take d1" }));
 		await vi.waitFor(() => expect(h.notify).toHaveBeenCalledTimes(1));
-		expect(h.notify).toHaveBeenCalledWith(expect.any(String), { kind: "error" });
+		expect(h.notify).toHaveBeenCalledWith(expect.any(String), {
+			kind: "error",
+			id: "demo-refused",
+		});
+	});
+
+	test("the transport shows the measured length, or 0:00.0, never NaN, when the file gave the element none", async () => {
+		// A file the element could not read leaves its duration NaN (jsdom's is NaN too).
+		const { rerender } = render(DemoPanel, {
+			demos: [demo("d1", { playbackUrl: null, durationSeconds: 204.6 })],
+		});
+		await fireEvent.click(screen.getByRole("button", { name: "Play Take d1" }));
+		await vi.waitFor(() => expect(h.notify).toHaveBeenCalled());
+		await fireEvent(document.querySelector("audio")!, new Event("durationchange"));
+		const transport = () => screen.getByLabelText("Demo recordings").textContent ?? "";
+		expect(transport()).not.toContain("NaN");
+		expect(transport()).toContain("/ 3:24.6");
+		await rerender({ demos: [demo("d1", { playbackUrl: null })] });
+		expect(transport()).not.toContain("NaN");
+		expect(transport()).toContain("/ 0:00.0");
 	});
 
 	test("a play that another demo's interrupted says nothing and quiets nothing", async () => {

@@ -117,7 +117,8 @@
 			if (!told || current !== playing.id) return;
 			el.pause();
 			paused = true;
-			notify(told.message, { kind: told.kind });
+			// One id: a second press replaces the notice, it does not stack another.
+			notify(told.message, { kind: told.kind, id: "demo-refused" });
 		}
 	}
 	/** Play or pause the current demo. */
@@ -238,7 +239,8 @@
 			{#if track}
 				<p class="truncate font-500">{track.label}</p>
 				<p class="text-sm text-dim tabular-nums">
-					{formatTime(currentTime)} / {formatTime(duration)} · {index + 1} of {demos.length}
+					{formatTime(currentTime)} / {formatTime(duration || track.durationSeconds || 0)} · {index +
+						1} of {demos.length}
 				</p>
 			{:else if demos.length}
 				<p class="text-dim">

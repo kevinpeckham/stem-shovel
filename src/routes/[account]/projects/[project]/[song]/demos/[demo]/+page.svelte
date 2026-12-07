@@ -67,7 +67,7 @@
 			if (!told) return;
 			el.pause();
 			paused = true;
-			notify(told.message, { kind: told.kind });
+			notify(told.message, { kind: told.kind, id: "demo-refused" });
 			if (!demo.playbackUrl) void refreshAll();
 		}
 	}
