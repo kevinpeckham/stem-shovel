@@ -87,7 +87,7 @@
 		"@barmark/listen": "0.2.6",
 		"@barmark/midi": "0.4.4",
 		"@barmark/musicxml": "0.11.0",
-		"@barmark/render": "0.25.0",
+		"@barmark/render": "0.26.1",
 		"@barmark/score": "0.12.0",
 		"@barmark/sync": "0.4.6",
 		"@better-auth/passkey": "1.7.28",

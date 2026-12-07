@@ -9,7 +9,7 @@
         "@barmark/listen": "0.2.6",
         "@barmark/midi": "0.4.4",
         "@barmark/musicxml": "0.11.0",
-        "@barmark/render": "0.25.0",
+        "@barmark/render": "0.26.1",
         "@barmark/score": "0.12.0",
         "@barmark/sync": "0.4.6",
         "@better-auth/passkey": "1.7.28",
@@ -130,7 +130,7 @@
 
     "@barmark/musicxml": ["@barmark/musicxml@0.11.0", "", { "dependencies": { "barmark": ">=0.27.0 <1.0.0", "fast-xml-parser": "5.12.1" } }, "sha512-ktCk2GSn6UlqBwTJubdE4HORfgObmRDNKXQLv161IvazUANYW0X1KK+IFfRRW3inyb/zqew3WhovfGcemSBFYQ=="],
 
-    "@barmark/render": ["@barmark/render@0.25.0", "", { "dependencies": { "@barmark/fretboard": ">=0.1.0 <1.0.0", "barmark": ">=0.27.0 <1.0.0" } }, "sha512-6lgEHu+4dlat7OmeYwAFpJxeBPE6VwFXS/TicF7gYMVG7eTMrl9uNMpmUG9i70orl9hxX903Qu4paLcbmcEeMg=="],
+    "@barmark/render": ["@barmark/render@0.26.1", "", { "dependencies": { "@barmark/fretboard": ">=0.1.0 <1.0.0", "barmark": ">=0.27.0 <1.0.0" } }, "sha512-1X/urdfiR86uUDWwcfUy1RcGKVSkETKhX8HMgs8womdjh5aox/kSCcaf+f9uovSSMj8Y2HeQwzpDm0R0/SjwPw=="],
 
     "@barmark/score": ["@barmark/score@0.12.0", "", { "dependencies": { "@barmark/engraver": "0.1.2", "@barmark/musicxml": ">=0.10.0 <1.0.0", "@barmark/render": ">=0.24.0 <1.0.0", "barmark": ">=0.27.0 <1.0.0", "verovio": "6.4.1" } }, "sha512-ppKSnC/1C6VWTjkRFhUFfqa64Ua8OxZh96UJQ2ANBnatapZjP0NUdTdHt0vTVTR39rkAYzj1zwYbFP0bvsCShg=="],
 

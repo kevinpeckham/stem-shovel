@@ -8,6 +8,15 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Changed
+
+- **`@barmark/render` 0.26.1** (0.25.0 before). Every line of a wrapped
+  chart row starts with its own bar number, written or played, where
+  only a row's first line had one; a wrapped row's bars are shared
+  evenly between its lines; a repeat start keeps its double bar line
+  where its section wraps. No option changed
+  (docs/audio-engine.md "The render 0.26 bump").
+
 ## [0.293.0] - 2026-12-06
 
 ### Added

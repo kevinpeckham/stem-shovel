@@ -1325,6 +1325,36 @@ Kevin's machine, like `db:status`). The packages pin each other exactly
 since a caret range would not reach a minor), so they are bumped
 together, with exact pins in package.json.
 
+### The render 0.26 bump (2026-12-07)
+
+`@barmark/render` 0.26.1 alone (0.25.0 before; Kevin noticed the app
+was behind). No other barmark package moved, the parser is the same
+(barmark 0.29.1), and the lockfile still holds one copy of it. The app
+passes no new option. What changed for the app:
+
+- **Every line of a wrapped row starts with its own bar number**
+  (render 0.26.0). On a phone, or in a narrow chart column, a row of
+  four bars breaks into two lines of two, and the second line had no
+  number: the count down the gutter skipped (2, 6, 10 with a line
+  between each). Now each line shows the number of its first bar (2, 4,
+  6, 8), in the same gutter and type. With the Bar numbers menu on As
+  played, each line shows its bar's played numbers (`29 · 33`, then
+  `30 · 34`). A wrapped system repeats its part labels on every line
+  too.
+- **A plain row wraps evenly** in place of flex wrapping: four bars on
+  two lines are 2 + 2, eight on three are 3, 3, 2, and every line ends
+  with a bar line.
+- **Played numbers take room on a phone.** The gutter is as wide as the
+  widest number any line can show, so on a 390 px phone a row played
+  twice (`29 · 33`) leaves room for one bar a line, and a row played
+  three times (`23 · 25 · 27`) puts its numbers on a line of their own
+  above its bars. Seen on dev's "Eat All the Clocks"; written numbers
+  keep two bars a line there.
+- **A repeat start keeps its double bar line where its section wraps**
+  (0.26.1).
+- A chart wide enough not to wrap is drawn as before but for new
+  attributes on its rows and bars (`--bm-b`, `--bm-i` and the like).
+
 ### The render 0.25 bump (2026-12-03)
 
 `@barmark/render` 0.25.0 with `@barmark/score` 0.12.0,
