@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.294.0] - 2026-12-07
+
 ### Changed
 
 - **A song's chart counts its bars as played by default** (Kevin,

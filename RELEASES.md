@@ -4,6 +4,28 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.294.0] - 2026-12-07
+
+### Changed
+
+- **A song's chart counts its bars as played.** The bar numbers down
+  the side of a chart now count repeats, endings and jumps out, so they
+  match the bar count in the player beside it. The **#** menu above the
+  chart still offers As written, and a browser where you already chose
+  keeps your choice.
+- **Every line of a wrapped chart row has its bar number.** On a phone,
+  or in a narrow chart, a row that breaks onto a second line now shows
+  that line's first bar number too, and the row's bars are shared
+  evenly between its lines.
+
+### Fixed
+
+- **The transport counts bars the same way on every song.** On a song
+  that follows its chart's bar timing, the transport's bar readout
+  could start a repeat again at the bar number it had the first time.
+  It now counts on, as it does everywhere else, and a bar typed as a
+  position or in a comment is read the same way.
+
 ## [0.293.0] - 2026-12-06
 
 ### Added
