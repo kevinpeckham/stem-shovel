@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.294.2] - 2026-12-07
+
 ### Fixed
 
 - **A demo the browser cannot play says so.** A demo plays as it was uploaded until its MP3 copy is made, and a browser may refuse that file (Chrome and Firefox an ALAC Voice Memo, any of them an AIFF or a CAF). Play then went back to Play without a word, and the refusal reached Sentry as an unhandled rejection: Svelte's `bind:paused` calls `play()` itself and throws its rejection again (STEM-SHOVEL-7V, 7W). The Demos view (`DemoPanel`) and a demo's own page now start the element themselves and tell the refusal (`demoPlayRefusal`): a passing notice that the MP3 copy is coming when there is none yet, an error when the copy itself will not play; the demo's page asks for its data again so the next press has the copy. A repeat press replaces the notice (one id), and the transport's length falls back to the measured one, or 0:00.0, where the element has none (it read "NaN:0NaN"). Seen in a browser on dev with the audio answered by bytes that are not audio.

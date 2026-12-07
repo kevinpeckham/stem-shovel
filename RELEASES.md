@@ -4,6 +4,18 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.294.2] - 2026-12-07
+
+### Fixed
+
+- **A demo that would not play now says why.** Right after an upload,
+  before its MP3 copy is made, a browser may not be able to play a
+  demo's file. Play used to do nothing; it now tells you, and the copy
+  is usually ready within a minute.
+- **Inbox items that did nothing when pressed.** A notification that
+  leads to a file, such as a finished DAWproject, or to an older
+  address now opens.
+
 ## [0.294.1] - 2026-12-07
 
 ### Fixed
