@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.294.1] - 2026-12-07
+
 ### Fixed
 
 - **A pickup's beats on a song that follows its chart's timing map.** The transport gave the pickup a full bar's beats over its short span, so the beat count raced through it and a lead-in before it counted back at that false tempo (three seconds of count-in before a one-beat pickup read bar -6 at 0:00, not -1). The pickup now holds the beats the chart writes for it (`pickupShare` in `barGridOfTiming`): a `[1/4]` pickup into 4/4 reads "0 | 4". Bar numbers from bar 1 on were right before and are unchanged. Found by a browser check on a dev song given a pickup and a fitting map.

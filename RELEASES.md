@@ -4,6 +4,15 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.294.1] - 2026-12-07
+
+### Fixed
+
+- **The beat count in a pickup.** On a song that follows its chart's
+  timing, the player's bar count ran through a pickup's beats too fast,
+  and any count-in before it showed the wrong bar. A one-beat pickup
+  now reads as beat 4 of bar 0, and bar 1 is still the first full bar.
+
 ## [0.294.0] - 2026-12-07
 
 ### Changed
