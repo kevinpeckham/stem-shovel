@@ -8,6 +8,16 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Fixed
+
+- **A demo the browser cannot play says so.** A demo plays as it was uploaded until its MP3 copy is made, and a browser may refuse that file (Chrome and Firefox an ALAC Voice Memo, any of them an AIFF or a CAF). Play then went back to Play without a word, and the refusal reached Sentry as an unhandled rejection: Svelte's `bind:paused` calls `play()` itself and throws its rejection again (STEM-SHOVEL-7V, 7W). The Demos view (`DemoPanel`) and a demo's own page now start the element themselves and tell the refusal (`demoPlayRefusal`): a passing notice that the MP3 copy is coming when there is none yet, an error when the copy itself will not play; the demo's page asks for its data again so the next press has the copy. Seen in a browser on dev with the audio answered by bytes that are not audio.
+- **A notification whose link is a file or an old address opens.** The inbox row went there with SvelteKit's `goto`, which rejects an address the app has no page for (`navigation_route_missing`): a finished DAWproject's link (`/f/<code>`) and an address only a redirect serves did nothing when pressed (STEM-SHOVEL-89). The row now falls back to loading the address (`followLink`). Reproduced and confirmed fixed in a browser on dev.
+
+### Technical
+
+- **Measuring a stem that another pass already filled no longer fails.** Two visits can schedule the same stem's measuring; the second ended after the first had written everything, and `finishStemMetadata` sent an update with no values, which Drizzle refuses ("No values to set", STEM-SHOVEL-82, twice in the jobs function on 2026-11-14). It now writes nothing when the row lacks nothing.
+- **The tests' fake database refuses an update with no values**, as Drizzle does and at the same moment (`fakeDb`'s `set`), so the next such update fails a test, not a job. The whole suite ran against it: the only other trips were nine cascade tests whose song rows had no title (the column is not null), now given one.
+
 ## [0.294.1] - 2026-12-07
 
 ### Fixed

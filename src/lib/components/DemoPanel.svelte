@@ -7,6 +7,8 @@
 	import { formatTime } from "#lib/utils/formatTime.js";
 	import { saveAs } from "#lib/upload.js";
 	import { demoMenuItems } from "#lib/utils/demoMenuItems.js";
+	import { demoPlayRefusal } from "#lib/utils/demoPlayRefusal.js";
+	import { notify } from "#lib/state/notifications.svelte.js";
 	import { tick, type Snippet } from "svelte";
 
 	/**
@@ -92,18 +94,44 @@
 		current = id;
 		if ((newComments[id] ?? 0) > 0) onseen?.({ id });
 	}
+	/**
+	 * Starts the element itself, never by writing the bound `paused`: Svelte's
+	 * binding calls `play()` too and throws its rejection again, which nobody
+	 * can catch, so a file the browser refused went back to Play without a
+	 * word and reached Sentry as an unhandled rejection (STEM-SHOVEL-7V, 7W).
+	 * The binding still follows the element (its play and pause events), and
+	 * pausing through it is safe. A refusal of the file is told
+	 * (`demoPlayRefusal`) and the element quieted: `play()` had already
+	 * cleared its paused flag. Anything else (another demo or a pause taking
+	 * over, the browser's autoplay rule) passes in silence, as before.
+	 */
+	async function start() {
+		const el = audio;
+		const playing = track;
+		if (!el || !playing) return;
+		try {
+			await el.play();
+		} catch (e) {
+			const told = demoPlayRefusal(e, !!playing.playbackUrl);
+			// Another demo chosen since is not this one's to quiet.
+			if (!told || current !== playing.id) return;
+			el.pause();
+			paused = true;
+			notify(told.message, { kind: told.kind });
+		}
+	}
+	/** Play or pause the current demo. */
+	function toggle() {
+		if (paused) void start();
+		else paused = true;
+	}
 	/** Play a demo (from its row or the transport); the same demo toggles. */
 	export async function play(id: string) {
-		if (current === id) {
-			paused = !paused;
-			return;
-		}
-		// Swapping `src` fires a pause event that flips the bound state, so start
-		// the new track explicitly once the element has it.
+		if (current === id) return toggle();
+		// Swapping `src` pauses the element, so start the new track once the element has it.
 		makeCurrent(id);
-		paused = false;
 		await tick();
-		await audio?.play().catch(() => {});
+		await start();
 	}
 	export function pause() {
 		paused = true;
@@ -123,7 +151,7 @@
 		return currentTime;
 	}
 	function playAll() {
-		if (track) paused = !paused;
+		if (track) toggle();
 		else if (demos[0]) void play(demos[0].id);
 	}
 	function step(delta: number) {

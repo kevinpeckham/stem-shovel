@@ -64,7 +64,11 @@ settings. It does nothing yet; a provider goes there and nowhere else.
 (since 2026-10-02 a permanent `/go/<kind>/<id>` address from
 `src/lib/utils/permalink.ts`, redirected to the current page by
 `src/routes/go/[kind]/[id]/[...rest]`, so a rename never strands a stored
-link; rows from before carry slug paths, which the slug aliases redirect),
+link; rows from before carry slug paths, which the slug aliases redirect;
+a finished DAWproject's row carries the file's `/f/<code>`, and a row may
+carry an address only a redirect serves, neither of which is a page of the
+app: the inbox row (`InboxItem`) goes there through `followLink`, which
+loads the address when SvelteKit's `goto` rejects it, STEM-SHOVEL-89),
 `subject_id` + `count` for folding, `read_at`, `emailed_at`) and
 `notification_preference` (the opt-ins, the digest mode, `digest_sent_at`,
 the SMS hook), migration 0060; both go with the user, and an account's

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { afterNavigate, replaceState } from "$app/navigation";
+	import { afterNavigate, refreshAll, replaceState } from "$app/navigation";
 	import { page } from "$app/state";
 	import CommentCard from "#lib/components/CommentCard.svelte";
 	import ContextMenu from "#lib/components/ContextMenu.svelte";
@@ -8,7 +8,9 @@
 	import RecordingReview from "#lib/components/RecordingReview.svelte";
 	import SongSharePopover from "#lib/components/SongSharePopover.svelte";
 	import { DEMO_DEFAULT_VOLUME } from "#lib/constants/demoFormats.js";
+	import { notify } from "#lib/state/notifications.svelte.js";
 	import { saveAs } from "#lib/upload.js";
+	import { demoPlayRefusal } from "#lib/utils/demoPlayRefusal.js";
 	import { formatBytes } from "#lib/utils/formatBytes.js";
 	import { formatDate } from "#lib/utils/formatDate.js";
 	import { formatTime } from "#lib/utils/formatTime.js";
@@ -45,6 +47,30 @@
 			.filter(Boolean)
 			.join(" · "),
 	);
+	/**
+	 * Play or pause. The element is started itself, never by writing the
+	 * bound `paused` (DemoPanel's `start` says why): a file the browser
+	 * refuses is told, and without an MP3 copy the page asks for its data
+	 * again, so the next press plays the copy once it is made.
+	 */
+	async function toggle() {
+		if (!paused) {
+			paused = true;
+			return;
+		}
+		const el = audio;
+		if (!el) return;
+		try {
+			await el.play();
+		} catch (e) {
+			const told = demoPlayRefusal(e, !!demo.playbackUrl);
+			if (!told) return;
+			el.pause();
+			paused = true;
+			notify(told.message, { kind: told.kind });
+			if (!demo.playbackUrl) void refreshAll();
+		}
+	}
 	function seekTo(seconds: number) {
 		const at = Math.max(0, length ? Math.min(seconds, length) : seconds);
 		if (audio) audio.currentTime = at;
@@ -169,7 +195,7 @@
 				type="button"
 				class="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-accent text-oxford transition-all hover:shadow-lg hover:shadow-maximumYellow/30 active:scale-95"
 				aria-label={paused ? "Play" : "Pause"}
-				onclick={() => (paused = !paused)}
+				onclick={toggle}
 			>
 				<span class="{paused ? 'i-ph-play-fill' : 'i-ph-pause-fill'} text-20px" aria-hidden="true"
 				></span>

@@ -314,7 +314,14 @@ in three steps driven by `src/lib/upload.ts`:
   retry rules as stem renditions) — browsers cannot all play what phones
   produce, Voice Memos' lossless ALAC `.m4a` for one. The page plays and
   downloads the MP3 once it exists and the original until then; the
-  original stays in Blob. Uploaded from the Uploads menu or song settings,
+  original stays in Blob. Until then a browser may refuse the original:
+  the Demos view and the demo's page start the audio element themselves
+  (never by writing Svelte's bound `paused`, which calls `play()` and
+  throws its rejection again where nothing can catch it; STEM-SHOVEL-7V,
+  7W) and tell a `NotSupportedError` (`demoPlayRefusal`): a passing
+  notice that the MP3 copy is coming, or an error when the copy itself
+  will not play. The song page refreshes itself while a copy renders; the
+  demo's page asks for its data again after a refusal. Uploaded from the Uploads menu or song settings,
   removed from song settings; played and downloaded from the demos view
   of the song page's player box (`DemoPanel.svelte`: a Stems / Demos
   toggle above the box, demos first when a song has demos but no stems).
@@ -544,7 +551,10 @@ schedules `stem-metadata` for such stems (`stemsWantingMetadata`), and
 `measureStemMetadata` in the jobs function fetches the file, reads the
 channels from ffmpeg's probe line and the length and peaks from the PCM
 pass (`measurePeaks`), and fills what the row lacked (`finishStemMetadata`,
-what was there standing). The engine, for its part, runs a clip of unknown
+what was there standing; nothing is written when the row lacks nothing,
+which happens when two visits schedule the same stem and the second
+measuring ends after the first: Drizzle refuses an update with no values,
+STEM-SHOVEL-82). The engine, for its part, runs a clip of unknown
 length (one millisecond) to its source's end once the source decodes
 (`#fillUnknownClips`, saved with the song, not an undo step), so an
 import made before the measuring still comes right on its first open.

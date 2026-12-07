@@ -7,6 +7,51 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## Three library behaviors behind three Sentry issues (2026-12-07)
+
+Each was a one-off in production, and each is how the library is meant to
+work, so it will come back wherever the same call is written again.
+
+**Drizzle refuses an update with no values, in `.set()` itself.**
+`db.update(t).set({})` throws `No values to set` synchronously
+(`mapUpdateSet`), before any query, and values that are `undefined` do
+not count. An update built by spreading only the fields a row lacks
+(`finishStemMetadata`) is empty whenever the row lacks nothing, which a
+second pass over the same row makes happen (STEM-SHOVEL-82). Build the
+object first and return when it is empty. The tests' `fakeDb` now throws
+the same error at the same moment, so a test meets it before production
+does; a fixture row missing a not-null column the code copies (a song
+without a title) trips it too, and the fix there is the fixture.
+
+**SvelteKit 3's `goto` rejects an address the app has no page for.** A
+route served only by a `+server.ts` (a file's `/f/<code>`, a redirect) is
+not in the client's route table, so `goto("/f/abc")` rejects with
+`navigation_route_missing` and nothing happens (SvelteKit 2 fell back to
+a page load). The message in development says what to do: use
+`window.location`. A link read from data (a notification's `href`) can be
+either kind, so go there through `followLink` (`src/lib/utils/`), which
+loads the address when `goto` rejects (STEM-SHOVEL-89, reproduced on dev
+with a probe row).
+
+**Svelte's `bind:paused` throws `play()`'s rejection again.** Writing
+`false` to the bound value makes the binding call `media.play()` and, in
+its own `.catch`, set the value back and rethrow
+(`svelte/src/internal/client/dom/elements/bindings/media.js`). That
+rejection belongs to nobody: a file the browser cannot play
+(`NotSupportedError`) or a play interrupted by the next one
+(`AbortError`) becomes an unhandled rejection in Sentry, and the button
+flips back with no word to the user (STEM-SHOVEL-7V, 7W). An explicit
+`audio.play().catch(…)` beside it does not help, since the binding's own
+call still runs. Where a refusal is possible (a demo before its MP3
+copy), start the element yourself and never write `false` to the bound
+value: the binding still follows the element's play and pause events,
+and writing `true` (pause) is safe. `DemoPanel` and the demo's page do
+this; the other seven `bind:paused` players (sessions, the project
+player, mixes) play files the app rendered and were left as they are. In
+jsdom the element never plays and `paused` is always true, so a test
+needs a stand-in whose `play()` clears `paused` and fires `play`
+(`playableMedia` in `DemoPanel.svelte.test.ts`).
+
 ## A popover lost its background while the browser's position fallback was in effect (2026-12-06)
 
 The menus and info tips were placed by CSS anchor positioning with

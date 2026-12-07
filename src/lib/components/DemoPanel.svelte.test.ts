@@ -8,8 +8,9 @@ import { createRawSnippet } from "svelte";
  * and Remove for an editor, the downloads (the MP3 when there is one, then
  * the original).
  */
-const h = vi.hoisted(() => ({ saveAs: vi.fn() }));
+const h = vi.hoisted(() => ({ saveAs: vi.fn(), notify: vi.fn() }));
 vi.mock("#lib/upload.js", () => ({ saveAs: h.saveAs }));
+vi.mock("#lib/state/notifications.svelte.js", () => ({ notify: h.notify }));
 
 const { default: DemoPanel } = await import("./DemoPanel.svelte");
 
@@ -33,6 +34,33 @@ function menuOf(label: string) {
 const itemsOf = (menu: HTMLElement) => [...menu.querySelectorAll<HTMLElement>("a, button")];
 
 beforeAll(installFakePopover);
+
+/**
+ * jsdom's media element never plays, and the panel's Play and Pause follow
+ * the element (Svelte's `bind:paused` reads `paused` on its play and pause
+ * events). This stands in for a browser's: `play()` clears `paused` and
+ * fires play, `pause()` the reverse.
+ */
+function playableMedia() {
+	const playing = new WeakSet<HTMLMediaElement>();
+	vi.spyOn(HTMLMediaElement.prototype, "paused", "get").mockImplementation(function (
+		this: HTMLMediaElement,
+	) {
+		return !playing.has(this);
+	});
+	vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(async function (
+		this: HTMLMediaElement,
+	) {
+		playing.add(this);
+		this.dispatchEvent(new Event("play"));
+	});
+	vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(function (
+		this: HTMLMediaElement,
+	) {
+		playing.delete(this);
+		this.dispatchEvent(new Event("pause"));
+	});
+}
 
 describe("DemoPanel row menu", () => {
 	beforeEach(() => vi.clearAllMocks());
@@ -111,7 +139,7 @@ describe("DemoPanel comment counts", () => {
 			.closest("li")!;
 	const comments = [comment("c1", "d1"), comment("c2", "d1"), comment("c3", "d2")];
 
-	beforeEach(() => vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue());
+	beforeEach(playableMedia);
 
 	test("a tile shows the demo's upload date after its size; none without a date", () => {
 		render(DemoPanel, {
@@ -240,5 +268,66 @@ describe("DemoPanel notes", () => {
 		await fireEvent.click(screen.getByRole("button", { name: "Play Take d1" }));
 		expect(document.querySelector("[data-recording-review]")).not.toBeNull();
 		expect(screen.queryByRole("region", { name: "Notes" })).toBeNull();
+	});
+});
+
+/**
+ * A demo is offered as it was uploaded until its MP3 copy is made, and a
+ * browser may refuse that file (Firefox and Chrome an ALAC Voice Memo, any
+ * of them an AIFF or a CAF). Play then said nothing and went back to Play,
+ * and the refusal went to Sentry as an unhandled rejection from Svelte's
+ * `bind:paused` (STEM-SHOVEL-7V and 7W). The panel starts the element
+ * itself and says what happened.
+ */
+describe("DemoPanel, a file the browser cannot play", () => {
+	const refusal = () =>
+		Object.assign(new Error("The media resource was not suitable."), { name: "NotSupportedError" });
+	let play: ReturnType<typeof vi.spyOn>;
+	let pause: ReturnType<typeof vi.spyOn>;
+	beforeEach(() => {
+		vi.clearAllMocks();
+		play = vi
+			.spyOn(HTMLMediaElement.prototype, "play")
+			.mockImplementation(() => Promise.reject(refusal()));
+		pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+	});
+
+	test("a demo with no MP3 copy yet: one passing notice, the element quieted, the button back on Play", async () => {
+		render(DemoPanel, { demos: [demo("d1", { playbackUrl: null })] });
+		await fireEvent.click(screen.getByRole("button", { name: "Play Take d1" }));
+		await vi.waitFor(() => expect(h.notify).toHaveBeenCalledTimes(1));
+		expect(h.notify).toHaveBeenCalledWith(expect.stringMatching(/MP3 copy/), { kind: "info" });
+		expect(pause).toHaveBeenCalled();
+		expect(screen.getByRole("button", { name: "Play Take d1" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
+	});
+
+	test("pressing Play again on the same demo tells again, from the row and from the transport", async () => {
+		render(DemoPanel, { demos: [demo("d1", { playbackUrl: null })] });
+		await fireEvent.click(screen.getByRole("button", { name: "Play Take d1" }));
+		await vi.waitFor(() => expect(h.notify).toHaveBeenCalledTimes(1));
+		await fireEvent.click(screen.getByRole("button", { name: "Play Take d1" }));
+		await vi.waitFor(() => expect(h.notify).toHaveBeenCalledTimes(2));
+		await fireEvent.click(screen.getByRole("button", { name: "Play" }));
+		await vi.waitFor(() => expect(h.notify).toHaveBeenCalledTimes(3));
+	});
+
+	test("an MP3 copy the browser refuses is an error", async () => {
+		render(DemoPanel, { demos: [demo("d1")] });
+		await fireEvent.click(screen.getByRole("button", { name: "Play Take d1" }));
+		await vi.waitFor(() => expect(h.notify).toHaveBeenCalledTimes(1));
+		expect(h.notify).toHaveBeenCalledWith(expect.any(String), { kind: "error" });
+	});
+
+	test("a play that another demo's interrupted says nothing and quiets nothing", async () => {
+		play.mockImplementation(() =>
+			Promise.reject(Object.assign(new Error("interrupted"), { name: "AbortError" })),
+		);
+		render(DemoPanel, { demos: [demo("d1"), demo("d2")] });
+		await fireEvent.click(screen.getByRole("button", { name: "Play Take d1" }));
+		await fireEvent.click(screen.getByRole("button", { name: "Play Take d2" }));
+		await new Promise((r) => setTimeout(r, 20));
+		expect(h.notify).not.toHaveBeenCalled();
+		expect(pause).not.toHaveBeenCalled();
 	});
 });
