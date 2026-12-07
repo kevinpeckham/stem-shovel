@@ -92,7 +92,8 @@ export const load: PageServerLoad = async ({ params, parent, url, locals }) => {
 	const [view, shareLinks, artists, myNote, chat, sessionRecordings, demoNewComments] =
 		await Promise.all([
 			// A stem's notes go to the band only: whoever may edit the song or write in its chat.
-			songView(song, { stemNotes: canEdit || canComment }),
+			// Played bar numbers: the count the player beside the chart keeps, and the Bar numbers menu's default (Kevin, 2026-12-07).
+			songView(song, { stemNotes: canEdit || canComment, barNumbers: "played" }),
 			canEdit ? listShareLinks({ songId: song.id }) : [],
 			canEdit ? listArtists(account.id) : [],
 			userId ? getUserNote(song.id, userId) : null,

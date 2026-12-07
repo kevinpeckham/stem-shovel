@@ -199,7 +199,8 @@ async function saveSharedDoc(
 ) {
 	const { accountId } = await memberOf(locals, accountOfSong, songId);
 	const result = await saveSongDoc(accountId, requireUser(locals).id, songId, kind, markdown, opts);
-	return { accountId, result, html: renderDocHtml(kind, markdown) };
+	// Played bar numbers, as the song page's load draws its chart (songView): the saved chart replaces that one in the page.
+	return { accountId, result, html: renderDocHtml(kind, markdown, { barNumbers: "played" }) };
 }
 
 /** New song in a project; lands on its page. */

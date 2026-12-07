@@ -20,24 +20,24 @@ afterEach(() => {
 });
 
 describe("BarNumbersChoice", () => {
-	test("starts on written numbers, which the renderer draws with no option", () => {
+	test("starts on played numbers, the count the player beside the chart keeps (Kevin, 2026-12-07)", () => {
 		const c = new BarNumbersChoice();
-		expect(c.mode).toBe("written");
-		expect(c.option).toBeNull();
-		expect(c.short).toBe("Written");
-	});
-
-	test("set counts bars as played and remembers the choice", () => {
-		const store = stubStorage();
-		const c = new BarNumbersChoice();
-		c.set("played");
 		expect(c.mode).toBe("played");
 		expect(c.option).toBe("played");
 		expect(c.short).toBe("Played");
-		expect(store.get(KEY)).toBe("played");
+	});
+
+	test("set counts bars as written and remembers the choice", () => {
+		const store = stubStorage();
+		const c = new BarNumbersChoice();
 		c.set("written");
+		expect(c.mode).toBe("written");
 		expect(c.option).toBeNull();
+		expect(c.short).toBe("Written");
 		expect(store.get(KEY)).toBe("written");
+		c.set("played");
+		expect(c.option).toBe("played");
+		expect(store.get(KEY)).toBe("played");
 	});
 
 	test("set still applies when storage throws (private mode)", () => {
@@ -50,21 +50,21 @@ describe("BarNumbersChoice", () => {
 			},
 		});
 		const c = new BarNumbersChoice();
-		c.set("played");
-		expect(c.mode).toBe("played");
+		c.set("written");
+		expect(c.mode).toBe("written");
 		expect(() => c.load()).not.toThrow();
-		expect(c.mode).toBe("played");
+		expect(c.mode).toBe("written");
 	});
 
 	test("load restores a stored choice and ignores anything else", () => {
-		stubStorage({ [KEY]: "played" });
+		stubStorage({ [KEY]: "written" });
 		const c = new BarNumbersChoice();
 		c.load();
-		expect(c.mode).toBe("played");
+		expect(c.mode).toBe("written");
 		stubStorage({ [KEY]: "sung" });
 		const other = new BarNumbersChoice();
 		other.load();
-		expect(other.mode).toBe("written");
+		expect(other.mode).toBe("played");
 	});
 
 	test("items check the current mode, and an item's action sets it", () => {
@@ -72,11 +72,11 @@ describe("BarNumbersChoice", () => {
 		const c = new BarNumbersChoice();
 		expect(c.items.map((i: Item) => i.id)).toEqual(["written", "played"]);
 		expect(c.items.map((i: Item) => i.label)).toEqual(["As written", "As played"]);
-		expect(c.items.map((i: Item) => i.iconClass)).toEqual(["i-ph-check", "i-ph-check invisible"]);
-		const played = c.items.find((i: Item) => i.id === "played") as Item;
-		(played.action as () => void)();
-		expect(c.mode).toBe("played");
-		expect(store.get(KEY)).toBe("played");
 		expect(c.items.map((i: Item) => i.iconClass)).toEqual(["i-ph-check invisible", "i-ph-check"]);
+		const written = c.items.find((i: Item) => i.id === "written") as Item;
+		(written.action as () => void)();
+		expect(c.mode).toBe("written");
+		expect(store.get(KEY)).toBe("written");
+		expect(c.items.map((i: Item) => i.iconClass)).toEqual(["i-ph-check", "i-ph-check invisible"]);
 	});
 });

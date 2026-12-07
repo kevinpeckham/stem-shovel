@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from "svelte";
 	import { notify } from "#lib/state/notifications.svelte.js";
+	import { drawnBarNumbers } from "#lib/utils/drawnBarNumbers.js";
 
 	/**
 	 * A chord chart's rendered HTML in the page: barmark's `<barmark-chart>`
@@ -23,10 +24,12 @@
 	 *
 	 * `barNumbers: "played"` (the toolbar's Bar numbers menu) is the element's
 	 * `bar-numbers` attribute, and takes the same road: a chart drawn on the
-	 * server is drawn in one mode (written), and changing between the two
-	 * needs the chart's text (`@barmark/render` 0.22), so the element is
-	 * given it. The score element's grid follows the attribute; its engraved
-	 * score always prints written numbers.
+	 * server is drawn in one mode (played on the song page since 2026-12-07,
+	 * written everywhere else; its own attribute says which,
+	 * `drawnBarNumbers`), and changing between the two needs the chart's text
+	 * (`@barmark/render` 0.22), so the element is given it when the mode
+	 * asked for is not the one drawn. The score element's grid follows the
+	 * attribute; its engraved score always prints written numbers.
 	 *
 	 * The song's own chart comes as `<barmark-score>` (`renderScoreChartHtml`):
 	 * the same grid with a Grid / Score switch, which is inert until the
@@ -53,7 +56,7 @@
 		/** The chart text, which the element redraws from when spelled as numerals. */
 		markdown?: string;
 		numerals?: "nashville" | "roman" | null;
-		/** The grid's bar numbers: `played` counts in play order, null for written (the default, as the server drew it). */
+		/** The grid's bar numbers: `played` counts in play order, null for written. Redrawn only when the HTML was drawn the other way. */
 		barNumbers?: "played" | null;
 		/** The chart to draw instead of `markdown`: the Key menu's transposition, null in the original key. */
 		text?: string | null;
@@ -138,7 +141,8 @@
 		const played = barNumbers === "played";
 		const moved = !!textProp && textProp !== markdown;
 		const text = textProp ?? markdown ?? "";
-		const redraw = !!dialect || played || moved || drawn;
+		const renumber = played !== (drawnBarNumbers(html) === "played");
+		const redraw = !!dialect || renumber || moved || drawn;
 		let live = true;
 		void tick().then(async () => {
 			reparse(node, html);

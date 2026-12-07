@@ -3,10 +3,12 @@ import "../../../tests/helpers/fakeServerModules";
 import { data, jobs, resetRemoteMocks } from "../../../tests/helpers/fakeServerModules";
 
 // A chart drawn with columns per row says so, so a test sees the song's choice reach the renderer.
-const perRow = (o?: { columns?: string }) => (o?.columns === "row" ? " [row]" : "");
+type Drawn = { columns?: string; barNumbers?: string };
+const perRow = (o?: Drawn) =>
+	(o?.columns === "row" ? " [row]" : "") + (o?.barNumbers === "played" ? " [played]" : "");
 vi.mock("#lib/server/chartHtml.js", () => ({
-	renderScoreChartHtml: (md: string, o?: { columns?: string }) => `score:${md}${perRow(o)}`,
-	renderChartHtml: (md: string, o?: { columns?: string }) => `grid:${md}${perRow(o)}`,
+	renderScoreChartHtml: (md: string, o?: Drawn) => `score:${md}${perRow(o)}`,
+	renderChartHtml: (md: string, o?: Drawn) => `grid:${md}${perRow(o)}`,
 }));
 const { songView } = await import("./songView");
 
@@ -103,6 +105,20 @@ describe("songView", () => {
 		const plain = await songView(row({ chartColumns: null }));
 		expect(plain.docs.chart).toBe("score:| C |");
 		expect(plain.song.chartColumns).toBe("shared");
+	});
+
+	it("draws the chart's bar numbers as played when asked (the song page), written otherwise (the home page's demo)", async () => {
+		expect((await songView(row(), { barNumbers: "played" })).docs.chart).toBe(
+			"score:| C | [played]",
+		);
+		expect((await songView(row())).docs.chart).toBe("score:| C |");
+		const fromFile = row({
+			chartSource: { kind: "file", id: "f1", at: "2026-11-10T12:00:00.000Z" },
+			files: [{ id: "f1", kind: "pdf", url: "u", title: "", filename: "a.pdf", status: "ready" }],
+		});
+		expect((await songView(fromFile, { barNumbers: "played" })).docs.chart).toMatch(
+			/^grid:.* \[played\]$/,
+		);
 	});
 
 	it("a chart read from a PDF keeps the song's columns on its plain grid", async () => {

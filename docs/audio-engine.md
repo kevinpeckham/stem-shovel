@@ -1465,7 +1465,7 @@ errors). What changed for the app:
 The chart's toolbar on the song page has a Bar numbers menu
 (`BarNumbersChoice`, `src/lib/state/barNumbers.svelte.ts`): **As
 written** (the bars counted down the page, what a printed chart and a
-band use; the default. A repeat's bars count once; since render 0.23 a
+band use. A repeat's bars count once; since render 0.23 a
 section played again by its heading alone is drawn again and counted
 again, "The 0.29 bump" above) or **As played** (repeats, endings and jumps
 counted out). Played is for lining the chart up with the player beside
@@ -1473,12 +1473,30 @@ it, which counts bars from the recording's own bar grid: where the two
 disagree, the chart does not reflect the arrangement. The choice is this
 browser's (`stemshovel.song.bar-numbers`), like the spelling.
 
-- The server always draws the default numbers. A chart drawn on the server
-  is drawn in one mode, and changing between the two needs the chart's
-  text, so `ChartHtml` sets `bar-numbers="played"` on the element and
-  hands it the text, the road numerals and the Key menu already take.
-  The editor's preview (`ChartPreview`) carries the attribute too.
-- The engraved Score always prints the default numbers, so the menu shows
+- **As played is where a browser starts** (Kevin, 2026-12-07; written
+  until then): a browser that has never chosen sees the played count,
+  and a saved choice still wins.
+- The song page's server draws played numbers, so the default needs no
+  redraw: `songView`'s `barNumbers: "played"` (the song page's loader
+  passes it; the home page's demo does not) and the save's answer
+  (`saveSharedDoc`) reach the renderer through `chartHtml.ts`. A chart
+  drawn on the server is drawn in one mode, written on its element
+  (`bar-numbers="played"`), and changing between the two needs the
+  chart's text: `ChartHtml` compares the mode asked for with the one
+  drawn (`utils/drawnBarNumbers`) and, only where they differ, sets or
+  removes the attribute and hands the element the text, the road
+  numerals and the Key menu already take. So a browser that chose
+  written sees the played chart for a moment on load, as one that chose
+  played used to see the written one. The editor's preview
+  (`ChartPreview`) carries the attribute too.
+- **Not yet followed by the transport on a song that follows its
+  chart's timing map.** There the readout, the ruler and a bar typed as
+  a position are the chart's written numbers (`BarGrid.written`, "The
+  0.29 bump" above), which matched the grid while written was the
+  default. With played numbers beside it the two disagree after the
+  first repeat. On a song timed by its declared tempo the transport
+  counts play positions, which is what played numbers are.
+- The engraved Score always prints written numbers, so the menu shows
   only with a grid (the read view's Grid, or the editor's preview).
 - A row played more than once shows each pass (`1 · 5`, `9 … 37` for four
   or more); after an open repeat (`x ...`) the numbers are approximate

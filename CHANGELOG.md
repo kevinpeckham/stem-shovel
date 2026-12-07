@@ -10,6 +10,18 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ### Changed
 
+- **A song's chart counts its bars as played by default** (Kevin,
+  2026-12-07; as written before): the Bar numbers menu starts on As
+  played, so repeats, endings and jumps are counted out and the numbers
+  match the player's bar count. A browser that already chose keeps its
+  choice. The song page's server draws the chart that way
+  (`songView`'s `barNumbers`, and the save's answer), so the default
+  paints once; `ChartHtml` redraws only where the mode asked for is not
+  the one drawn (`utils/drawnBarNumbers`). The home page's demo, the
+  set-list show page, drafts and history keep written numbers. On a
+  song that follows its chart's timing map the transport still reads
+  written numbers (docs/audio-engine.md "Written or played bar
+  numbers").
 - **`@barmark/render` 0.26.1** (0.25.0 before). Every line of a wrapped
   chart row starts with its own bar number, written or played, where
   only a row's first line had one; a wrapped row's bars are shared

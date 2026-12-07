@@ -25,6 +25,8 @@ async function settle() {
 }
 
 const CHART = '<barmark-chart><template shadowrootmode="open"><p>D</p></template></barmark-chart>';
+const PLAYED_CHART =
+	'<barmark-chart theme="light" bar-numbers="played"><template shadowrootmode="open"><p>D</p></template></barmark-chart>';
 const SCORE = '<barmark-score><template shadowrootmode="open"><p>D</p></template></barmark-score>';
 
 afterEach(() => {
@@ -188,6 +190,32 @@ describe("ChartHtml's bar numbers", () => {
 		await settle();
 		const score = container.querySelector("barmark-score") as ChartElement;
 		expect(score.getAttribute("bar-numbers")).toBe("played");
+		expect(score.text).toBe("|: D | A :|");
+	});
+
+	test("a chart the server drew in played numbers is left as it is when played is asked", async () => {
+		const { container } = render(ChartHtml, {
+			html: PLAYED_CHART,
+			markdown: "|: D | A :|",
+			barNumbers: "played",
+		});
+		await settle();
+		const chart = container.querySelector("barmark-chart") as ChartElement;
+		expect(chart.getAttribute("bar-numbers")).toBe("played");
+		expect(chart.text).toBeUndefined();
+	});
+
+	test("a chart the server drew in played numbers is redrawn when written is asked", async () => {
+		const { container } = render(ChartHtml, {
+			html: PLAYED_CHART.replace("barmark-chart ", "barmark-score ").replace(
+				"</barmark-chart>",
+				"</barmark-score>",
+			),
+			markdown: "|: D | A :|",
+		});
+		await settle();
+		const score = container.querySelector("barmark-score") as ChartElement;
+		expect(score.hasAttribute("bar-numbers")).toBe(false);
 		expect(score.text).toBe("|: D | A :|");
 	});
 

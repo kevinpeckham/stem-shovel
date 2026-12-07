@@ -106,7 +106,12 @@ describe("editor-gated functions", () => {
 			dataFn: "saveSongDoc",
 			args: [ACCOUNT, USER, SONG, "chart", "# C", { confirmEmpty: false }],
 			// The saved chart comes back as the song's own chart: the grid with its score switch.
-			outcome: { version: 2, changed: true, html: expect.stringMatching(/^<barmark-score /) },
+			// Played bar numbers, as the song page's own load draws its chart (songView).
+			outcome: {
+				version: 2,
+				changed: true,
+				html: expect.stringMatching(/^<barmark-score [^>]*bar-numbers="played"/),
+			},
 		},
 		{
 			name: "createSong",

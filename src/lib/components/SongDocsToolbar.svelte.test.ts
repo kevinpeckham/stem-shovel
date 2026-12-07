@@ -61,13 +61,13 @@ describe("SongDocsToolbar", () => {
 		expect(screen.getByTitle("Chord spelling")).toBeInTheDocument();
 	});
 
-	test("the chart's grid has a Bar numbers menu, on Written until As played is picked", async () => {
+	test("the chart's grid has a Bar numbers menu, on Played until As written is picked", async () => {
 		const docs = setup();
 		const menu = screen.getByTitle(/^Bar numbers/);
-		expect(menu).toHaveAccessibleName("Bar numbers: Written");
-		docs.barNumbers.set("played");
+		expect(menu).toHaveAccessibleName("Bar numbers: Played");
+		docs.barNumbers.set("written");
 		await tick();
-		expect(screen.getByTitle(/^Bar numbers/)).toHaveAccessibleName("Bar numbers: Played");
+		expect(screen.getByTitle(/^Bar numbers/)).toHaveAccessibleName("Bar numbers: Written");
 	});
 
 	test("the Score view has no Bar numbers menu (an engraved score prints written numbers); the editor's preview keeps it", async () => {

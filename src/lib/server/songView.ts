@@ -63,7 +63,10 @@ function chartScoreFileOf(
  * Missing renditions are rendered after the response as a backstop, for
  * the stems loaded (Main's, or the alternate the page asked for).
  */
-export async function songView(song: SongRow, opts: { stemNotes?: boolean } = {}) {
+export async function songView(
+	song: SongRow,
+	opts: { stemNotes?: boolean; barNumbers?: "played" } = {},
+) {
 	schedulePlayback(stemsWantingPlayback(song.stems));
 	// A stem with no stored length, peaks or channels (an older upload path): measured in the jobs function.
 	scheduleStemMetadata(stemsWantingMetadata(song.stems));
@@ -109,9 +112,16 @@ export async function songView(song: SongRow, opts: { stemNotes?: boolean } = {}
 		demoComments,
 		docs: {
 			// A chart read from a PDF or image is the plain grid: the Chart tab's own switch shows the file as its score.
+			// `opts.barNumbers`: the song page's chart counts bars as played from the first paint, the mode its Bar numbers menu starts in.
 			chart: scoreFile
-				? renderChartHtml(song.chartMarkdown, { columns: chartColumns })
-				: renderScoreChartHtml(song.chartMarkdown, { columns: chartColumns }),
+				? renderChartHtml(song.chartMarkdown, {
+						columns: chartColumns,
+						barNumbers: opts.barNumbers,
+					})
+				: renderScoreChartHtml(song.chartMarkdown, {
+						columns: chartColumns,
+						barNumbers: opts.barNumbers,
+					}),
 			lyrics: renderMarkdown(song.lyricsMarkdown),
 			notes: renderMarkdown(song.notesMarkdown),
 		},

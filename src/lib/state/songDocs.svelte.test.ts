@@ -193,14 +193,15 @@ describe("SongDocs", () => {
 	test("barNumbers is the chart's written-or-played choice, read back by load", () => {
 		const store = stubStorage();
 		const { d } = setup();
-		expect(d.barNumbers.option).toBeNull();
-		d.barNumbers.set("played");
+		// Played until a browser chooses (Kevin, 2026-12-07).
 		expect(d.barNumbers.option).toBe("played");
-		expect(store.get("stemshovel.song.bar-numbers")).toBe("played");
+		d.barNumbers.set("written");
+		expect(d.barNumbers.option).toBeNull();
+		expect(store.get("stemshovel.song.bar-numbers")).toBe("written");
 		const again = setup().d;
-		expect(again.barNumbers.option).toBeNull();
-		again.load();
 		expect(again.barNumbers.option).toBe("played");
+		again.load();
+		expect(again.barNumbers.option).toBeNull();
 	});
 
 	test("setChordDialect spells chords as names, Nashville or Roman, and is remembered", () => {

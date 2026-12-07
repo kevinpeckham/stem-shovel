@@ -4,8 +4,12 @@ import { renderScoreHtml } from "@barmark/score/server";
 import type { ChartColumns } from "#lib/val/ChartColumnsSchema.js";
 import { renderMarkdown } from "./markdown.js";
 
-/** The song's own drawing choices: `columns` is its `song.chartColumns`. */
-type ChartHtmlOptions = { columns?: ChartColumns };
+/**
+ * The song's own drawing choices: `columns` is its `song.chartColumns`;
+ * `barNumbers: "played"` counts repeats, endings and jumps out (the song
+ * page, whose Bar numbers menu starts there), written numbers without it.
+ */
+type ChartHtmlOptions = { columns?: ChartColumns; barNumbers?: "played" };
 
 /**
  * Only `row` is passed on, so a chart on the default (`shared`) draws exactly
@@ -14,6 +18,11 @@ type ChartHtmlOptions = { columns?: ChartColumns };
  */
 function columnsOption(options: ChartHtmlOptions | undefined) {
 	return options?.columns === "row" ? { columns: "row" as const } : {};
+}
+
+/** Only `played` is passed on: the renderer writes it as `bar-numbers="played"` on the element, which `ChartHtml` reads back (`drawnBarNumbers`). */
+function barNumbersOption(options: ChartHtmlOptions | undefined) {
+	return options?.barNumbers === "played" ? { barNumbers: "played" as const } : {};
 }
 
 /**
@@ -43,6 +52,7 @@ export function renderChartHtml(markdown: string, options?: ChartHtmlOptions): s
 		rehearsalLetters: true,
 		chordNotes: true,
 		...columnsOption(options),
+		...barNumbersOption(options),
 	});
 }
 
@@ -67,6 +77,7 @@ export function renderScoreChartHtml(markdown: string, options?: ChartHtmlOption
 		rehearsalLetters: true,
 		chordNotes: true,
 		...columnsOption(options),
+		...barNumbersOption(options),
 	});
 	return html.replace(/^<barmark-score\b/, `<barmark-score ${ENGRAVER_ATTRIBUTES}`);
 }
@@ -91,7 +102,7 @@ const ENGRAVER_ATTRIBUTES = [
 	`verovio-wasm-integrity="${ENGRAVER_WASM_INTEGRITY}"`,
 ].join(" ");
 
-/** A song document's HTML: the chart as a grid with its score switch, the others through renderMarkdown. */
-export function renderDocHtml(kind: string, markdown: string): string {
-	return kind === "chart" ? renderScoreChartHtml(markdown) : renderMarkdown(markdown);
+/** A song document's HTML: the chart as a grid with its score switch (drawn with `options`), the others through renderMarkdown. */
+export function renderDocHtml(kind: string, markdown: string, options?: ChartHtmlOptions): string {
+	return kind === "chart" ? renderScoreChartHtml(markdown, options) : renderMarkdown(markdown);
 }

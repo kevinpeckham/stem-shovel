@@ -92,6 +92,31 @@ describe("columns", () => {
 	});
 });
 
+describe("bar numbers (Kevin, 2026-12-07: the song page counts bars as played)", () => {
+	const chart = "## Verse\n|: D | A :| x2\n| G | D |";
+	it("played carries the mode on the element and counts the repeat out", () => {
+		const html = renderChartHtml(chart, { barNumbers: "played" });
+		expect(html).toMatch(/^<barmark-chart [^>]*bar-numbers="played"/);
+		expect(html).toContain("1 · 3");
+	});
+	it("played goes to <barmark-score> too, beside the engraver's attributes", () => {
+		const html = renderScoreChartHtml(chart, { barNumbers: "played", columns: "row" });
+		expect(html).toMatch(/^<barmark-score verovio-url="[^"]+"[^>]*bar-numbers="played"/);
+		expect(html).toMatch(/^<barmark-score [^>]*columns="row"/);
+	});
+	it("no option draws written numbers, exactly as before", () => {
+		expect(renderChartHtml(chart)).not.toMatch(/^<barmark-chart [^>]*bar-numbers=/);
+		expect(renderScoreChartHtml(chart)).not.toMatch(/^<barmark-score [^>]*bar-numbers=/);
+		expect(renderDocHtml("chart", chart)).not.toMatch(/^<barmark-score [^>]*bar-numbers=/);
+	});
+	it("a saved chart's HTML takes the mode too; lyrics and notes have none", () => {
+		expect(renderDocHtml("chart", chart, { barNumbers: "played" })).toBe(
+			renderScoreChartHtml(chart, { barNumbers: "played" }),
+		);
+		expect(renderDocHtml("lyrics", "la", { barNumbers: "played" })).toBe("<p>la</p>");
+	});
+});
+
 describe("the self-hosted engraver", () => {
 	it("is the version @barmark/score expects, byte for byte (bun run engraver after a bump)", async () => {
 		const { createHash } = await import("node:crypto");
