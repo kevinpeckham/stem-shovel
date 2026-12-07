@@ -74,7 +74,7 @@
 		/** The chart's timing map, and whether the grid follows it instead of the declared tempo (barGridOfTiming). */
 		timing?: TimingMap | null;
 		useTiming?: boolean;
-		/** The chart's text, so a grid that follows its timing map shows bars by their written numbers (a repeat's bars again). */
+		/** The chart's text, so a grid that follows its timing map knows whether the chart opens with a pickup (bar 0, before bar 1). */
 		chartMarkdown?: string | null;
 		/** Frame rate for timecode. */
 		fps?: number;

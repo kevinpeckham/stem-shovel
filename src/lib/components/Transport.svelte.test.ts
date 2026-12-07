@@ -1,4 +1,6 @@
 import { fakeEngine } from "../../../tests/helpers/fakeEngine";
+import { chartHash } from "@barmark/sync";
+import { songGrid } from "#lib/utils/barGridOfTiming.js";
 import { barGrid } from "#lib/audio/measures.js";
 import { readout } from "#lib/audio/readout.svelte.js";
 import { render, screen } from "@testing-library/svelte";
@@ -42,16 +44,27 @@ describe("Transport", () => {
 		await user.click(button);
 		expect(button).toHaveTextContent("45 | 1");
 	});
-	test("on a grid with a chart's written numbers the readout shows the bar as written", () => {
+	test("on a grid that follows a chart's timing map the readout counts the cursor's position: a repeat's second pass counts on", () => {
 		// Bar 3 is a repeat's second pass of bar 1: 4 s in at two seconds a bar.
-		render(Transport, {
-			props: {
-				engine: fakeEngine({ position: 4.2 }),
-				grid: { ...grid!, written: [1, 2, 1, 2] },
-				fps: 25,
+		const chart = "|: C | G :|";
+		const timed = songGrid(
+			[],
+			0,
+			{
+				format: "barmark-timing",
+				version: 1,
+				chart: { bars: 4, hash: chartHash(chart) },
+				source: "detected",
+				bars: [0, 2, 4, 6].map((start, i) => ({ bar: i + 1, start })),
+				end: 8,
 			},
+			true,
+			chart,
+		);
+		render(Transport, {
+			props: { engine: fakeEngine({ position: 4.2 }), grid: timed, fps: 25 },
 		});
-		expect(screen.getByRole("button", { name: /Readout format/ })).toHaveTextContent("1 | 1");
+		expect(screen.getByRole("button", { name: /Readout format/ })).toHaveTextContent("3 | 1");
 	});
 	test("without a grid the readout stays on timecode", async () => {
 		const user = userEvent.setup();

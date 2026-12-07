@@ -18,10 +18,18 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
   (`songView`'s `barNumbers`, and the save's answer), so the default
   paints once; `ChartHtml` redraws only where the mode asked for is not
   the one drawn (`utils/drawnBarNumbers`). The home page's demo, the
-  set-list show page, drafts and history keep written numbers. On a
-  song that follows its chart's timing map the transport still reads
-  written numbers (docs/audio-engine.md "Written or played bar
-  numbers").
+  set-list show page, drafts and history keep written numbers.
+- **The transport counts the cursor's position on every song** (Kevin,
+  2026-12-07). On a song that follows its chart's timing map the
+  readout, a bar typed as a position and a comment's "at 5 | 1" showed
+  the chart's written numbers (`BarGrid.written`, issue #16), so a
+  repeat's second pass read bar 1 again; they are play positions now,
+  as on every other song, and match the chart's played numbers.
+  `BarGrid.written` and its mapping in `formatPosition` and
+  `parsePosition` are removed. A chart's pickup is still bar 0:
+  `barGridOfTiming` starts bar 1 at the map's second entry when the
+  chart it was built for opens with one (docs/audio-engine.md "Written
+  or played bar numbers").
 - **`@barmark/render` 0.26.1** (0.25.0 before). Every line of a wrapped
   chart row starts with its own bar number, written or played, where
   only a row's first line had one; a wrapped row's bars are shared

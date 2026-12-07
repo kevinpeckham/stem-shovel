@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 import { chartHash, type TimingMap } from "@barmark/sync";
-import { barAt, barGrid, secondsAtBar } from "#lib/audio/measures.js";
+import {
+	barAt,
+	barGrid,
+	formatPosition,
+	parsePosition,
+	secondsAtBar,
+} from "#lib/audio/measures.js";
 import type { SongChange } from "#lib/val/SongChangeSchema.js";
 import { barGridOfTiming, songGrid } from "./barGridOfTiming";
 
@@ -69,23 +75,46 @@ describe("barGridOfTiming", () => {
 		expect(barAt(barGridOfTiming(map, [])!, 4.0001).bar).toBe(3);
 	});
 
-	describe("written numbers", () => {
+	describe("the count beside a chart (Kevin, 2026-12-07: the transport counts the cursor's position, never the chart's written numbers)", () => {
 		const chart = "|: C | G :|\n| Am |";
 		const repeat = (hash: string) => mapOf([0, 2, 4, 6, 8], 10, { chart: { bars: 5, hash } });
-		it("numbers the bars as the chart the map was built for writes them", () => {
-			expect(barGridOfTiming(repeat(chartHash(chart)), [], chart)!.written).toEqual([
-				1, 2, 1, 2, 3,
-			]);
+		it("a repeat's second pass counts on: play positions, with the chart's text or without", () => {
+			for (const grid of [
+				barGridOfTiming(repeat(chartHash(chart)), [], chart)!,
+				barGridOfTiming(repeat(chartHash(chart)), [])!,
+				songGrid([], 0, repeat(chartHash(chart)), true, chart)!,
+			]) {
+				expect(grid).not.toHaveProperty("written");
+				expect(formatPosition("bars", 4.0001, { fps: 25, grid })).toBe("3 | 1");
+				expect(formatPosition("bars", 8.0001, { fps: 25, grid })).toBe("5 | 1");
+				expect(parsePosition("3|1", { fps: 25, grid })).toBeCloseTo(4, 9);
+			}
 		});
-		it("has none for another chart's text or without one", () => {
-			expect(barGridOfTiming(repeat("other"), [], chart)!.written).toBeUndefined();
-			expect(barGridOfTiming(repeat(chartHash(chart)), [])!.written).toBeUndefined();
-			expect(barGridOfTiming(repeat(chartHash("")), [], "")!.written).toBeUndefined();
+
+		const pickup = "time: 4/4\n| [1/4] D |\n| G | A | D |";
+		const withPickup = (hash: string) =>
+			mapOf([0, 0.5, 2.5, 4.5], 6.5, { chart: { bars: 4, hash } });
+		it("a pickup is before bar 1: bar 1 starts at the first full bar, the pickup counts as bar 0", () => {
+			const grid = barGridOfTiming(withPickup(chartHash(pickup)), [], pickup)!;
+			expect(grid.startAt).toBe(0.5);
+			expect(barAt(grid, 0.1).bar).toBe(0);
+			expect(barAt(grid, 0.5001)).toMatchObject({ bar: 1, beat: 1 });
+			expect(barAt(grid, 4.5001)).toMatchObject({ bar: 3, beat: 1 });
+			expect(secondsAtBar(grid, 0)).toBeCloseTo(0, 9);
+			expect(secondsAtBar(grid, 2)).toBeCloseTo(2.5, 9);
+			// The pickup's tempo still starts with the pickup, and its meter covers it.
+			expect(grid.tempos[0]!.start).toBe(0);
+			expect(grid.meters[0]!.start).toBe(0);
 		});
-		it("passes through songGrid", () => {
-			expect(songGrid([], 0, repeat(chartHash(chart)), true, chart)!.written).toEqual([
-				1, 2, 1, 2, 3,
-			]);
+		it("a pickup the map was not built for, or no chart text, counts from the map's first bar", () => {
+			expect(barGridOfTiming(withPickup("other"), [], pickup)!.startAt).toBe(0);
+			expect(barGridOfTiming(withPickup(chartHash(pickup)), [])!.startAt).toBe(0);
+			expect(barGridOfTiming(repeat(chartHash(chart)), [], chart)!.startAt).toBe(0);
+		});
+		it("a chart that is only its pickup counts it as bar 1", () => {
+			const only = "time: 4/4\n| [1/4] D |";
+			const map = mapOf([0], 0.5, { chart: { bars: 1, hash: chartHash(only) } });
+			expect(barGridOfTiming(map, [], only)!.startAt).toBe(0);
 		});
 	});
 

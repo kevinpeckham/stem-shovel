@@ -2215,7 +2215,7 @@ export async function songGrid(songId: string, arrangementId: string | null = nu
 	const served = servedSettings(s, own ?? null);
 	return {
 		fps: s.frameRate,
-		// The chart's text numbers a timing map's bars as written, so "at 5 | 1" matches the transport.
+		// The transport's own grid, so "at 5 | 1" is the bar it shows: a play position (the chart's text only says whether it opens with a pickup).
 		grid: songBarGrid(
 			served.changes,
 			served.startAt,

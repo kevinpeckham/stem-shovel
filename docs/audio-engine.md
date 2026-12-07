@@ -1414,7 +1414,9 @@ What changed for the app:
   counts its bars once, a chart with no replayed section is numbered as
   before, and played numbers are unchanged. The engraved Score prints
   the same numbers (score 0.11).
-- **The app's own bar numbers follow** (`writtenBarsOf`): the transport's
+- **The app's own bar numbers follow** (`writtenBarsOf`; the transport's
+  half reversed 2026-12-07, "Written or played bar numbers" below; the
+  draft's line still does): the transport's
   bar readout and a draft's "section @ bar" show a chart's number by
   play position, to match the chart beside them. That number is now the
   bar's `written` plus the `pageShift` of the heading its pass plays
@@ -1489,13 +1491,20 @@ browser's (`stemshovel.song.bar-numbers`), like the spelling.
   written sees the played chart for a moment on load, as one that chose
   played used to see the written one. The editor's preview
   (`ChartPreview`) carries the attribute too.
-- **Not yet followed by the transport on a song that follows its
-  chart's timing map.** There the readout, the ruler and a bar typed as
-  a position are the chart's written numbers (`BarGrid.written`, "The
-  0.29 bump" above), which matched the grid while written was the
-  default. With played numbers beside it the two disagree after the
-  first repeat. On a song timed by its declared tempo the transport
-  counts play positions, which is what played numbers are.
+- **The transport counts the cursor's position, whatever the menu says**
+  (Kevin, 2026-12-07: "the transport should only ever reflect the cursor
+  position in terms of count and not adapt based on settings of the
+  chart"). Its readout, a bar typed as a position and a comment's "at
+  5 | 1" are play positions on every song. Until then a song that
+  followed its chart's timing map read the chart's written numbers
+  there (`BarGrid.written`, issue #16; removed), so after a repeat the
+  transport said bar 1 again. Played numbers are the same count, so the
+  default chart and the transport agree; As written is the chart's own
+  numbering and is not expected to. One thing the chart still decides:
+  where it opens with a pickup, bar 1 is the first full bar and the
+  pickup is bar 0 (`barGridOfTiming` starts the grid at the map's second
+  entry), as the transport counts anything before bar 1 and as the grid
+  numbers it in both modes.
 - The engraved Score always prints written numbers, so the menu shows
   only with a grid (the read view's Grid, or the editor's preview).
 - A row played more than once shows each pass (`1 · 5`, `9 … 37` for four
@@ -1690,7 +1699,9 @@ chart existed.
   it has, with Follow / Stop and Forget; a chart edit that drops the map
   turns the switch off with it.
 - **Readouts show written bar numbers** (2026-11-09, stem-shovel issue
-  #16). The map keys bars on their play position (`index`), unique across
+  #16; **reversed 2026-12-07**: the transport counts play positions on
+  every song, and only the pickup as bar 0 is kept, "Written or played
+  bar numbers" above). The map keys bars on their play position (`index`), unique across
   repeats and replays, so a grid built from it numbered every readout by
   play position: after a repeat or a D.C. the transport said "9 | 1" where
   the chart says bar 5. `barGridOfTiming` now takes the song's chart text
