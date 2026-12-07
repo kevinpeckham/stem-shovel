@@ -100,11 +100,40 @@ describe("barGridOfTiming", () => {
 			expect(barAt(grid, 0.1).bar).toBe(0);
 			expect(barAt(grid, 0.5001)).toMatchObject({ bar: 1, beat: 1 });
 			expect(barAt(grid, 4.5001)).toMatchObject({ bar: 3, beat: 1 });
-			expect(secondsAtBar(grid, 0)).toBeCloseTo(0, 9);
 			expect(secondsAtBar(grid, 2)).toBeCloseTo(2.5, 9);
 			// The pickup's tempo still starts with the pickup, and its meter covers it.
 			expect(grid.tempos[0]!.start).toBe(0);
 			expect(grid.meters[0]!.start).toBe(0);
+		});
+		it("a pickup holds the beats the chart writes for it, not a full bar's", () => {
+			// One quarter note in 4/4 over half a second is 120, the tempo of the bars after it; a full bar's
+			// beats over that half second would be 480, and the count would race through the pickup.
+			const grid = barGridOfTiming(withPickup(chartHash(pickup)), [], pickup)!;
+			expect(grid.tempos[0]!.bpm).toBeCloseTo(120, 9);
+			expect(barAt(grid, 0.05)).toMatchObject({ bar: 0, beat: 4 });
+			expect(barAt(grid, 0.45)).toMatchObject({ bar: 0, beat: 4 });
+			// Bar 0 is a whole bar back from bar 1: its first three beats are before the recording.
+			expect(secondsAtBar(grid, 0, 4)).toBeCloseTo(0, 9);
+			expect(secondsAtBar(grid, 0)).toBeCloseTo(-1.5, 9);
+		});
+		it("a lead-in before the pickup counts back at the pickup's tempo", () => {
+			// Three seconds of count-in, then the pickup: 0:00 is seven beats before bar 1, the second beat of bar -1.
+			const late = mapOf([3, 3.5, 5.5, 7.5], 9.5, { chart: { bars: 4, hash: chartHash(pickup) } });
+			const grid = barGridOfTiming(late, [], pickup)!;
+			expect(barAt(grid, 0.25)).toMatchObject({ bar: -1, beat: 2 });
+			expect(barAt(grid, 2.75)).toMatchObject({ bar: 0, beat: 3 });
+			expect(barAt(grid, 3.25)).toMatchObject({ bar: 0, beat: 4 });
+		});
+		it("a pickup in a compound meter is its share of the bar after it", () => {
+			// Two eighths of a 6/8 bar: a third of the bar's six beats.
+			const compound = "time: 6/8\n| [2/8] D |\n| G | A | D |";
+			const six: SongChange[] = [{ kind: "meter", start: 0, value: "6/8" }];
+			const map = mapOf([0, 0.5, 2, 3.5], 5, { chart: { bars: 4, hash: chartHash(compound) } });
+			const grid = barGridOfTiming(map, six, compound)!;
+			expect(grid.tempos[0]!.bpm).toBeCloseTo(240, 9);
+			expect(grid.tempos[1]!.bpm).toBeCloseTo(240, 9);
+			expect(barAt(grid, 0.1)).toMatchObject({ bar: 0, beat: 5 });
+			expect(barAt(grid, 0.4)).toMatchObject({ bar: 0, beat: 6 });
 		});
 		it("a pickup the map was not built for, or no chart text, counts from the map's first bar", () => {
 			expect(barGridOfTiming(withPickup("other"), [], pickup)!.startAt).toBe(0);

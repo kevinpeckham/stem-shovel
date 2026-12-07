@@ -1504,7 +1504,18 @@ browser's (`stemshovel.song.bar-numbers`), like the spelling.
   where it opens with a pickup, bar 1 is the first full bar and the
   pickup is bar 0 (`barGridOfTiming` starts the grid at the map's second
   entry), as the transport counts anything before bar 1 and as the grid
-  numbers it in both modes.
+  numbers it in both modes. The pickup holds the beats the chart writes
+  for it, its share of the bar after it (`[1/4]` into 4/4 is one beat, so
+  it reads "0 | 4"), and a lead-in before it counts back at that tempo.
+  Until 2026-12-07 it was given a full bar's beats over its short span:
+  the beats raced through it, and three seconds of count-in before a
+  one-beat pickup read bar -6 at 0:00 instead of -1. Found by the first
+  look at a pickup chart on a timing-map song in a browser (a dev song
+  given a pickup and a fitting map for the test, then restored); the bar
+  numbers from bar 1 on agreed with the chart before and after. A short
+  bar later in a chart still takes a full bar's beats over its span: its
+  bar line is right and its beats read fast (not changed here; the grid
+  has no meter per entry).
 - The engraved Score always prints written numbers, so the menu shows
   only with a grid (the read view's Grid, or the editor's preview).
 - A row played more than once shows each pass (`1 · 5`, `9 … 37` for four

@@ -25,7 +25,11 @@ function metersOf(changes: SongChange[]): BarGrid["meters"] {
  * Bar 1 is at the first entry's start, unless the chart opens with a
  * pickup: then bar 1 is the first full bar (the second entry) and the
  * pickup counts as bar 0, as anything before bar 1 does, which is also the
- * number the chart's grid gives it. That needs the chart's text, and only
+ * number the chart's grid gives it. The pickup holds the beats the chart
+ * writes for it (its share of the bar after it), so a one-beat pickup reads
+ * as beat 4 of bar 0 and a lead-in before it counts back at the pickup's
+ * own tempo; a full bar's beats over its short span would race the count
+ * (found in a browser, 2026-12-07). That needs the chart's text, and only
  * when the map was built for that very chart (its hash). Null for an empty
  * map or a span that is not positive.
  */
@@ -41,6 +45,7 @@ export function barGridOfTiming(
 	// The first meter holds from the first bar played: a meter whose start falls after it (a repaired bar 1
 	// a few ms before 0:00, the song's 4/4 at 0:00) would read as a new bar to `barAt`.
 	if (meters[0]!.start > first) meters[0] = { ...meters[0]!, start: first };
+	const pickup = pickupShare(map, chartMarkdown);
 	const tempos: BarGrid["tempos"] = [];
 	for (let i = 0; i < entries.length; i++) {
 		const entry = entries[i]!;
@@ -49,16 +54,27 @@ export function barGridOfTiming(
 		const span = stop - entry.start;
 		if (!Number.isFinite(span) || span <= 0) return null;
 		const meter = meters.findLast((m) => entry.start >= m.start) ?? meters[0]!;
-		tempos.push({ start: entry.start, bpm: (meter.beatsPerBar * 60) / span });
+		const beats = meter.beatsPerBar * (i === 0 && pickup !== null ? pickup : 1);
+		tempos.push({ start: entry.start, bpm: (beats * 60) / span });
 	}
-	const afterPickup = opensWithPickup(map, chartMarkdown) ? entries[1]?.start : undefined;
+	const afterPickup = pickup !== null ? entries[1]?.start : undefined;
 	return { tempos, meters, startAt: afterPickup ?? first };
 }
 
-/** Whether the map's first entry is a pickup: the chart the map was built for opens with one. False for another chart's text or none. */
-function opensWithPickup(map: TimingMap, chartMarkdown: string | null | undefined): boolean {
-	if (!chartMarkdown || chartHash(chartMarkdown) !== map.chart.hash) return false;
-	return parseChart(chartMarkdown).pickup;
+/**
+ * When the map's first entry is a pickup (the chart the map was built for
+ * opens with one), the pickup's length as a share of the bar after it: a
+ * quarter for `[1/4]` into 4/4, a third for `[2/8]` into 6/8. Null for
+ * another chart's text, none, or a chart with no pickup.
+ */
+function pickupShare(map: TimingMap, chartMarkdown: string | null | undefined): number | null {
+	if (!chartMarkdown || chartHash(chartMarkdown) !== map.chart.hash) return null;
+	const parse = parseChart(chartMarkdown);
+	if (!parse.pickup) return null;
+	const [short, full] = parse.bars;
+	const share = short && full ? short.meter.n / short.meter.d / (full.meter.n / full.meter.d) : 1;
+	// A pickup is shorter than the bar after it by the grammar (2.4); anything else keeps a full bar's beats.
+	return Number.isFinite(share) && share > 0 && share < 1 ? share : 1;
 }
 
 /** The player's grid for a song: its timing map's when it has one and follows it (falling back when the map makes none; the chart's text says whether it opens with a pickup), else the declared tempo's. */
