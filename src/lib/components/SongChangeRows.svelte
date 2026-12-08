@@ -28,12 +28,17 @@
 			.map((row, index) => ({ row, index }))
 			.filter(({ row }) => kind === null || row.kind === kind),
 	);
-	/** One line always for a single kind; with the kind's own column, two lines on a phone and one from sm up. */
+	/**
+	 * One line always for a single kind; with the kind's own column, two lines on a phone and one from sm up.
+	 * The position is wide enough to show a bar, beat and fraction whole ("108 | 3 | 0.851": a fraction out
+	 * of view is a row off its bar line that nobody sees), and gives way where the value needs the room
+	 * (a narrow overlay, a tempo row with its unit).
+	 */
 	const layout = $derived(
 		kind
-			? { row: "grid-cols-[6rem_1fr_auto]", value: "" }
+			? { row: "grid-cols-[minmax(6rem,9.5rem)_1fr_auto]", value: "" }
 			: {
-					row: "mb-2 grid-cols-[6rem_1fr_auto] sm:mb-0 sm:grid-cols-[6rem_9rem_1fr_auto]",
+					row: "mb-2 grid-cols-[minmax(6rem,10rem)_1fr_auto] sm:mb-0 sm:grid-cols-[10rem_9rem_1fr_auto]",
 					value: "col-span-2 sm:col-span-1",
 				},
 	);

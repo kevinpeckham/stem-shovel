@@ -91,9 +91,9 @@
 	{#if sections.rows.length > 0}
 		<div class="mt-3 grid gap-2">
 			{#each sections.rows as row, i (i)}
-				<!-- Two lines on a phone (name, then start + remove), one from sm up. -->
+				<!-- Two lines on a phone (name, then start + remove), one from sm up; the start is wide enough for a bar, beat and fraction ("108 | 3 | 0.851"). -->
 				<div
-					class="mb-2 grid grid-cols-[1fr_auto] items-center gap-2 sm:mb-0 sm:grid-cols-[1fr_7rem_auto]"
+					class="mb-2 grid grid-cols-[1fr_auto] items-center gap-2 sm:mb-0 sm:grid-cols-[1fr_10rem_auto]"
 				>
 					<input
 						class="field col-span-2 sm:col-span-1"
