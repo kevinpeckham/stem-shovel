@@ -4,6 +4,8 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.297.1] - 2026-12-08
+
 ### Fixed
 
 - **A stretch selected while the song was still loading now plays from its start.** Selecting part of the timeline before a song had finished loading showed the highlight but left the playhead at the beginning, so Play started there. The playhead now goes to the stretch right away, and a click on a row while the song loads is kept too.

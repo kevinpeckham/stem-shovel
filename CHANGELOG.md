@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.297.1] - 2026-12-08
+
 ### Fixed
 
 - **A stretch selected while the song was still loading played from the beginning** (Kevin, on production after v0.297.0). The rows are up from the manifest as soon as a load starts, and `setLoop` drew the band, but `seek` returned unless the status was `ready`: the release's `goToSelection()` was dropped, the playhead stayed at 0, and Play started there once the song was in. A click on a row while loading was dropped the same way. `seek` now keeps the spot while the status is `loading`; a buffered load starts from it and a streamed load sends the worker and worklet to it at `ready` in place of 0. Reproduced on staging with a drag made before Play was enabled; engine tests for buffered and streamed, and a browser test that holds the stem files back (it fails without the fix). FINDINGS: a Playwright state check waits for an element that is not there.
