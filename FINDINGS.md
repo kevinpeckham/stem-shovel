@@ -7,6 +7,19 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A Playwright state check waits for an element that is not there (2026-12-08)
+
+`locator.isEnabled()` (and `isDisabled`, `isChecked`, `getAttribute`,
+`evaluate`) wait for the element up to the default timeout before they
+throw; only `count()` and `isVisible()` answer at once. A probe that read
+`play.isEnabled().catch(() => null)` on every sample took thirty seconds
+a sample once the song was playing, because the Play button had become
+Pause: the playhead seemed to cross the song in three seconds, and it
+read as a playback bug on staging and production until the worklet's own
+messages showed real time. In a polling probe, ask `count()` first, or
+pass `{ timeout: 0 }`. From `.screenshots/space-selection-stage.mjs`
+while reproducing v0.297.1's bug.
+
 ## Three library behaviors behind three Sentry issues (2026-12-07)
 
 Each was a one-off in production, and each is how the library is meant to

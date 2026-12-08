@@ -7,7 +7,8 @@ import { expect, hooked, open, test, until } from "./fixtures";
  * nothing selected the whole song loops. A drag across a row selects a
  * stretch and its release puts the playhead at the stretch's start; a
  * click on a row lets go of it; and Play with Loop on plays the stretch
- * from its start, wherever the playhead was. Nothing is saved.
+ * from its start, wherever the playhead was. A stretch selected while
+ * the song is still loading keeps its playhead. Nothing is saved.
  */
 const SONG = process.env.E2E_SONG ?? "/mmkk/projects/badverbs/eat-all-the-clocks";
 
@@ -173,5 +174,61 @@ test("a drag's release goes to the stretch's start, a click on a row lets go of 
 	expect((await state()).at).toBeGreaterThan(0.69);
 	await page.getByRole("button", { name: "Pause", exact: true }).click();
 	await page.keyboard.press("l");
+	expect(errors).toEqual([]);
+});
+
+test("a stretch selected while the song is still loading plays from its start", async ({
+	page,
+	errors,
+}) => {
+	// The stem files are held back until the stretch is selected: a long song's load, in short.
+	let release = () => {};
+	const held = new Promise<void>((ok) => (release = ok));
+	await page.route(/\.m4a(\?|$)/, async (route) => {
+		await held;
+		await route.continue();
+	});
+	await page.goto(SONG, { waitUntil: "domcontentloaded" });
+	const rows = page.locator("[data-stem-row]");
+	// The Stems tab answers once the page has hydrated: press it until the player is there.
+	const stemsTab = page.getByRole("tab", { name: /^Stems/ });
+	await expect(async () => {
+		if (await stemsTab.count()) await stemsTab.click();
+		expect(await page.evaluate(() => !!(window as unknown as { __stems?: unknown }).__stems)).toBe(
+			true,
+		);
+	}).toPass({ timeout: 30_000 });
+	test.skip((await rows.count()) === 0, `${SONG} has no stems on this server`);
+	const state = () =>
+		hooked(page, ([w]) => ({
+			status: w.__stems.status,
+			loop: w.__stems.loop,
+			at: w.__stems.position / w.__stems.duration,
+			playing: w.__stems.playing,
+		}));
+	expect((await state()).status).toBe("loading");
+	const wave = rows.first().getByRole("slider", { name: /position$/ });
+	const spot = async (fraction: number): Promise<[number, number]> => {
+		const box = (await wave.boundingBox())!;
+		return [box.x + box.width * fraction, box.y + box.height / 2];
+	};
+	await page.mouse.move(...(await spot(0.3)));
+	await page.mouse.down();
+	await page.mouse.move(...(await spot(0.5)), { steps: 5 });
+	await page.mouse.up();
+	const selected = await state();
+	expect(selected.status).toBe("loading");
+	expect(selected.loop).not.toBeNull();
+	expect(selected.at).toBeCloseTo(0.3, 1);
+
+	release();
+	await until(page, ([w]) => w.__stems.status === "ready", { ms: 60_000 });
+	expect((await state()).at).toBeCloseTo(0.3, 1);
+	await page.keyboard.press("Space");
+	await until(page, ([w]) => w.__stems.playing && w.__stems.position > 0, { ms: 8_000 });
+	const playing = await state();
+	expect(playing.at).toBeGreaterThanOrEqual(0.29);
+	expect(playing.at).toBeLessThan(0.4);
+	await page.keyboard.press("Space");
 	expect(errors).toEqual([]);
 });

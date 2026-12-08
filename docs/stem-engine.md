@@ -347,6 +347,25 @@ drag, which would restart playback at every one. `goToSelection` is
 optional on the Comments row's `TimelineSource`: a mix's player and a
 session recording's have none and stay where they are.
 
+**A seek made while the song loads is kept** (v0.297.1, the same day:
+Kevin still got the song from its beginning on production). The rows are
+up from the manifest as soon as the load starts, with their waveforms, so
+they take a drag or a click long before a big song is in. `setLoop` had
+no guard and drew the band; `seek` returned unless the status was
+`ready`, so the playhead stayed at 0 and Play started there once the
+song was in. `seek` now keeps the spot while the status is `loading`
+(`#offset` and `position`, and `deselect` as ever), a buffered load
+starts from it, and a streamed load sends the worker and the worklet to
+it at `ready` in place of 0. With nothing loaded and nothing loading a
+seek still does nothing, and a new load still starts from 0 (`#reset`).
+
+So the rule Kevin stated holds through the one invariant, the playhead:
+selecting a stretch puts the playhead at its start; Play starts at the
+playhead; Loop on, the stretch plays round, and Loop off the song plays
+on past the stretch's end. A playhead the listener then moves on purpose
+with Loop off (the Home key, the arrows, a typed position) is where Play
+starts.
+
 ### The count-in (2026-10-17)
 
 With the click on, Play counts in before the stems start (Kevin: a

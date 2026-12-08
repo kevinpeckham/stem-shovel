@@ -220,3 +220,86 @@ describe("the drag that selected a stretch has ended", () => {
 		expect(engine.position).toBe(8);
 	});
 });
+
+describe("before the song is in (the rows are up and take a click or a drag while it loads)", () => {
+	it("a stretch selected while loading keeps its playhead: Play starts at the stretch's start", async () => {
+		const engine = new StemEngine();
+		const loading = engine.load([src("a")], { choice: "buffered" });
+		expect(engine.status).toBe("loading");
+		engine.setLoop({ start: 2, end: 4 });
+		engine.goToSelection();
+		expect(engine.position).toBe(2);
+		await loading;
+		expect(engine.status).toBe("ready");
+		expect(engine.position).toBe(2);
+		expect(engine.loop).toEqual({ start: 2, end: 4 });
+		started = [];
+		await engine.play();
+		expect(started[0]!.from).toBe(2);
+		expect(started[0]!.stops).toBeNull();
+		engine.pause();
+	});
+	it("a click on a row while loading goes there and lets go of the selection", async () => {
+		const engine = new StemEngine();
+		const loading = engine.load([src("a")], { choice: "buffered" });
+		engine.setLoop({ start: 2, end: 4 });
+		engine.seek(7, { deselect: true });
+		expect(engine.position).toBe(7);
+		expect(engine.loop).toBeNull();
+		await loading;
+		started = [];
+		await engine.play();
+		expect(started[0]!.from).toBe(7);
+		engine.pause();
+	});
+	it("streamed, the worker is sent to where the playhead was put, not to the start", async () => {
+		const seeks: number[] = [];
+		class FakeWorker {
+			onmessage: ((e: MessageEvent) => void) | null = null;
+			onerror: ((e: unknown) => void) | null = null;
+			postMessage(m: { type: string; seconds?: number; stems?: { id: string }[] }) {
+				if (m.type === "seek") seeks.push(m.seconds ?? -1);
+				if (m.type !== "load") return;
+				queueMicrotask(() => {
+					for (const stem of m.stems ?? [])
+						this.onmessage?.({
+							data: { type: "stem", id: stem.id, duration: 10, channels: 2, sampleRate: 48000 },
+						} as MessageEvent);
+					this.onmessage?.({ data: { type: "ready" } } as MessageEvent);
+				});
+			}
+			terminate() {}
+		}
+		class FakeWorkletNode {
+			port = { postMessage() {}, onmessage: null };
+			connect() {}
+			disconnect() {}
+		}
+		vi.stubGlobal("Worker", FakeWorker);
+		vi.stubGlobal("AudioWorkletNode", FakeWorkletNode);
+		vi.stubGlobal("AudioDecoder", class {});
+		vi.stubGlobal(
+			"MessageChannel",
+			class {
+				port1 = {};
+				port2 = {};
+			},
+		);
+		const engine = new StemEngine();
+		const loading = engine.load([src("a")], { choice: "streamed" });
+		expect(engine.status).toBe("loading");
+		engine.setLoop({ start: 2, end: 4 });
+		engine.goToSelection();
+		expect(engine.position).toBe(2);
+		await loading;
+		expect(engine.mode).toBe("streamed");
+		expect(engine.status).toBe("ready");
+		expect(engine.position).toBe(2);
+		expect(seeks.at(-1)).toBe(2);
+	});
+	it("nothing loaded and nothing loading, a seek still does nothing", () => {
+		const engine = new StemEngine();
+		engine.seek(5);
+		expect(engine.position).toBe(0);
+	});
+});

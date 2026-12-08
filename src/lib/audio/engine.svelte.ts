@@ -734,7 +734,10 @@ export class StemEngine {
 		this.mixPeaks = sumPeaks(this.stems.map((s) => s.peaks));
 		this.mixWave = null;
 		this.status = "ready";
-		this.#seekStream(0);
+		// From where the listener put the playhead while the song came in (`seek`), else the start.
+		this.#offset = Math.min(this.#offset, this.duration);
+		this.position = this.#offset;
+		this.#seekStream(this.#offset);
 	}
 
 	#fromMixer(m: { type: string; sample?: number; generation?: number; buffering?: boolean }): void {
@@ -957,11 +960,21 @@ export class StemEngine {
 	}
 
 	/**
-	 * Seeking = stop every source and reschedule from the new offset.
+	 * Seeking = stop every source and reschedule from the new offset. While
+	 * the song loads, the spot is kept for when it is in.
 	 * `deselect` lets go of the selection first (a click on a row's timeline),
 	 * so what plays on is planned once, without it.
 	 */
 	seek(seconds: number, opts: { deselect?: boolean } = {}): void {
+		if (this.status === "loading") {
+			// The rows are up from the manifest and take a click or a drag before the song is in:
+			// where the playhead was put is kept, and Play starts there. (Dropped, a stretch selected
+			// while a long song loaded showed its band and then played from the beginning.)
+			if (opts.deselect) this.loop = null;
+			this.#offset = clamp(seconds, 0, this.duration);
+			this.position = this.#offset;
+			return;
+		}
 		if (this.status !== "ready") return;
 		if (opts.deselect) this.loop = null;
 		const target = clamp(seconds, 0, this.duration);
