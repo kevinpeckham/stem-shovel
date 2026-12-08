@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.297.0] - 2026-12-08
+
 ### Changed
 
 - **A drag's release puts the playhead at the selection's start** (Kevin: with a stretch selected and Loop off, the Space bar played from wherever the playhead had been left). `Waveform` reports the end of a selecting drag (`onrangeend`, on the pointer's release or cancel); the stem rows and the Comments row answer with the engine's new `goToSelection()`, a seek to `loop.start` that keeps the selection. Paused, Play starts there with Loop on or off; playing, playback goes there at the release, which also closes v0.296.0's gap (a stretch selected behind the playhead of a looping song let the song play out). Optional on `TimelineSource`: a mix's player and a session recording's stay where they are. Tests in the engine's loop file, the lane, both rows and `tests/e2e/loop.spec.ts`; seen on dev buffered and streamed. Record in docs/stem-engine.md.

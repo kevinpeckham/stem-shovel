@@ -4,6 +4,8 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.297.0] - 2026-12-08
+
 ### Changed
 
 - **Selecting a stretch moves the playhead to its start.** Drag across a waveform in the stem player and, when you let go, the playhead goes to the start of the stretch, so Play or the Space bar starts there. If the song is already playing, it jumps to the stretch.
