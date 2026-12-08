@@ -4,6 +4,7 @@ import { createRawSnippet } from "svelte";
 import { describe, expect, test, vi } from "vite-plus/test";
 import type { SongChange } from "#lib/val/SongChangeSchema.js";
 import type { StemEngine } from "#lib/audio/engine.svelte.js";
+import { barGrid, secondsAtBar, type BarGrid } from "#lib/audio/measures.js";
 
 /** The settings' Tempo & key tab over real state instances; the remote functions are never reached. */
 const h = vi.hoisted(() => ({
@@ -35,17 +36,15 @@ const { SongChanges } = await import("#lib/state/songChanges.svelte.js");
 const { SongCheck } = await import("#lib/state/songCheck.svelte.js");
 const { SongChordDraft } = await import("#lib/state/songChordDraft.svelte.js");
 
-function setup() {
-	const song = {
-		id: "song1",
-		changes: [{ kind: "tempo" as const, start: 0, value: "120" }],
-		sections: [],
-		startAt: null,
-	};
+function setup(
+	saved: SongChange[] = [{ kind: "tempo", start: 0, value: "120" }],
+	posGrid: BarGrid | null = null,
+) {
+	const song = { id: "song1", changes: saved, sections: [], startAt: null };
 	const engine = null as StemEngine | null;
 	const changes = new SongChanges({
 		song: () => song,
-		posCtx: () => ({ fps: 25, grid: null }),
+		posCtx: () => ({ fps: 25, grid: posGrid }),
 		onsaved: async () => {},
 	});
 	const chordDraft = new SongChordDraft({
@@ -337,5 +336,39 @@ describe("SongTempoKeyTab", () => {
 			startAt: 0.5,
 			bpm: 133.33,
 		});
+	});
+});
+
+describe("SongTempoKeyTab, Snap to bars", () => {
+	// 180 bpm 4/4 from 1.6665: a bar is 1.3333 s.
+	const own: SongChange[] = [
+		{ kind: "tempo", start: 0, value: "180" },
+		{ kind: "meter", start: 0, value: "4/4" },
+		{ kind: "key", start: 0, value: "E" },
+	];
+	const grid = barGrid(own, 1.6665)!;
+
+	test("says a key change sits off its bar line, and moves it when pressed", async () => {
+		const { props, changes } = setup(
+			[...own, { kind: "key", start: secondsAtBar(grid, 9) + 0.0392, value: "G" }],
+			grid,
+		);
+		render(SongTempoKeyTab, { props });
+		expect(changes.rows[3]!.time).toBe("9 | 1 | 0.118");
+		expect(
+			screen.getByText(/1 key change sits a fraction of a beat off its bar line/),
+		).toBeTruthy();
+		await fireEvent.click(screen.getByRole("button", { name: "Snap to bars" }));
+		expect(changes.rows[3]!.time).toBe("9 | 1");
+		expect(screen.queryByRole("button", { name: "Snap to bars" })).toBeNull();
+	});
+
+	test("offers nothing when the key changes are on their bar lines", () => {
+		const { props } = setup(
+			[...own, { kind: "key", start: secondsAtBar(grid, 9), value: "G" }],
+			grid,
+		);
+		render(SongTempoKeyTab, { props });
+		expect(screen.queryByRole("button", { name: "Snap to bars" })).toBeNull();
 	});
 });

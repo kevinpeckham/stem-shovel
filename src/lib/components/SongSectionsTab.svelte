@@ -1,13 +1,15 @@
 <script lang="ts">
 	import { POSITION_PLACEHOLDER, type SongChanges } from "#lib/state/songChanges.svelte.js";
 	import type { SongSections } from "#lib/state/songSections.svelte.js";
+	import { offBarLine } from "#lib/utils/offBarLine.js";
 
 	/**
 	 * The song settings' Sections tab: Detect, Place from chart and Add row
 	 * across the top, the offered answer's card, then the rows of name and
-	 * start. The name is the section's only identifier (it matches the
-	 * chart's `## Name` headings); the timeline abbreviates it. The state is
-	 * the page's (SongSections in src/lib/state).
+	 * start, and "Snap to bars" when a start has slipped off its bar line.
+	 * The name is the section's only identifier (it matches the chart's
+	 * `## Name` headings); the timeline abbreviates it. The state is the
+	 * page's (SongSections in src/lib/state).
 	 */
 	interface Props {
 		/** The section rows, the detection and the chart placement. */
@@ -128,6 +130,14 @@
 	</p>
 	{@render answerCard()}
 	{@render rows()}
+	{#if sections.offBar > 0}
+		<!-- A start stays where it was put, in seconds, when the song's start of bar 1 or tempo is changed. -->
+		<p class="mt-3 rounded bg-white/5 px-3 py-2 text-sm">
+			{offBarLine(sections.offBar, "start")} The timeline measures each section to the next one's start,
+			so its lengths read with a fraction too.
+			<button class="ml-2 link" type="button" onclick={sections.snapToBars}>Snap to bars</button>
+		</p>
+	{/if}
 	{#if sections.error}
 		<p class="mt-2 text-sm text-red-400" role="alert">{sections.error}</p>
 	{/if}

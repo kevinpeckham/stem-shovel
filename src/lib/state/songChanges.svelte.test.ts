@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
-import { barGrid } from "#lib/audio/measures.js";
+import { barGrid, secondsAtBar } from "#lib/audio/measures.js";
 import type { SongChange } from "#lib/val/SongChangeSchema.js";
 
 /** The settings' tempo, key and time signature rows: the save is a stand-in, notifications are recorded. */
@@ -12,10 +12,10 @@ vi.mock("#lib/state/notifications.svelte.js", () => ({ notify }));
 
 const { SongChanges, POSITION_PLACEHOLDER } = await import("./songChanges.svelte");
 
-function make(changes: SongChange[], grid = false) {
+function make(changes: SongChange[], grid = false, startAt: number | null = null) {
 	const song = { id: "song1", changes };
 	const onsaved = vi.fn(async () => {});
-	const ctx = { fps: 25, grid: grid ? barGrid(changes, null) : null };
+	const ctx = { fps: 25, grid: grid ? barGrid(changes, startAt) : null };
 	const sc = new SongChanges({ song: () => song, posCtx: () => ctx, onsaved });
 	return { sc, song, onsaved };
 }
@@ -234,5 +234,57 @@ describe("SongChanges", () => {
 			"Tempo at 00:00:00.00: 150 dotted quarters is 450. Tempo is a number between 20 and 400 bpm.",
 		);
 		expect(saveChanges).not.toHaveBeenCalled();
+	});
+});
+
+describe("SongChanges, Snap to bars", () => {
+	// 180 bpm 4/4 from 1.6665: a bar is 1.3333 s. The key change and the tempo change sit 39 ms after their bar lines.
+	const own: SongChange[] = [
+		{ kind: "tempo", start: 0, value: "180" },
+		{ kind: "meter", start: 0, value: "4/4" },
+		{ kind: "key", start: 0, value: "E" },
+	];
+	const line = (n: number) => secondsAtBar(barGrid(own, 1.6665)!, n);
+	const slipped = (): SongChange[] => [
+		...own,
+		{ kind: "key", start: line(9) + 0.0392, value: "G" },
+		{ kind: "tempo", start: line(17) + 0.0392, value: "170" },
+	];
+
+	test("counts the key changes that slipped off their bar lines, never a tempo or time signature row", () => {
+		const { sc } = make(slipped(), true, 1.6665);
+		sc.reset();
+		expect(sc.rows.slice(3).map((r) => r.time)).toEqual(["9 | 1 | 0.118", "17 | 1 | 0.118"]);
+		expect(sc.offBar).toBe(1);
+	});
+
+	test("Snap to bars moves them onto the lines, unsaved; Save stores the line", async () => {
+		const { sc } = make(slipped(), true, 1.6665);
+		sc.reset();
+		sc.snapToBars();
+		expect(sc.rows.slice(3).map((r) => r.time)).toEqual(["9 | 1", "17 | 1 | 0.118"]);
+		expect(sc.rows[2]!.seconds).toBe(0);
+		expect(sc.offBar).toBe(0);
+		expect(saveChanges).not.toHaveBeenCalled();
+		expect(notify).toHaveBeenCalledWith(
+			"1 key change moved onto its bar line. Save changes to keep it.",
+			{ kind: "info" },
+		);
+		await sc.save();
+		const saved = saveChanges.mock.calls[0]![0].changes;
+		expect(saved[3]!.value).toBe("G");
+		expect(saved[3]!.start).toBeCloseTo(line(9), 6);
+		expect(saved[4]!.start).toBeCloseTo(line(17) + 0.0392, 6);
+	});
+
+	test("without bars, or with every key change on its line, there is nothing to snap", () => {
+		const off = make(slipped());
+		off.sc.reset();
+		expect(off.sc.offBar).toBe(0);
+		const on = make([...own, { kind: "key", start: line(9), value: "G" }], true, 1.6665);
+		on.sc.reset();
+		expect(on.sc.offBar).toBe(0);
+		on.sc.snapToBars();
+		expect(notify).not.toHaveBeenCalled();
 	});
 });

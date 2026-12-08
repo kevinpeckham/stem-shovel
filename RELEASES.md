@@ -4,6 +4,14 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Added
+
+- **Snap to bars.** When a section's start or a key change sits a fraction of a beat off its bar line (which happens when a song's start of bar 1 or tempo is changed after they were placed), song settings says so and offers to move them onto their bars.
+
+### Fixed
+
+- **Section lengths that read "8 bars 0.1 beats".** Sections set by Detect or Place from chart now land exactly on their bar lines.
+
 ## [0.294.2] - 2026-12-07
 
 ### Fixed

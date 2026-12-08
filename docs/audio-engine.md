@@ -657,7 +657,9 @@ same way, especially when a score is there.
   `ai:<user>` limit of ten an hour, 409 until the mix is rendered).
 - **Page.** "Detect" beside "Add row" on the Sections panel
   (`detectSongSections`): with no sections the answer is saved at once
-  (`useSectionsAnswer`: roman-numeral indices, starts rounded to a tenth)
+  (`useSectionsAnswer`: starts rounded to a tenth of a second on a song
+  without bars; on one with bars they are snapped and kept exact, see
+  "Snap to bars")
   and a notification says how many; with sections it shows as a card
   ("The AI read the score and listened. It finds Intro at 0:00, Verse at
   0:14 …") with "Use these" (a `confirm` before replacing, as the chart
@@ -684,6 +686,45 @@ none of his did): a snapped key change within a bar's length of a
 section's start moves onto it (`snapToAnchor`, `barSecondsAt`), and a
 snapped section start within a bar of an existing key change moves onto
 that, so whichever is detected second lands on the first.
+
+## Snap to bars (2026-12-08)
+
+A section's start and a key change are stored as seconds in the
+recording (`SongSectionSchema`, `SongChangeSchema`), and typed in bars
+through the song's grid. Nothing moves them when the grid moves: save a
+new start of bar 1 or a new tempo and every row keeps its seconds, so a
+section typed on bar 69 reads "69 | 1 | 0.118" once the start is 39 ms
+earlier at 180 bpm. The timeline measures a block from its start to the
+next one's (`formatBarSpan`), so a song with some rows placed before the
+move and some after reads "8 bars 0.1 beats", "7 bars 4.9 beats" (a
+member's report, 2026-12-07; the tooltip was telling the truth).
+
+- **The test.** `slippedBarLine(grid, seconds)` in
+  `src/lib/audio/measures.ts`: the nearest bar line when the start is
+  within a fifth of a beat of it (`SLIP_BEATS`) and not on it (the
+  grid's own slack, a thousandth of a beat), else null. A fifth of a
+  beat is short of a sixteenth-note pickup, which is typed on purpose,
+  and covers the twentieth of a second below. Before bar 1 nothing
+  moves: the song's own rows at 0:00 belong there.
+- **The editors.** `snapRowsToBars` (utils) applies it to an editor's
+  rows. The Sections tab counts its rows (`SongSections.offBar`) and the
+  Tempo & key tab its key changes (`SongChanges.offBar`); when the count
+  is above zero a line says so with **Snap to bars**, which rewrites
+  those rows (text and exact seconds) and notifies that they are not
+  saved yet. Save sections or Save changes stores them. The count reads
+  the rows as typed, so a start typed off its line is offered too.
+- **Key changes only.** A tempo or time signature row makes the grid:
+  moving one moves every bar line after it, and a time signature row is
+  a bar line wherever it sits (`barAt` counts bars from it). Those rows
+  are never counted or moved.
+- **Detected sections stay on their lines.** "Use these" snapped each
+  start to its bar line and then rounded it to a tenth of a second,
+  which put it up to 50 ms off again (0.15 of a beat at 180 bpm). On a
+  song with bars the snapped start is now kept exact; without bars the
+  time is as heard and is still rounded.
+- **Not done.** Rows do not follow the grid when the start of bar 1 or
+  the tempo is saved (the other remedy considered): that would move
+  starts placed by ear against the recording without being asked.
 
 ## The song-check reads the chart (2026-10-24)
 

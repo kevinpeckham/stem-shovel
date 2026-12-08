@@ -255,6 +255,28 @@ export function snapToDownbeat(grid: BarGrid, seconds: number, maxBeats = 1.5): 
 	return seconds;
 }
 
+/**
+ * How far from a bar line a start still counts as having slipped off it,
+ * in beats: short of a sixteenth-note pickup, which someone types on
+ * purpose, and more than the twentieth of a second a detected section's
+ * start was once rounded by, up to 240 bpm.
+ */
+const SLIP_BEATS = 0.2;
+
+/**
+ * The bar line a start has slipped off, or null when it is on one (as
+ * the grid itself counts: within its slack) or out in the bar. A start
+ * is stored in seconds and stays put when the song's start of bar 1 or
+ * tempo is changed, so a section typed as bar 69 reads "69 | 1 | 0.118"
+ * after the start moves by 39 ms, and the timeline's lengths gain and
+ * lose a tenth of a beat (docs/audio-engine.md, "Snap to bars"). Before
+ * bar 1, null: the song's own rows at 0:00 belong there.
+ */
+export function slippedBarLine(grid: BarGrid, seconds: number): number | null {
+	const line = snapToDownbeat(grid, seconds, SLIP_BEATS);
+	return Math.abs(beatsBetween(grid, line, seconds)) < BEAT_SLACK ? null : line;
+}
+
 /** The length in seconds of the bar `seconds` falls in. */
 export function barSecondsAt(grid: BarGrid, seconds: number): number {
 	const { bar } = barAt(grid, seconds);

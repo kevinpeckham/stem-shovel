@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import { barGrid, secondsAtBar, type BarGrid } from "#lib/audio/measures.js";
 import type { SectionsAnswer } from "#lib/server/aiDetect.js";
 import type { AlignedChart } from "#lib/utils/placedSections.js";
 import type { SongChange } from "#lib/val/SongChangeSchema.js";
@@ -21,18 +22,18 @@ vi.mock("#lib/state/notifications.svelte.js", () => ({ notify }));
 const { SongChanges } = await import("./songChanges.svelte");
 const { SongSections } = await import("./songSections.svelte");
 
-function make(sections: SongSection[], { hasScore = false } = {}) {
+function make(sections: SongSection[], { hasScore = false, grid = null as BarGrid | null } = {}) {
 	const song = { id: "song1", sections, changes: [] as SongChange[] };
 	const onsaved = vi.fn(async () => {});
 	const alignChart = vi.fn(async (): Promise<AlignedChart> => ({ reason: "none" }));
 	const changes = new SongChanges({
 		song: () => song,
-		posCtx: () => ({ fps: 25, grid: null }),
+		posCtx: () => ({ fps: 25, grid }),
 		onsaved: async () => {},
 	});
 	const ss = new SongSections({
 		song: () => song,
-		grid: () => null,
+		grid: () => grid,
 		hasScore: () => hasScore,
 		changes,
 		alignChart,
@@ -159,5 +160,87 @@ describe("SongSections", () => {
 		});
 		expect(saveSections).not.toHaveBeenCalled();
 		expect(ss.busy).toBe(false);
+	});
+});
+
+describe("SongSections on a song with bars", () => {
+	// 180 bpm 4/4 from 1.6665: a bar is 1.3333 s.
+	const grid = barGrid(
+		[
+			{ kind: "tempo", start: 0, value: "180" },
+			{ kind: "meter", start: 0, value: "4/4" },
+		],
+		1.6665,
+	)!;
+	const bar = (n: number) => secondsAtBar(grid, n);
+	/** The song as it was left when its start of bar 1 moved 39 ms earlier: two starts a fraction of a beat late. */
+	const slipped = () => [
+		{ name: "Intro", start: 0 },
+		{ name: "Verse", start: bar(5) },
+		{ name: "Bridge", start: bar(9) + 0.0392 },
+		{ name: "Solo", start: bar(17) + 0.0392 },
+	];
+
+	test("counts the starts that slipped off their bar lines", () => {
+		const { ss } = make(slipped(), { grid });
+		ss.reset();
+		expect(ss.rows.slice(1).map((r) => r.time)).toEqual([
+			"5 | 1",
+			"9 | 1 | 0.118",
+			"17 | 1 | 0.118",
+		]);
+		expect(ss.offBar).toBe(2);
+	});
+
+	test("Snap to bars moves them onto the lines and says they are not saved yet; Save stores the lines", async () => {
+		const { ss } = make(slipped(), { grid });
+		ss.reset();
+		ss.snapToBars();
+		expect(ss.rows.slice(1).map((r) => r.time)).toEqual(["5 | 1", "9 | 1", "17 | 1"]);
+		expect(ss.offBar).toBe(0);
+		expect(saveSections).not.toHaveBeenCalled();
+		expect(notify).toHaveBeenCalledWith(
+			"2 starts moved onto their bar lines. Save sections to keep them.",
+			{ kind: "info" },
+		);
+		await ss.save();
+		const saved = saveSections.mock.calls[0]![0].sections;
+		expect(saved.map((s) => s.name)).toEqual(["Intro", "Verse", "Bridge", "Solo"]);
+		expect(saved[0]!.start).toBe(0);
+		expect(saved[2]!.start).toBeCloseTo(bar(9), 6);
+		expect(saved[3]!.start).toBeCloseTo(bar(17), 6);
+	});
+
+	test("one start is said in the singular; a start typed off its line counts before it is saved", () => {
+		const { ss } = make(slipped().slice(0, 2), { grid });
+		ss.reset();
+		expect(ss.offBar).toBe(0);
+		ss.rows[1]!.time = "5 | 1 | 0.1";
+		expect(ss.offBar).toBe(1);
+		ss.snapToBars();
+		expect(ss.rows[1]!.time).toBe("5 | 1");
+		expect(notify).toHaveBeenCalledWith(
+			"1 start moved onto its bar line. Save sections to keep it.",
+			{ kind: "info" },
+		);
+	});
+
+	test("without bars there is nothing to snap", () => {
+		const { ss } = make(slipped());
+		ss.reset();
+		expect(ss.offBar).toBe(0);
+		ss.snapToBars();
+		expect(notify).not.toHaveBeenCalled();
+	});
+
+	test("a detected section lands on its bar line and stays there: no rounding to a tenth of a second", async () => {
+		detectSections.mockResolvedValueOnce({
+			sections: [{ at: bar(9) + 0.21, name: "Bridge" }],
+			notes: "",
+		});
+		const { ss } = make([], { grid });
+		await ss.detect();
+		const saved = saveSections.mock.calls[0]![0].sections;
+		expect(saved[0]!.start).toBeCloseTo(bar(9), 6);
 	});
 });

@@ -5,6 +5,8 @@ import { notify } from "#lib/state/notifications.svelte.js";
 import type { SongChanges } from "#lib/state/songChanges.svelte.js";
 import { errorMessage } from "#lib/utils/errorMessage.js";
 import { placedSections, type AlignedChart } from "#lib/utils/placedSections.js";
+import { snappedToBarsNotice } from "#lib/utils/snappedToBarsNotice.js";
+import { snapRowsToBars } from "#lib/utils/snapRowsToBars.js";
 import { sectionsSourceWords } from "#lib/utils/sectionsSourceWords.js";
 import type { SongChange } from "#lib/val/SongChangeSchema.js";
 import type { SongSection } from "#lib/val/SongSectionSchema.js";
@@ -81,6 +83,24 @@ export class SongSections {
 		this.rows = this.rows.filter((_, j) => j !== i);
 	};
 
+	/** The rows with each start that slipped off a bar line moved onto it (utils/snapRowsToBars.ts), and how many. */
+	get #snapped() {
+		return snapRowsToBars(this.rows, this.#opts.grid(), this.#opts.changes);
+	}
+
+	/** How many starts sit a fraction of a beat off a bar line: the tab's offer to snap them. */
+	get offBar(): number {
+		return this.#snapped.moved;
+	}
+
+	/** "Snap to bars": those starts onto their bar lines, in the rows only; Save sections stores them. */
+	snapToBars = () => {
+		const { rows, moved } = this.#snapped;
+		if (!moved) return;
+		this.rows = rows;
+		notify(snappedToBarsNotice(moved, "start", "Save sections"), { kind: "info" });
+	};
+
 	async #persist(next: SongSection[]) {
 		this.error = null;
 		this.saving = true;
@@ -133,17 +153,16 @@ export class SongSections {
 		)
 			return;
 		// Each start to the bar line it was heard near, and onto a key change within a bar of it (docs/audio-engine.md, "Snapped to the bar").
+		// A snapped start is kept exact: rounded to the tenth of a second it would sit off its bar line again.
+		// Without a grid it is a time as heard, and a tenth of a second is all it is good for.
 		const grid = this.#opts.grid();
 		const keyStarts = song.changes.filter((c) => c.kind === "key").map((c) => c.start);
 		const snap = (at: number) => {
-			if (!grid) return at;
+			if (!grid) return Math.round(at * 10) / 10;
 			const bar = snapToDownbeat(grid, at);
 			return snapToAnchor(bar, keyStarts, barSecondsAt(grid, bar));
 		};
-		const sections = offered.sections.map((s) => ({
-			name: s.name,
-			start: Math.round(snap(s.at) * 10) / 10,
-		}));
+		const sections = offered.sections.map((s) => ({ name: s.name, start: snap(s.at) }));
 		await this.#persist(sections);
 		if (!this.error) {
 			this.answer = null;

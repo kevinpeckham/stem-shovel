@@ -6,6 +6,8 @@ import { notify } from "#lib/state/notifications.svelte.js";
 import { errorMessage } from "#lib/utils/errorMessage.js";
 import { meterInForceAt } from "#lib/utils/meterInForceAt.js";
 import { parseBarsText } from "#lib/utils/parseBarsText.js";
+import { snappedToBarsNotice } from "#lib/utils/snappedToBarsNotice.js";
+import { snapRowsToBars } from "#lib/utils/snapRowsToBars.js";
 import { songChangeValueError } from "#lib/utils/songChangeValueError.js";
 import { tempoUnitLabels } from "#lib/utils/tempoUnitLabels.js";
 import type { SongChange } from "#lib/val/SongChangeSchema.js";
@@ -137,6 +139,29 @@ export class SongChanges {
 
 	remove = (i: number) => {
 		this.rows = this.rows.filter((_, j) => j !== i);
+	};
+
+	/**
+	 * The rows with each key change that slipped off a bar line moved onto it
+	 * (utils/snapRowsToBars.ts), and how many. Only key changes: a tempo or a
+	 * time signature row makes the grid, so moving one moves every bar line
+	 * after it, and a time signature row is a bar line wherever it sits.
+	 */
+	get #snapped() {
+		return snapRowsToBars(this.rows, this.#opts.posCtx().grid, this, (r) => r.kind === "key");
+	}
+
+	/** How many key changes sit a fraction of a beat off a bar line: the tab's offer to snap them. */
+	get offBar(): number {
+		return this.#snapped.moved;
+	}
+
+	/** "Snap to bars": those key changes onto their bar lines, in the rows only; Save changes stores them. */
+	snapToBars = () => {
+		const { rows, moved } = this.#snapped;
+		if (!moved) return;
+		this.rows = rows;
+		notify(snappedToBarsNotice(moved, "key change", "Save changes"), { kind: "info" });
 	};
 
 	/** One row as the song's change, or why it cannot be one. */

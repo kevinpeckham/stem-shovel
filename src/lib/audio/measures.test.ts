@@ -16,6 +16,7 @@ import {
 	secondsAtBar,
 	snapToAnchor,
 	snapToDownbeat,
+	slippedBarLine,
 	nextBeatAt,
 	countInBeats,
 } from "./measures";
@@ -232,6 +233,35 @@ describe("snapToDownbeat", () => {
 		const late = barGrid(changes.slice(0, 2), 10)!;
 		expect(snapToDownbeat(late, 3)).toBe(3);
 		expect(snapToDownbeat(late, 11.8)).toBe(12);
+	});
+});
+
+describe("slippedBarLine", () => {
+	// 180 bpm 4/4 from 1.6665: a beat is a third of a second, a bar 1.3333 s; bar 3 begins at 4.3332.
+	const grid = barGrid(
+		[
+			{ kind: "tempo", start: 0, value: "180" },
+			{ kind: "meter", start: 0, value: "4/4" },
+		],
+		1.6665,
+	)!;
+	const bar3 = secondsAtBar(grid, 3);
+	test("a start a fraction of a beat late or early belongs on its bar line", () => {
+		expect(slippedBarLine(grid, bar3 + 0.0392)).toBeCloseTo(bar3, 6);
+		expect(slippedBarLine(grid, bar3 - 0.05)).toBeCloseTo(bar3, 6);
+	});
+	test("a start on its bar line has not slipped, nor one stored to the ten-thousandth of a second", () => {
+		expect(slippedBarLine(grid, bar3)).toBeNull();
+		expect(slippedBarLine(grid, Math.round(bar3 * 10_000) / 10_000)).toBeNull();
+	});
+	test("a start put out in the bar on purpose stays: a sixteenth or an eighth before the line, beat three", () => {
+		expect(slippedBarLine(grid, bar3 - 1 / 12)).toBeNull();
+		expect(slippedBarLine(grid, bar3 - 1 / 6)).toBeNull();
+		expect(slippedBarLine(grid, bar3 + 2 / 3)).toBeNull();
+	});
+	test("before bar 1 nothing has a bar line to slip from", () => {
+		expect(slippedBarLine(grid, 0)).toBeNull();
+		expect(slippedBarLine(grid, 1.63)).toBeNull();
 	});
 });
 

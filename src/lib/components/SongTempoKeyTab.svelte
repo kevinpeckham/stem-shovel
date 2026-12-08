@@ -13,6 +13,7 @@
 	import { chartlessPlacementLine } from "#lib/utils/chartlessPlacementLine.js";
 	import { chartlessGridUse } from "#lib/utils/chartlessGridUse.js";
 	import { formatTime } from "#lib/utils/formatTime.js";
+	import { offBarLine } from "#lib/utils/offBarLine.js";
 	import type { PlacedGrid } from "@barmark/listen";
 	import { chordChart, type ChordSegment } from "#lib/audio/chords.js";
 	import type { StemEngine } from "#lib/audio/engine.svelte.js";
@@ -182,6 +183,13 @@
 		rows are changes). They show on the timeline above the stems.
 	</p>
 	{#if changes.rows.length > 0}{@render rowsEditor()}{/if}
+	{#if changes.offBar > 0}
+		<!-- Key changes only: a tempo or time signature row makes the bar lines (SongChanges, offBar). -->
+		<p class="mt-3 rounded bg-white/5 px-3 py-2 text-sm">
+			{offBarLine(changes.offBar, "key change")}
+			<button class="ml-2 link" type="button" onclick={changes.snapToBars}>Snap to bars</button>
+		</p>
+	{/if}
 	{#if changes.error}
 		<p class="mt-2 text-sm text-red-400" role="alert">{changes.error}</p>
 	{/if}
