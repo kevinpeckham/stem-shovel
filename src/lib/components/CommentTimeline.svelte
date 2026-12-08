@@ -36,6 +36,8 @@
 		/** The selected stretch (the stem engine's loop), shown as a band and set by a drag; a mix's player has neither. */
 		loop?: { start: number; end: number } | null;
 		setLoop?: (region: { start: number; end: number } | null) => void;
+		/** The drag that selected a stretch has ended: the stem engine sends its playhead to the stretch's start; the other players stay where they are. */
+		goToSelection?: () => void;
 	}
 
 	interface Props {
@@ -154,6 +156,7 @@
 				onrange={engine.setLoop
 					? (from, to) => engine.setLoop?.({ start: from * duration, end: to * duration })
 					: undefined}
+				onrangeend={() => engine.goToSelection?.()}
 				view={viewFractions}
 				{wave}
 			/>

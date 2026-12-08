@@ -5,8 +5,9 @@ import { expect, hooked, open, test, until } from "./fixtures";
  * it as the loop's stretch (the engine's `loop`), the Loop button loops
  * it, playback wraps at its end, Escape clears the selection, and with
  * nothing selected the whole song loops. A drag across a row selects a
- * stretch; a click on a row lets go of it; and Play with Loop on plays
- * the stretch from its start, wherever the playhead was. Nothing is saved.
+ * stretch and its release puts the playhead at the stretch's start; a
+ * click on a row lets go of it; and Play with Loop on plays the stretch
+ * from its start, wherever the playhead was. Nothing is saved.
  */
 const SONG = process.env.E2E_SONG ?? "/mmkk/projects/badverbs/eat-all-the-clocks";
 
@@ -88,7 +89,7 @@ test("a drag across a waveform selects a stretch to loop", async ({ page, errors
 	expect(errors).toEqual([]);
 });
 
-test("a click on a row lets go of the selection, Escape too, and Play loops the stretch from its start", async ({
+test("a drag's release goes to the stretch's start, a click on a row lets go of the selection, Escape too, and Play loops the stretch", async ({
 	page,
 	errors,
 }) => {
@@ -120,9 +121,11 @@ test("a click on a row lets go of the selection, Escape too, and Play loops the 
 			playing: w.__stems.playing,
 		}));
 
-	// The drag leaves the row focused: Escape lets go of the stretch.
+	// The drag's release puts the playhead at the stretch's start, and leaves the row focused: Escape lets go of the stretch.
 	await drag(0.3, 0.6);
-	expect((await state()).loop).not.toBeNull();
+	const dragged = await state();
+	expect(dragged.loop).not.toBeNull();
+	expect(dragged.at).toBeCloseTo(0.3, 1);
 	await page.keyboard.press("Escape");
 	expect((await state()).loop).toBeNull();
 
@@ -135,18 +138,35 @@ test("a click on a row lets go of the selection, Escape too, and Play loops the 
 	expect(clicked.loop).toBeNull();
 	expect(clicked.at).toBeCloseTo(0.8, 1);
 
-	// Loop on, the playhead late in the song, a short stretch selected: Play plays the stretch round.
+	// Loop off, a stretch selected from 80% of the song: the Space bar plays from the stretch's start, and on past its end.
+	await drag(0.5, 0.51);
+	await page.keyboard.press("Space");
+	await until(page, ([w]) => w.__stems.playing && w.__stems.position > 0, { ms: 8_000 });
+	const spaced = await state();
+	expect(spaced.at).toBeGreaterThanOrEqual(0.49);
+	expect(spaced.at).toBeLessThan(0.6);
+	await page.keyboard.press("Space");
+	expect((await state()).playing).toBe(false);
+
+	// Loop on, a short stretch selected, the playhead moved out of it with the row's keys: Play plays the stretch round.
 	await page.keyboard.press("l");
 	await drag(0.3, 0.31);
-	expect((await state()).at).toBeCloseTo(0.8, 1);
+	for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+	expect((await state()).at).toBeCloseTo(0.36, 1);
 	await page.getByRole("button", { name: "Play", exact: true }).click();
 	await until(page, ([w]) => w.__stems.playing && w.__stems.position > 0, { ms: 8_000 });
-	for (let i = 0; i < 6; i++) {
-		await page.waitForTimeout(500);
-		const now = await state();
-		expect(now.at).toBeGreaterThanOrEqual(0.29);
-		expect(now.at).toBeLessThanOrEqual(0.32);
-	}
+	const stays = async (from: number, to: number) => {
+		for (let i = 0; i < 6; i++) {
+			await page.waitForTimeout(500);
+			const now = await state();
+			expect(now.at).toBeGreaterThanOrEqual(from);
+			expect(now.at).toBeLessThanOrEqual(to);
+		}
+	};
+	await stays(0.29, 0.32);
+	// Still looping and playing, another stretch is selected: playback goes to it and plays it round.
+	await drag(0.5, 0.51);
+	await stays(0.49, 0.52);
 	// Playing, a click elsewhere lets go of the stretch and plays on from there.
 	await page.mouse.click(...(await spot(0.7)));
 	await until(page, ([w]) => w.__stems.loop === null && w.__stems.playing, { ms: 4_000 });

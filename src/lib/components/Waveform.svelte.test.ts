@@ -138,6 +138,22 @@ describe("Waveform", () => {
 		expect(onseek).toHaveBeenCalledWith(0.25, "click");
 	});
 
+	test("the release that ends a selecting drag is told once; a plain click's release is not", async () => {
+		const onrange = vi.fn();
+		const onrangeend = vi.fn();
+		render(Waveform, { props: { peaks, progress: 0, label: "Drums", onrange, onrangeend } });
+		const slider = rect(screen.getByRole("slider"));
+		slider.setPointerCapture = () => {};
+		await fireEvent.pointerDown(slider, { pointerId: 1, button: 0, clientX: 150 });
+		await fireEvent.pointerMove(slider, { pointerId: 1, clientX: 250 });
+		expect(onrangeend).not.toHaveBeenCalled();
+		await fireEvent.pointerUp(slider, { pointerId: 1 });
+		expect(onrangeend).toHaveBeenCalledTimes(1);
+		await fireEvent.pointerDown(slider, { pointerId: 2, button: 0, clientX: 150 });
+		await fireEvent.pointerUp(slider, { pointerId: 2 });
+		expect(onrangeend).toHaveBeenCalledTimes(1);
+	});
+
 	test("a finger's selection ends with no click, so a tap after it still seeks, zoomed in too", async () => {
 		const onseek = vi.fn();
 		const onrange = vi.fn();

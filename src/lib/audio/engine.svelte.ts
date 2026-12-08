@@ -896,6 +896,15 @@ export class StemEngine {
 				: null;
 		if (this.looping && this.playing) this.seek(this.#currentPosition());
 	}
+	/**
+	 * The drag that selected a stretch has ended: the playhead goes to the
+	 * stretch's start, as a click on a section's block does, so Play (the
+	 * Space bar) starts there with Loop on or off, and a song that is
+	 * playing goes there now (Kevin, 2026-12-08).
+	 */
+	goToSelection(): void {
+		if (this.loop) this.seek(this.loop.start);
+	}
 	/** Loop the selection (or the whole song). Turned on with the playhead outside the selection, playback goes to its start. */
 	setLooping(on: boolean): void {
 		if (this.looping === on) return;

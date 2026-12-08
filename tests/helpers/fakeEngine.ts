@@ -29,6 +29,7 @@ export function fakeEngine(overrides: Partial<StemEngine> = {}): StemEngine {
 		loop: null,
 		looping: false,
 		setLoop: vi.fn(),
+		goToSelection: vi.fn(),
 		setLooping: vi.fn(),
 		toggleLooping: vi.fn(),
 		retint: vi.fn(),

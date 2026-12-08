@@ -325,11 +325,27 @@ Three rules from Kevin's pass over the player:
   made while it plays. Loop turned on with the playhead outside the
   selection already went to its start; both use the one rule.
 
-Not done: a stretch selected while the song loops and plays is still
-planned from the playhead (selected behind the playhead, the song plays
-out to its end). The drag reports every move, so going to the stretch's
-start would restart it at each one; it wants a "drag ended" from the
-lane first.
+**The drag's release goes to the stretch's start** (Kevin, later the
+same day: with a stretch selected and Loop off, the Space bar played
+from wherever the playhead had been left). The lane says when a
+selecting drag ends (`onrangeend`, on the pointer's release or its
+cancel; a plain click's release says nothing), and the stem rows and the
+Comments row answer with `engine.goToSelection()`, a seek to `loop.start`
+that keeps the selection. So a drag now does what a click on a section's
+block does, select and go there, and:
+
+- paused, Play or the Space bar starts at the stretch's start, with Loop
+  on or off (off, the song plays on past the stretch's end);
+- playing, playback goes to the stretch's start at the release, and with
+  Loop on plays it round. This closes the gap left earlier in the day,
+  when a stretch selected behind the playhead of a looping song let the
+  song play out.
+
+The start and not the end: the end would make Play skip what was just
+selected. The move is made at the release and not at each move of the
+drag, which would restart playback at every one. `goToSelection` is
+optional on the Comments row's `TimelineSource`: a mix's player and a
+session recording's have none and stay where they are.
 
 ### The count-in (2026-10-17)
 

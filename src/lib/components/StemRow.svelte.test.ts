@@ -131,6 +131,22 @@ describe("StemRow", () => {
 		expect(spies.seek).toHaveBeenCalledWith(100, { deselect: true });
 	});
 
+	test("a drag across the waveform selects the stretch, and its release sends the playhead to the stretch's start", async () => {
+		const goToSelection = vi.fn();
+		const setLoop = vi.fn();
+		const { engine } = engineWithSpies({ duration: 400, setLoop, goToSelection });
+		render(StemRow, { props: { stem: stem(), engine } });
+		const wave = screen.getByRole("slider", { name: "Drums position" });
+		wave.getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
+		wave.setPointerCapture = () => {};
+		await fireEvent.pointerDown(wave, { pointerId: 1, button: 0, clientX: 25 });
+		await fireEvent.pointerMove(wave, { pointerId: 1, clientX: 50 });
+		expect(setLoop).toHaveBeenLastCalledWith({ start: 100, end: 200 });
+		expect(goToSelection).not.toHaveBeenCalled();
+		await fireEvent.pointerUp(wave, { pointerId: 1 });
+		expect(goToSelection).toHaveBeenCalledTimes(1);
+	});
+
 	test("a click on the waveform lets go of the selection; the arrow keys move the playhead and keep it", async () => {
 		const user = userEvent.setup();
 		const { engine, spies } = engineWithSpies({

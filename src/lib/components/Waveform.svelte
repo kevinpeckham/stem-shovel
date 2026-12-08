@@ -23,6 +23,8 @@
 		range?: { from: number; to: number } | null;
 		/** A drag across the bars selects a stretch (fractions, in order); a plain click still seeks. */
 		onrange?: (from: number, to: number) => void;
+		/** The drag that selected a stretch has ended (the pointer released, or taken away). */
+		onrangeend?: () => void;
 		/** Zoomed in (docs/stem-engine.md "Zoom"): the stretch of the song the lane shows, as fractions of it; every other fraction here stays the song's. */
 		view?: { from: number; to: number } | null;
 		/** The stem's decoded audio, when the player holds it: a zoomed view draws from it at the screen's resolution (else from the peaks, coarser). */
@@ -42,6 +44,7 @@
 		oncontext,
 		range = null,
 		onrange,
+		onrangeend,
 		view = null,
 		buffer = null,
 		wave = null,
@@ -170,6 +173,7 @@
 		// The click that follows a selection must not seek.
 		suppressClick = drag.selecting;
 		drag = null;
+		if (suppressClick) onrangeend?.();
 	}
 
 	function seekFromPointer(e: MouseEvent): void {

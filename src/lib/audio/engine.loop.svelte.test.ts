@@ -175,3 +175,48 @@ describe("a seek that lets go of the selection", () => {
 		expect(engine.loop).toEqual({ start: 2, end: 4 });
 	});
 });
+
+describe("the drag that selected a stretch has ended", () => {
+	it("puts the playhead at the stretch's start, so Play starts there with Loop off and plays on", async () => {
+		const engine = await loaded();
+		engine.seek(8);
+		engine.setLoop({ start: 2, end: 4 });
+		engine.goToSelection();
+		expect(engine.position).toBe(2);
+		expect(engine.loop).toEqual({ start: 2, end: 4 });
+		await engine.play();
+		expect(started[0]!.from).toBe(2);
+		expect(started[0]!.stops).toBeNull();
+		engine.pause();
+	});
+	it("while the song plays, playback goes to the stretch's start", async () => {
+		const engine = await loaded();
+		engine.seek(8);
+		await engine.play();
+		engine.setLoop({ start: 2, end: 4 });
+		started = [];
+		engine.goToSelection();
+		expect(engine.position).toBe(2);
+		expect(started.at(-1)!.from).toBe(2);
+		expect(started.at(-1)!.stops).toBeNull();
+		engine.pause();
+	});
+	it("while a stretch loops and plays, a new stretch is played round from its start", async () => {
+		const engine = await loaded();
+		engine.setLooping(true);
+		engine.setLoop({ start: 2, end: 4 });
+		await engine.play();
+		engine.setLoop({ start: 6, end: 8 });
+		started = [];
+		engine.goToSelection();
+		expect(started.at(-1)!.from).toBe(6);
+		expect(started.at(-1)!.stops).not.toBeNull();
+		engine.pause();
+	});
+	it("does nothing without a selection", async () => {
+		const engine = await loaded();
+		engine.seek(8);
+		engine.goToSelection();
+		expect(engine.position).toBe(8);
+	});
+});

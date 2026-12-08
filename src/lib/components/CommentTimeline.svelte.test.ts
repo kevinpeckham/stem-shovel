@@ -1,5 +1,5 @@
 import { fakeEngine } from "../../../tests/helpers/fakeEngine";
-import { render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { createRawSnippet } from "svelte";
 import { describe, expect, test, vi } from "vite-plus/test";
@@ -65,6 +65,44 @@ describe("CommentTimeline", () => {
 		expect(seek).toHaveBeenLastCalledWith(25, { deselect: true });
 		await user.keyboard("{End}");
 		expect(seek).toHaveBeenLastCalledWith(100, { deselect: false });
+	});
+	test("a drag across the row selects the stretch, and its release sends the stem player's playhead to the stretch's start", async () => {
+		const goToSelection = vi.fn();
+		const setLoop = vi.fn();
+		render(CommentTimeline, {
+			props: {
+				engine: fakeEngine({
+					duration: 100,
+					mixPeaks: [0.1, 0.5],
+					setLoop,
+					goToSelection,
+				} as never),
+				comments: [],
+				card,
+			},
+		});
+		const row = screen.getByRole("slider", { name: "Mix position" });
+		row.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 28 }) as DOMRect;
+		row.setPointerCapture = () => {};
+		await fireEvent.pointerDown(row, { pointerId: 1, button: 0, clientX: 50 });
+		await fireEvent.pointerMove(row, { pointerId: 1, clientX: 100 });
+		expect(setLoop).toHaveBeenLastCalledWith({ start: 25, end: 50 });
+		await fireEvent.pointerUp(row, { pointerId: 1 });
+		expect(goToSelection).toHaveBeenCalledTimes(1);
+	});
+	test("a player with no such move (a mix's, a session recording's) is left where it was on release", async () => {
+		const setLoop = vi.fn();
+		const seek = vi.fn();
+		const source = { duration: 100, position: 0, mixPeaks: [0.1, 0.5], stems: [], seek, setLoop };
+		render(CommentTimeline, { props: { engine: source, comments: [], card } });
+		const row = screen.getByRole("slider", { name: "Mix position" });
+		row.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 28 }) as DOMRect;
+		row.setPointerCapture = () => {};
+		await fireEvent.pointerDown(row, { pointerId: 1, button: 0, clientX: 50 });
+		await fireEvent.pointerMove(row, { pointerId: 1, clientX: 100 });
+		await fireEvent.pointerUp(row, { pointerId: 1 });
+		expect(setLoop).toHaveBeenCalled();
+		expect(seek).not.toHaveBeenCalled();
 	});
 	test("⌘-click, Ctrl-click and right-click on the row ask the page for its menu at that spot", async () => {
 		const user = userEvent.setup();

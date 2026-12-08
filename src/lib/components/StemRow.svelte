@@ -240,6 +240,7 @@
 				oncontext={context}
 				{range}
 				onrange={selectRange}
+				onrangeend={() => engine.goToSelection()}
 				view={viewFractions}
 				{buffer}
 				{wave}
