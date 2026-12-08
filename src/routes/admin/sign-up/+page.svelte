@@ -14,7 +14,7 @@
 
 <section>
 	<h1 class="app-page-heading">Sign-up</h1>
-	<p class="mt-1 text-sm opacity-90">
+	<p class="mt-2 mb-8 text-sm opacity-90">
 		Open: anyone creates a free account from Sign up, and the site says so (no waitlist anywhere).
 		Invitation-only: a newcomer needs an invitation or an invite code, and the front page, the
 		pricing page and the sign-up page offer the waitlist instead. Takes effect within a few seconds;

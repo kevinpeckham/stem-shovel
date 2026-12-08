@@ -27,7 +27,7 @@
 
 <section>
 	<h1 class="app-page-heading">New-account invite codes</h1>
-	<p class="mt-1 text-sm opacity-90">
+	<p class="mt-2 mb-8 text-sm opacity-90">
 		{#if data.signUpOpen}
 			Sign-up is open, so a newcomer needs no code to create an account; a code from here still
 			works, and is the way in if sign-up is closed again.

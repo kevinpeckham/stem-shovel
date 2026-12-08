@@ -28,7 +28,7 @@
 	const nothing = $derived(view.active && view.rows.length === 0);
 </script>
 
-<div class="mb-3 flex flex-col gap-2" data-list-controls>
+<div class="mb-6 flex flex-col gap-2" data-list-controls>
 	<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 		<SearchBox bind:value={() => view.search, (v) => (view.search = v)} {label} {placeholder} />
 		{#if view.config.sorts.length > 1}

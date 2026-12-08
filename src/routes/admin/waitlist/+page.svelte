@@ -20,7 +20,7 @@
 
 <section>
 	<h1 class="app-page-heading">Waitlist</h1>
-	<p class="mt-1 text-sm opacity-90">
+	<p class="mt-2 mb-8 text-sm opacity-90">
 		{counts.confirmed} confirmed · {counts.pending} waiting for confirmation · {counts.invited} invited
 		· {counts.updates} said yes to project updates. "Invite" makes a single-use new-account code (30 days)
 		and emails it; only confirmed addresses can be invited.

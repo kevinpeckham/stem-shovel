@@ -11,7 +11,7 @@
 </svelte:head>
 
 <h1 class="app-page-heading">Drum kits</h1>
-<p class="mt-2 max-w-prose opacity-90">
+<p class="mt-2 mb-8 max-w-prose opacity-90">
 	The site's kits: what every visitor finds in the drum machine's Kit menu. Acoustic and Room are
 	the built-in kits: replace any of their drums with a one-shot of your own and the built-in file
 	stands in for every other; remove the replacement to go back. Below them, make a kit of your own,

@@ -59,7 +59,7 @@
 </svelte:head>
 
 <section>
-	<h1 class="app-page-heading">Accounts</h1>
+	<h1 class="app-page-heading mb-8">Accounts</h1>
 	<ListControls
 		{view}
 		label="Search accounts"

@@ -48,7 +48,7 @@
 
 <section>
 	<h1 class="app-page-heading">Home page</h1>
-	<p class="mt-1 text-sm opacity-90">
+	<p class="mt-2 mb-8 text-sm opacity-90">
 		The front page demos one song: its player with the downloads, and its chart, lyrics, notes and
 		comments. Any public song with stems can be featured; when none is chosen, or the chosen one
 		goes private, it falls back to <code>{data.defaultPath}</code>. The page's words (the headline,
@@ -100,7 +100,7 @@
 
 <section class="mt-10">
 	<h2 class="heading-2">Drum machine demo</h2>
-	<p class="mt-1 text-sm opacity-90">
+	<p class="mt-2 mb-8 text-sm opacity-90">
 		The front page's drum machine opens with a starting beat for a first-time visitor (a browser
 		that remembers a beat keeps its own). To choose it, build or load the beat in the demo on the
 		home page and pick <em>Use as the home page beat</em> from its ⋯ menu.

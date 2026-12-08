@@ -12,7 +12,7 @@
 
 <section>
 	<h1 class="app-page-heading">Audit log</h1>
-	<p class="mt-1 text-sm opacity-90">
+	<p class="mt-2 mb-8 text-sm opacity-90">
 		Every request a super admin made inside an account they do not belong to, every view of another
 		user's dashboard, and every bug report the report triage closed (latest 50). Super admins are
 		made with

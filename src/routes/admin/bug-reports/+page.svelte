@@ -22,7 +22,7 @@
 
 <section>
 	<h1 class="app-page-heading">Bug reports</h1>
-	<p class="mt-1 mb-4 text-sm opacity-90">
+	<p class="mt-2 mb-8 text-sm opacity-90">
 		What signed-in users sent from the footer's Report a bug, newest first, open ones before closed.
 	</p>
 	{#if view.total > 0}

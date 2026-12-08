@@ -35,7 +35,7 @@
 
 <section>
 	<h1 class="app-page-heading">Playback</h1>
-	<p class="mt-1 text-sm opacity-90">
+	<p class="mt-2 mb-8 text-sm opacity-90">
 		How the stem player holds a song. Buffered keeps every stem decoded in memory, which is instant
 		but weighs about 60 MB per four-minute stereo stem. Streamed decodes a window around the
 		playhead in the browser's own AAC decoder and mixes in a worklet, so a song of any size fits; it
@@ -91,7 +91,7 @@
 {#snippet chordModel()}
 	<section class="mt-10">
 		<h2 class="heading-2">Chord model</h2>
-		<p class="mt-1 text-sm opacity-90">
+		<p class="mt-2 mb-8 text-sm opacity-90">
 			The chord model reads a song's mix after its stems upload, and a project or song page posts
 			the read for an older song when a member opens it. This reads the ones nobody has opened yet,
 			a batch of {CHORDS_BATCH} at a time (a few minutes of the jobs function each).

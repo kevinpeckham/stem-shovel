@@ -57,21 +57,19 @@
 
 <section>
 	<h1 class="app-page-heading">AI requests</h1>
-	<p class="mt-1 text-sm opacity-90">
+	<p class="mt-2 mb-8 text-sm opacity-90">
 		The last 50 calls to the model (the text sent, the reply, whether it parsed, time and tokens).
 		The audio itself is not kept. The search and the filters look through these 50.
 	</p>
 	{#if data.aiRequests.length === 0}
 		<p class="mt-2 text-dim">None yet.</p>
 	{:else}
-		<div class="mt-3">
-			<ListControls
-				{view}
-				label="Search AI requests"
-				placeholder="Search by kind, song, person or text"
-				noun={["call", "calls"]}
-			/>
-		</div>
+		<ListControls
+			{view}
+			label="Search AI requests"
+			placeholder="Search by kind, song, person or text"
+			noun={["call", "calls"]}
+		/>
 		<ul class="surface divide-y divide-white/10 text-15px {view.rows.length === 0 ? 'hidden' : ''}">
 			{#each view.rows as r (r.id)}
 				<li class="px-5 py-3">
