@@ -8,9 +8,15 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.295.0] - 2026-12-08
+
 ### Added
 
 - **Snap to bars in the song settings' Sections and Tempo & key tabs.** A section's start and a key change are stored as seconds and keep them when the song's start of bar 1 or tempo is changed, so rows typed on bar lines before the change sit a fraction of a beat off them after it, and the timeline's section lengths read "8 bars 0.1 beats" (reported on a production song, 2026-12-07: four starts and two key changes 39 ms late, 0.118 of a beat at 180 bpm; the tooltip was right about what was stored). When a row is within a fifth of a beat of a bar line and not on it (`slippedBarLine` in measures.ts), the tab says how many are and offers **Snap to bars**, which rewrites those rows; Save keeps them. Key changes only under Tempo & key: tempo and time signature rows make the grid. Seen in a browser on dev: seven starts and a key change moved, saved and read back on their bars.
+
+### Changed
+
+- **The position fields in the Sections and Tempo & key tabs show a bar, beat and fraction whole.** They were 7rem and 6rem wide, which cut "69 | 1 | 0.118" off after the beat, so a row off its bar line looked like one on it. Now 10rem in the settings (`SongSectionsTab`, `SongChangeRows`) and up to 9.5rem in the transport's overlays, where the column gives way when a tempo row's unit needs the room. Measured in a browser on dev at 1360 and 390 px: every field shows its whole text and nothing scrolls sideways.
 
 ### Fixed
 

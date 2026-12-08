@@ -4,9 +4,15 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.295.0] - 2026-12-08
+
 ### Added
 
 - **Snap to bars.** When a section's start or a key change sits a fraction of a beat off its bar line (which happens when a song's start of bar 1 or tempo is changed after they were placed), song settings says so and offers to move them onto their bars.
+
+### Changed
+
+- **Wider position fields in song settings.** A start such as `69 | 1 | 0.118` now shows whole in the Sections and Tempo & key tabs; the fraction used to be cut off.
 
 ### Fixed
 
