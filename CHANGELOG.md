@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.296.0] - 2026-12-08
+
 ### Changed
 
 - **Stem player: a click on a row lets go of the selection, and Play in a loop plays the selection** (Kevin, 2026-12-08). A click on a row's timeline (a stem's waveform, a MIDI roll, the Comments row) now clears the selected stretch as well as going there: the lanes report how a seek was asked (`onseek(fraction, "click" | "key")`) and the rows pass a click on as `engine.seek(seconds, { deselect: true })`, one plan of playback instead of two. The lane's arrow keys, Home and End keep the selection. With Loop on and a stretch selected, Play from a playhead outside the stretch now starts at its start (`loopPlayStart` in utils, applied in `play()` before the count-in is planned and shared with the Loop toggle); before, Play from before the stretch played into it and from past its end played the song out without looping. A seek made while it plays still goes where it was sent. Escape already cleared the selection from anywhere but a text field, a focused row included; a test now holds that, and the Loop button's tooltip names both ways. Seen in a browser on dev, buffered and streamed; `tests/e2e/loop.spec.ts` gained a test of all three.

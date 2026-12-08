@@ -4,6 +4,8 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.296.0] - 2026-12-08
+
 ### Changed
 
 - **Selections in the stem player.** A click on a row's waveform now clears the selected stretch as well as moving the playhead there (Escape still clears it too). With Loop on and a stretch selected, Play starts at the stretch's start and plays it round, wherever the playhead was.
