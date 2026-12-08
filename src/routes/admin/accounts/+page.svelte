@@ -6,8 +6,52 @@
 	import { formatBytes } from "#lib/utils/formatBytes.js";
 	import { formatDate } from "#lib/utils/formatDate.js";
 	import { notify } from "#lib/state/notifications.svelte.js";
+	import ListControls from "#lib/components/ListControls.svelte";
+	import { createListView } from "#lib/state/listView.svelte.js";
+	import { pageQuery } from "#lib/utils/pageQuery.js";
+	import type { ListViewConfig } from "#lib/utils/applyListView.js";
+	import type { PageData } from "./$types";
 
 	let { data } = $props();
+
+	type Account = PageData["accounts"][number];
+	/** The list's search, sorts and filters (components/ListControls.svelte): it opens by name, as the server sends it. */
+	const config: ListViewConfig<Account> = {
+		text: (a) => [a.name, a.slug, ...a.members.flatMap((m) => [m.name, m.email])],
+		sorts: [
+			{ id: "name", label: "Name" },
+			{ id: "newest", label: "Newest", value: (a) => a.createdAt, dir: "desc" },
+			{ id: "oldest", label: "Oldest", value: (a) => a.createdAt },
+			{ id: "storage", label: "Most storage", value: (a) => a.bytes, dir: "desc" },
+			{ id: "songs", label: "Most songs", value: (a) => a.songs, dir: "desc" },
+			{ id: "members", label: "Most members", value: (a) => a.members.length, dir: "desc" },
+		],
+		filters: [
+			{
+				id: "status",
+				label: "Status",
+				options: [
+					{ value: "active", label: "Active" },
+					{ value: "suspended", label: "Suspended" },
+				],
+				test: (a, value) => a.status === value,
+			},
+			{
+				id: "founder",
+				label: "Founder",
+				options: [
+					{ value: "yes", label: "Founders" },
+					{ value: "no", label: "Others" },
+				],
+				test: (a, value) => a.isFounder === (value === "yes"),
+			},
+		],
+	};
+	const view = createListView(
+		() => config,
+		() => data.accounts,
+		pageQuery(),
+	);
 </script>
 
 <svelte:head>
@@ -16,8 +60,14 @@
 
 <section>
 	<h1 class="app-page-heading">Accounts</h1>
-	<ul class="surface divide-y divide-white/10 text-15px">
-		{#each data.accounts as a (a.id)}
+	<ListControls
+		{view}
+		label="Search accounts"
+		placeholder="Search by name or member"
+		noun={["account", "accounts"]}
+	/>
+	<ul class="surface divide-y divide-white/10 text-15px {view.rows.length === 0 ? 'hidden' : ''}">
+		{#each view.rows as a (a.id)}
 			{@const act = manageAccount.for(a.id)}
 			{@const storage = setStorageLimit.for(a.id)}
 			{@const limits = accountLimits(a)}

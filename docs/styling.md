@@ -56,3 +56,37 @@ Rules:
   Svelte pipeline.
 - Icons are empty `<span>`s; `presetIcons` is configured with
   `extraProperties: { display: "inline-block" }` so they do not collapse.
+
+## Lists: search, sort and filters
+
+A list that is loaded whole and needs narrowing (the admin's Accounts,
+Users, Bug reports, Feature requests, Support requests and AI requests)
+gets one row of controls above it, `ListControls.svelte`: a search box,
+the sorts in a menu, then each filter as a row of buttons with All first.
+Once anything is asked, a line under them says how many rows are left,
+with a Clear. The layout follows Replicator's repository pages (search,
+sort, filters); the search follows the Lightning Jar site's listing pages
+(every word typed must be found somewhere in the row's text).
+
+- **The page says what the list offers** in a `ListViewConfig`
+  (`utils/applyListView.ts`): the row's text the search reads, the sorts
+  (the first is the one the list opens in; a sort with no `value` is the
+  order the server sent), and the filters (a few named values each, one
+  chosen at a time). Bug reports and feature requests share theirs
+  (`utils/reportListConfig.ts`).
+- **`createListView(config, rows, pageQuery())`**
+  (`state/listView.svelte.ts`) holds what was asked and gives back
+  `view.rows`, which the page draws in place of its data. The search, the
+  sort and the filters combine: a row must pass all of them.
+- **The view lives in the page's address** (`?q=…&sort=…&<filter>=…`,
+  `utils/listViewQuery.ts` and `listViewFromParams.ts`), written with
+  SvelteKit's `replaceState` a quarter second after the last change
+  (`utils/pageQuery.ts`), so a reload, the Back button from a row's own
+  page and a copied link keep it, and no load runs again. A sort or a
+  value the list does not offer is ignored, so an old link still opens.
+- **Nothing is fetched**: the filtering is in the browser over the rows
+  the page already has. A list that loads only part of its table says so
+  (AI requests shows the last 50 calls and searches those).
+- A table with sortable column headers (Songs, Sessions, Projects) keeps
+  `SortHeader.svelte` and `utils/sortRows.ts`; `applyListView` sorts with
+  the same function.

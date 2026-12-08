@@ -3,8 +3,56 @@
 	import { deleteSupportRequest, setSupportStatus } from "#lib/remote/support.remote.js";
 	import { formatDate } from "#lib/utils/formatDate.js";
 	import { notify } from "#lib/state/notifications.svelte.js";
+	import ListControls from "#lib/components/ListControls.svelte";
+	import { createListView } from "#lib/state/listView.svelte.js";
+	import { pageQuery } from "#lib/utils/pageQuery.js";
+	import type { ListViewConfig } from "#lib/utils/applyListView.js";
+	import type { PageData } from "./$types";
 
 	let { data } = $props();
+
+	type Request = PageData["requests"][number];
+	/** The list's search, sorts and filters (components/ListControls.svelte): it opens as the server sends it, open ones first. */
+	const config: ListViewConfig<Request> = {
+		text: (r) => [
+			r.email,
+			r.sender?.name,
+			r.account?.name,
+			r.account?.slug,
+			r.message,
+			r.ipAddress,
+		],
+		sorts: [
+			{ id: "status", label: "Open first" },
+			{ id: "newest", label: "Newest", value: (r) => r.createdAt, dir: "desc" },
+			{ id: "oldest", label: "Oldest", value: (r) => r.createdAt },
+		],
+		filters: [
+			{
+				id: "status",
+				label: "Status",
+				options: [
+					{ value: "open", label: "Open" },
+					{ value: "closed", label: "Closed" },
+				],
+				test: (r, value) => r.status === value,
+			},
+			{
+				id: "from",
+				label: "From",
+				options: [
+					{ value: "signed-in", label: "Members" },
+					{ value: "challenge", label: "Visitors" },
+				],
+				test: (r, value) => r.verifiedBy === value,
+			},
+		],
+	};
+	const view = createListView(
+		() => config,
+		() => data.requests,
+		pageQuery(),
+	);
 </script>
 
 <svelte:head>
@@ -21,8 +69,14 @@
 	{#if data.requests.length === 0}
 		<p class="text-dim">None yet.</p>
 	{:else}
-		<ul class="surface divide-y divide-white/10 text-15px">
-			{#each data.requests as r (r.id)}
+		<ListControls
+			{view}
+			label="Search support requests"
+			placeholder="Search by email, account or message"
+			noun={["request", "requests"]}
+		/>
+		<ul class="surface divide-y divide-white/10 text-15px {view.rows.length === 0 ? 'hidden' : ''}">
+			{#each view.rows as r (r.id)}
 				{@const toggle = setSupportStatus.for(r.id)}
 				{@const remove = deleteSupportRequest.for(r.id)}
 				<li class="px-5 py-3 {r.status === 'closed' ? 'opacity-50' : ''}">

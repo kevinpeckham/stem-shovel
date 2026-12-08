@@ -3,8 +3,65 @@
 	import { manageUser } from "#lib/remote/admin.remote.js";
 	import { notify } from "#lib/state/notifications.svelte.js";
 	import { formatDate } from "#lib/utils/formatDate.js";
+	import ListControls from "#lib/components/ListControls.svelte";
+	import { createListView } from "#lib/state/listView.svelte.js";
+	import { pageQuery } from "#lib/utils/pageQuery.js";
+	import type { ListViewConfig } from "#lib/utils/applyListView.js";
+	import type { PageData } from "./$types";
 
 	let { data } = $props();
+
+	type User = PageData["users"][number];
+	/** The list's search, sorts and filters (components/ListControls.svelte): it opens by name, as the server sends it. */
+	const config: ListViewConfig<User> = {
+		text: (u) => [u.name, u.email, ...u.memberships.flatMap((m) => [m.account, m.slug])],
+		sorts: [
+			{ id: "name", label: "Name" },
+			{ id: "newest", label: "Newest", value: (u) => u.createdAt, dir: "desc" },
+			{ id: "oldest", label: "Oldest", value: (u) => u.createdAt },
+			{ id: "sign-in", label: "Last sign-in", value: (u) => u.lastSignInAt, dir: "desc" },
+		],
+		filters: [
+			{
+				id: "status",
+				label: "Status",
+				options: [
+					{ value: "active", label: "Active" },
+					{ value: "suspended", label: "Suspended" },
+				],
+				test: (u, value) => u.isActive === (value === "active"),
+			},
+			{
+				id: "email",
+				label: "Email",
+				options: [
+					{ value: "verified", label: "Verified" },
+					{ value: "unverified", label: "Unverified" },
+				],
+				test: (u, value) => u.emailVerified === (value === "verified"),
+			},
+			{
+				id: "role",
+				label: "Role",
+				options: [
+					{ value: "admin", label: "Admins" },
+					{ value: "owner", label: "Owners" },
+					{ value: "none", label: "No account" },
+				],
+				test: (u, value) =>
+					value === "admin"
+						? u.isSystemAdmin || u.isSuperAdmin === true
+						: value === "owner"
+							? u.memberships.some((m) => m.role === "owner")
+							: u.memberships.length === 0,
+			},
+		],
+	};
+	const view = createListView(
+		() => config,
+		() => data.users,
+		pageQuery(),
+	);
 </script>
 
 <svelte:head>
@@ -13,8 +70,14 @@
 
 <section>
 	<h1 class="app-page-heading">Users</h1>
-	<ul class="surface divide-y divide-white/10 text-15px">
-		{#each data.users as u (u.id)}
+	<ListControls
+		{view}
+		label="Search users"
+		placeholder="Search by name, email or account"
+		noun={["user", "users"]}
+	/>
+	<ul class="surface divide-y divide-white/10 text-15px {view.rows.length === 0 ? 'hidden' : ''}">
+		{#each view.rows as u (u.id)}
 			{@const act = manageUser.for(u.id)}
 			{@const founderAct = manageUser.for(`founder:${u.id}`)}
 			{@const owned = u.memberships.filter((m) => m.role === "owner")}

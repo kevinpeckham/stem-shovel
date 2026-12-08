@@ -7,6 +7,38 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## SvelteKit 3: `replaceState` is deprecated, answers with a promise, and its replacement runs the navigation hooks (2026-12-08)
+
+- **`replaceState(url, state)` from `$app/navigation` is async in
+  SvelteKit 3.4** (`Promise<void>`; the linter's no-floating-promises
+  rule is what said so) and marked deprecated for
+  `goto(url, { state, shallow: true, replace: true })`, with one console
+  warning in dev. The two are not the same: read in
+  `@sveltejs/kit/src/runtime/client/client.js` (`update_state`), the
+  `goto` form runs `beforeNavigate`, `onNavigate` and the rest of a
+  navigation's finish, and `replaceState` runs none of them ("for
+  backwards compatibility"). The root layout counts a page view in
+  `afterNavigate`, so an address written on every change of a list's
+  search would count one each time. `utils/pageQuery.ts` (the admin
+  lists' view in the address) and the Sessions page stay on
+  `replaceState`; when it is removed, move them to the `goto` form and
+  have the page-view hook skip a shallow navigation. Neither form moves
+  focus (`reset` is false), so a search box keeps the caret while the
+  address is written.
+
+## A function returned from `beforeEach` runs as the test's cleanup (2026-12-08)
+
+- **`beforeEach(() => mock.mockReset())` calls the mock after every test.**
+  Vitest treats a function returned from `beforeEach` as that test's
+  teardown, and `mockReset()` returns the mock itself, so the arrow
+  without braces hands Vitest the mock to call. It goes unnoticed until
+  the mock is given an implementation that throws: the test then fails
+  with that error, reported at the line of the `throw` in the test file,
+  though every call the code under test made was caught. Found writing
+  the test for `utils/pageQuery.ts` (a `replaceState` that refuses): the
+  assertion `not.toThrow()` passed and the test still failed. Write the
+  hook with braces: `beforeEach(() => { mock.mockReset(); })`.
+
 ## A Playwright state check waits for an element that is not there (2026-12-08)
 
 `locator.isEnabled()` (and `isDisabled`, `isChecked`, `getAttribute`,
