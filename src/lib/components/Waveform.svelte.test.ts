@@ -37,16 +37,16 @@ describe("Waveform", () => {
 		expect(document.querySelector("canvas")).toHaveClass("opacity-20");
 	});
 
-	test("a click seeks to the fraction under the pointer, clamped to 0..1", async () => {
+	test("a click seeks to the fraction under the pointer, clamped to 0..1, and says it was a click", async () => {
 		const onseek = vi.fn();
 		render(Waveform, { props: { peaks, progress: 0, label: "Drums", onseek } });
 		const slider = rect(screen.getByRole("slider"));
 		await fireEvent.click(slider, { clientX: 150 });
-		expect(onseek).toHaveBeenLastCalledWith(0.25);
+		expect(onseek).toHaveBeenLastCalledWith(0.25, "click");
 		await fireEvent.click(slider, { clientX: 20 });
-		expect(onseek).toHaveBeenLastCalledWith(0);
+		expect(onseek).toHaveBeenLastCalledWith(0, "click");
 		await fireEvent.click(slider, { clientX: 900 });
-		expect(onseek).toHaveBeenLastCalledWith(1);
+		expect(onseek).toHaveBeenLastCalledWith(1, "click");
 		expect(onseek).toHaveBeenCalledTimes(3);
 	});
 
@@ -76,13 +76,13 @@ describe("Waveform", () => {
 		render(Waveform, { props: { peaks, progress: 0, label: "Drums", onseek } });
 		const slider = rect(screen.getByRole("slider"));
 		await fireEvent.click(slider, { clientX: 200, metaKey: true });
-		expect(onseek).toHaveBeenCalledWith(0.5);
+		expect(onseek).toHaveBeenCalledWith(0.5, "click");
 		const contextmenu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
 		await fireEvent(slider, contextmenu);
 		expect(contextmenu.defaultPrevented).toBe(false);
 	});
 
-	test("arrow keys nudge by 2 % (clamped), Home and End jump; other keys do nothing", async () => {
+	test("arrow keys nudge by 2 % (clamped), Home and End jump, each said to be a key; other keys do nothing", async () => {
 		const user = userEvent.setup();
 		const onseek = vi.fn();
 		const { rerender } = render(Waveform, {
@@ -91,21 +91,21 @@ describe("Waveform", () => {
 		const slider = screen.getByRole("slider");
 		slider.focus();
 		await user.keyboard("{ArrowRight}");
-		expect(onseek).toHaveBeenLastCalledWith(0.52);
+		expect(onseek).toHaveBeenLastCalledWith(0.52, "key");
 		await user.keyboard("{ArrowLeft}");
-		expect(onseek).toHaveBeenLastCalledWith(0.48);
+		expect(onseek).toHaveBeenLastCalledWith(0.48, "key");
 		await user.keyboard("{Home}");
-		expect(onseek).toHaveBeenLastCalledWith(0);
+		expect(onseek).toHaveBeenLastCalledWith(0, "key");
 		await user.keyboard("{End}");
-		expect(onseek).toHaveBeenLastCalledWith(1);
+		expect(onseek).toHaveBeenLastCalledWith(1, "key");
 		await user.keyboard("{ArrowDown}x");
 		expect(onseek).toHaveBeenCalledTimes(4);
 		await rerender({ progress: 0.99 });
 		await user.keyboard("{ArrowRight}");
-		expect(onseek).toHaveBeenLastCalledWith(1);
+		expect(onseek).toHaveBeenLastCalledWith(1, "key");
 		await rerender({ progress: 0.01 });
 		await user.keyboard("{ArrowLeft}");
-		expect(onseek).toHaveBeenLastCalledWith(0);
+		expect(onseek).toHaveBeenLastCalledWith(0, "key");
 	});
 
 	test("the selected stretch is a band over the bars", () => {
@@ -135,7 +135,7 @@ describe("Waveform", () => {
 		await fireEvent.pointerDown(slider, { pointerId: 2, button: 0, clientX: 150 });
 		await fireEvent.pointerUp(slider, { pointerId: 2 });
 		await fireEvent.click(slider, { clientX: 150 });
-		expect(onseek).toHaveBeenCalledWith(0.25);
+		expect(onseek).toHaveBeenCalledWith(0.25, "click");
 	});
 
 	test("a finger's selection ends with no click, so a tap after it still seeks, zoomed in too", async () => {
@@ -156,7 +156,7 @@ describe("Waveform", () => {
 		await fireEvent.pointerDown(slider, { pointerId: 2, clientX: 200, ...touch });
 		await fireEvent.pointerUp(slider, { pointerId: 2, ...touch });
 		await fireEvent.click(slider, { clientX: 200 });
-		expect(onseek).toHaveBeenCalledWith(0.25);
+		expect(onseek).toHaveBeenCalledWith(0.25, "click");
 	});
 
 	describe("zoomed in (a view of the song)", () => {
@@ -184,7 +184,7 @@ describe("Waveform", () => {
 			render(Waveform, { props: { peaks, progress: 0, label: "Drums", view, onseek } });
 			const slider = rect(screen.getByRole("slider"));
 			await fireEvent.click(slider, { clientX: 150 }); // a quarter of the lane
-			expect(onseek).toHaveBeenLastCalledWith(0.5625);
+			expect(onseek).toHaveBeenLastCalledWith(0.5625, "click");
 		});
 
 		test("a finger's drag selects nothing: zoomed, a sideways swipe is the player's, to pan the view", async () => {

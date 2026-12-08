@@ -128,7 +128,24 @@ describe("StemRow", () => {
 		const wave = screen.getByRole("slider", { name: "Drums position" });
 		wave.getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
 		await fireEvent.click(wave, { clientX: 25 });
-		expect(spies.seek).toHaveBeenCalledWith(100);
+		expect(spies.seek).toHaveBeenCalledWith(100, { deselect: true });
+	});
+
+	test("a click on the waveform lets go of the selection; the arrow keys move the playhead and keep it", async () => {
+		const user = userEvent.setup();
+		const { engine, spies } = engineWithSpies({
+			duration: 400,
+			position: 200,
+			loop: { start: 40, end: 80 },
+		});
+		render(StemRow, { props: { stem: stem(), engine } });
+		const wave = screen.getByRole("slider", { name: "Drums position" });
+		wave.getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
+		await fireEvent.click(wave, { clientX: 50 });
+		expect(spies.seek).toHaveBeenLastCalledWith(200, { deselect: true });
+		wave.focus();
+		await user.keyboard("{ArrowRight}");
+		expect(spies.seek).toHaveBeenLastCalledWith(208, { deselect: false });
 	});
 
 	test("zoomed in, a click and a ⌘-click map through the seconds in view", async () => {
@@ -139,7 +156,7 @@ describe("StemRow", () => {
 		const wave = screen.getByRole("slider", { name: "Drums position" });
 		wave.getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
 		await fireEvent.click(wave, { clientX: 25 });
-		expect(spies.seek).toHaveBeenCalledWith(125);
+		expect(spies.seek).toHaveBeenCalledWith(125, { deselect: true });
 		await fireEvent.click(wave, { clientX: 50, clientY: 7, metaKey: true });
 		expect(oncontext).toHaveBeenCalledWith(s, 150, 50, 7);
 	});
@@ -182,7 +199,7 @@ describe("StemRow", () => {
 		const roll = screen.getByRole("slider", { name: "Drums MIDI notes" });
 		roll.getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
 		await fireEvent.click(roll, { clientX: 50 });
-		expect(spies.seek).toHaveBeenCalledWith(150);
+		expect(spies.seek).toHaveBeenCalledWith(150, { deselect: true });
 	});
 
 	test("⌘-click on the waveform reports the stem and the position in seconds", async () => {

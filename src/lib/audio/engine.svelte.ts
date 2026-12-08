@@ -4,6 +4,7 @@ import { claimPlayback, releasePlayback } from "#lib/audio/onlyOnePlays.js";
 import { monoPan } from "#lib/utils/monoPan.js";
 import { mediaCache } from "#lib/audio/mediaCache.js";
 import { mediaCacheKey } from "#lib/utils/mediaCacheKey.js";
+import { loopPlayStart } from "#lib/utils/loopPlayStart.js";
 import { collapseDualMono } from "./mono";
 import { computeMix, computePeaks, PEAK_BINS } from "./peaks";
 import type { EngineStatus, MixSnapshot, StemSource, StemState } from "./types";
@@ -800,7 +801,16 @@ export class StemEngine {
 	/** This player as the page's one transport (onlyOnePlays): starting it stops the drums or the metronome. */
 	#transport = { stop: () => this.pause() };
 
+	/**
+	 * Play. With a stretch looping (a selection and Loop on) and the playhead
+	 * outside it, playback goes to the stretch's start: Play is the loop
+	 * (Kevin, 2026-12-08).
+	 */
 	async play(): Promise<void> {
+		return this.#start(true);
+	}
+	/** `fresh`: the listener's own Play, not the restart a seek or a re-plan makes (those go where they were sent). */
+	async #start(fresh: boolean): Promise<void> {
 		if (this.status !== "ready" || this.playing) return;
 		claimPlayback(this.#transport);
 		const ctx = this.#context();
@@ -809,6 +819,11 @@ export class StemEngine {
 		// Browsers (iOS especially) start contexts suspended until a user gesture.
 		if (ctx.state !== "running") await ctx.resume();
 		if (this.#offset >= this.duration) this.#offset = 0;
+		if (fresh) {
+			// Before the count-in is planned: it counts into where the stems enter.
+			this.#offset = loopPlayStart(this.#offset, this.#region());
+			this.position = this.#offset;
+		}
 		// The count-in, when there is one: the stems hold for its length.
 		this.#prelude = this.prelude?.(ctx, ctx.currentTime + START_LEAD) ?? null;
 		const lead = this.#prelude?.seconds ?? 0;
@@ -886,14 +901,9 @@ export class StemEngine {
 		if (this.looping === on) return;
 		this.looping = on;
 		const region = this.#region();
-		if (region) {
-			const pos = this.#currentPosition();
-			if (pos < region.start || pos >= region.end) {
-				this.seek(region.start);
-				return;
-			}
-		}
-		if (this.playing) this.seek(this.#currentPosition());
+		const pos = this.#currentPosition();
+		const from = loopPlayStart(pos, region);
+		if (from !== pos || this.playing) this.seek(from);
 	}
 	toggleLooping(): void {
 		this.setLooping(!this.looping);
@@ -937,9 +947,14 @@ export class StemEngine {
 		this.want();
 	}
 
-	/** Seeking = stop every source and reschedule from the new offset. */
-	seek(seconds: number): void {
+	/**
+	 * Seeking = stop every source and reschedule from the new offset.
+	 * `deselect` lets go of the selection first (a click on a row's timeline),
+	 * so what plays on is planned once, without it.
+	 */
+	seek(seconds: number, opts: { deselect?: boolean } = {}): void {
 		if (this.status !== "ready") return;
+		if (opts.deselect) this.loop = null;
 		const target = clamp(seconds, 0, this.duration);
 		if (this.mode === "streamed") {
 			// The worklet re-primes and runs on if it was playing; the generation drops the old chunks.
@@ -958,7 +973,7 @@ export class StemEngine {
 		}
 		this.#offset = target;
 		this.position = target;
-		if (wasPlaying) void this.play();
+		if (wasPlaying) void this.#start(false);
 	}
 
 	/** Pan a stem, -1 (left) to 1 (right); the same 15 ms ramp as the faders. */

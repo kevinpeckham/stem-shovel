@@ -79,6 +79,9 @@
 		const held = stemWaves.of(stem.waveUrl);
 		return held ? { pairs: held.pairs, length: stem.duration * held.perSecond } : null;
 	});
+	/** A click on the row's timeline goes there and lets go of the selection (Kevin, 2026-12-08); its keys move the playhead and keep it. */
+	const seekTo = (f: number, by: "click" | "key") =>
+		engine.seek(f * engine.duration, { deselect: by === "click" });
 	const selectRange = (from: number, to: number) =>
 		engine.setLoop({ start: from * engine.duration, end: to * engine.duration });
 	/** The row's tint (constants/stemTints.ts): the name and the waveform wear it; nothing else does, so it stays a hint. */
@@ -220,7 +223,7 @@
 				offset={rollOffset}
 				dimmed={silenced}
 				label={stem.label}
-				onseek={(f) => engine.seek(f * engine.duration)}
+				onseek={seekTo}
 				oncontext={context}
 				{range}
 				view={viewFractions}
@@ -233,7 +236,7 @@
 				color={tint}
 				dimmed={silenced || (!stem.decoded && !engine.lazy)}
 				label={stem.label}
-				onseek={(f) => engine.seek(f * engine.duration)}
+				onseek={seekTo}
 				oncontext={context}
 				{range}
 				onrange={selectRange}

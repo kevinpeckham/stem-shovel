@@ -4,7 +4,9 @@ import { expect, hooked, open, test, until } from "./fixtures";
  * Loop playback (docs/stem-engine.md, "Loop"): clicking a section selects
  * it as the loop's stretch (the engine's `loop`), the Loop button loops
  * it, playback wraps at its end, Escape clears the selection, and with
- * nothing selected the whole song loops. Nothing is saved.
+ * nothing selected the whole song loops. A drag across a row selects a
+ * stretch; a click on a row lets go of it; and Play with Loop on plays
+ * the stretch from its start, wherever the playhead was. Nothing is saved.
  */
 const SONG = process.env.E2E_SONG ?? "/mmkk/projects/badverbs/eat-all-the-clocks";
 
@@ -83,5 +85,73 @@ test("a drag across a waveform selects a stretch to loop", async ({ page, errors
 	expect(loop.loop.end / loop.duration).toBeCloseTo(0.6, 1);
 	// Every row shows the band, the comments row too.
 	expect(await page.locator("[data-range]").count()).toBeGreaterThanOrEqual(await rows.count());
+	expect(errors).toEqual([]);
+});
+
+test("a click on a row lets go of the selection, Escape too, and Play loops the stretch from its start", async ({
+	page,
+	errors,
+}) => {
+	await open(page, SONG);
+	const stemsTab = page.getByRole("tab", { name: /^Stems/ });
+	if (await stemsTab.count()) await stemsTab.click();
+	await page.waitForFunction(() => !!(window as unknown as { __stems?: unknown }).__stems);
+	const rows = page.locator("[data-stem-row]");
+	test.skip((await rows.count()) === 0, `${SONG} has no stems on this server`);
+	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeEnabled({
+		timeout: 60_000,
+	});
+	const wave = rows.first().getByRole("slider", { name: /position$/ });
+	// Measured at each gesture: the rows move down when the transport above them grows a line.
+	const spot = async (fraction: number): Promise<[number, number]> => {
+		const box = (await wave.boundingBox())!;
+		return [box.x + box.width * fraction, box.y + box.height / 2];
+	};
+	const drag = async (from: number, to: number) => {
+		await page.mouse.move(...(await spot(from)));
+		await page.mouse.down();
+		await page.mouse.move(...(await spot(to)), { steps: 5 });
+		await page.mouse.up();
+	};
+	const state = () =>
+		hooked(page, ([w]) => ({
+			loop: w.__stems.loop,
+			at: w.__stems.position / w.__stems.duration,
+			playing: w.__stems.playing,
+		}));
+
+	// The drag leaves the row focused: Escape lets go of the stretch.
+	await drag(0.3, 0.6);
+	expect((await state()).loop).not.toBeNull();
+	await page.keyboard.press("Escape");
+	expect((await state()).loop).toBeNull();
+
+	// The row's arrow keys move the playhead and keep the stretch; a click on the row lets go of it and goes there.
+	await drag(0.3, 0.6);
+	await page.keyboard.press("ArrowRight");
+	expect((await state()).loop).not.toBeNull();
+	await page.mouse.click(...(await spot(0.8)));
+	const clicked = await state();
+	expect(clicked.loop).toBeNull();
+	expect(clicked.at).toBeCloseTo(0.8, 1);
+
+	// Loop on, the playhead late in the song, a short stretch selected: Play plays the stretch round.
+	await page.keyboard.press("l");
+	await drag(0.3, 0.31);
+	expect((await state()).at).toBeCloseTo(0.8, 1);
+	await page.getByRole("button", { name: "Play", exact: true }).click();
+	await until(page, ([w]) => w.__stems.playing && w.__stems.position > 0, { ms: 8_000 });
+	for (let i = 0; i < 6; i++) {
+		await page.waitForTimeout(500);
+		const now = await state();
+		expect(now.at).toBeGreaterThanOrEqual(0.29);
+		expect(now.at).toBeLessThanOrEqual(0.32);
+	}
+	// Playing, a click elsewhere lets go of the stretch and plays on from there.
+	await page.mouse.click(...(await spot(0.7)));
+	await until(page, ([w]) => w.__stems.loop === null && w.__stems.playing, { ms: 4_000 });
+	expect((await state()).at).toBeGreaterThan(0.69);
+	await page.getByRole("button", { name: "Pause", exact: true }).click();
+	await page.keyboard.press("l");
 	expect(errors).toEqual([]);
 });

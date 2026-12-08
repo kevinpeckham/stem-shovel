@@ -66,6 +66,26 @@ describe("Transport", () => {
 		});
 		expect(screen.getByRole("button", { name: /Readout format/ })).toHaveTextContent("3 | 1");
 	});
+	test("Escape lets go of the selection, from a focused row's timeline too, and does nothing with none", async () => {
+		const user = userEvent.setup();
+		const setLoop = vi.fn();
+		const { unmount } = render(Transport, {
+			props: { engine: fakeEngine({ loop: { start: 10, end: 20 }, setLoop }) },
+		});
+		// A row's timeline, as the stem rows' are: a focusable slider outside the transport.
+		const lane = document.createElement("div");
+		lane.tabIndex = 0;
+		lane.setAttribute("role", "slider");
+		document.body.append(lane);
+		lane.focus();
+		await user.keyboard("{Escape}");
+		expect(setLoop).toHaveBeenCalledExactlyOnceWith(null);
+		unmount();
+		render(Transport, { props: { engine: fakeEngine({ loop: null, setLoop }) } });
+		await user.keyboard("{Escape}");
+		expect(setLoop).toHaveBeenCalledTimes(1);
+		lane.remove();
+	});
 	test("without a grid the readout stays on timecode", async () => {
 		const user = userEvent.setup();
 		render(Transport, { props: { engine: fakeEngine({ position: 10 }), fps: 25 } });

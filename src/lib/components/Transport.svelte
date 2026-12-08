@@ -148,7 +148,7 @@
 		aria-label="Loop"
 		aria-pressed={engine.looping}
 		title={engine.loop
-			? `Loop the selection (L)${engine.looping ? ": on" : ""} · Escape clears the selection`
+			? `Loop the selection (L)${engine.looping ? ": on" : ""} · Escape, or a click on a row, clears the selection`
 			: `Loop the whole song (L)${engine.looping ? ": on" : ""} · select a section, or drag across a waveform, to loop part of it`}
 		disabled={engine.status !== "ready"}
 		onclick={() => engine.toggleLooping()}

@@ -299,6 +299,38 @@ and the comment row's waveform draw the band too (the row's
 Loop button and the L key toggle; Escape clears the selection. A load
 clears both.
 
+### Letting go of a selection, and Play in a loop (2026-12-08)
+
+Three rules from Kevin's pass over the player:
+
+- **A click on a row's timeline lets go of the selection** and goes
+  there (a stem's waveform, a MIDI stem's roll, the Comments row). The
+  lanes say how a seek was asked, `onseek(fraction, "click" | "key")`,
+  and the rows pass a click on as `engine.seek(seconds, { deselect:
+  true })`, which clears `loop` before it plans, so playback is planned
+  once and not twice. The lane's keys (the arrows, Home, End) move the
+  playhead and keep the selection, as does every other seek (a comment's
+  Go to, a typed position, the Home key). A ⌘-click still opens the
+  row's menu and clears nothing.
+- **Escape lets go of the selection** from anywhere on the page but a
+  text field, a focused row included (the Transport's window listener,
+  as before; a test now holds it).
+- **Play with a stretch looping starts in the stretch.** `play()` moves
+  the playhead to the region's start when it is outside the region
+  (`loopPlayStart` in utils: inside, the playhead stays, so pause and
+  Play go on from where they stopped), before the count-in is planned.
+  Only the listener's own Play does this: the restart a seek makes
+  (`#start(false)`) goes where it was sent, so "from past the
+  selection's end the song plays out" above now holds only for a seek
+  made while it plays. Loop turned on with the playhead outside the
+  selection already went to its start; both use the one rule.
+
+Not done: a stretch selected while the song loops and plays is still
+planned from the playhead (selected behind the playhead, the song plays
+out to its end). The drag reports every move, so going to the stretch's
+start would restart it at each one; it wants a "drag ended" from the
+lane first.
+
 ### The count-in (2026-10-17)
 
 With the click on, Play counts in before the stems start (Kevin: a

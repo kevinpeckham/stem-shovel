@@ -15,7 +15,8 @@
 		/** A CSS color for the bars; the canvas's own `color` (white) without. */
 		color?: string | null;
 		label: string;
-		onseek?: (fraction: number) => void;
+		/** Go to a fraction of the song, and how it was asked: a click on the lane (which also lets go of a selection, the stem player's rows) or one of its keys (the arrows, Home, End). */
+		onseek?: (fraction: number, by: "click" | "key") => void;
 		/** Ctrl / ⌘-click or right-click: a menu for this position instead of a seek. */
 		oncontext?: (fraction: number, x: number, y: number) => void;
 		/** The selected stretch, as fractions of the full song (the loop, docs/stem-engine.md), drawn over the bars. */
@@ -181,16 +182,16 @@
 			oncontext(fractionAt(e), e.clientX, e.clientY);
 			return;
 		}
-		onseek?.(fractionAt(e));
+		onseek?.(fractionAt(e), "click");
 	}
 
 	function onkeydown(e: KeyboardEvent): void {
 		// Arrow keys nudge by 2% of the song; Home/End jump.
 		const step = 0.02;
-		if (e.key === "ArrowLeft") onseek?.(Math.max(0, progress - step));
-		else if (e.key === "ArrowRight") onseek?.(Math.min(1, progress + step));
-		else if (e.key === "Home") onseek?.(0);
-		else if (e.key === "End") onseek?.(1);
+		if (e.key === "ArrowLeft") onseek?.(Math.max(0, progress - step), "key");
+		else if (e.key === "ArrowRight") onseek?.(Math.min(1, progress + step), "key");
+		else if (e.key === "Home") onseek?.(0, "key");
+		else if (e.key === "End") onseek?.(1, "key");
 		else return;
 		e.preventDefault();
 	}

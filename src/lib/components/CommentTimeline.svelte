@@ -31,7 +31,8 @@
 		/** The stem engine's, for the zoomed row's detail (audio/mixWave.ts); a mix's player has neither. */
 		mode?: MixWaveSource["mode"];
 		mixWave?: MixWaveSource["mixWave"];
-		seek: (seconds: number) => void;
+		/** `deselect`: the stem engine also lets go of its selection (a click on the row); a mix's player has none to let go of. */
+		seek: (seconds: number, opts?: { deselect?: boolean }) => void;
 		/** The selected stretch (the stem engine's loop), shown as a band and set by a drag; a mix's player has neither. */
 		loop?: { start: number; end: number } | null;
 		setLoop?: (region: { start: number; end: number } | null) => void;
@@ -145,7 +146,7 @@
 				progress={engine.duration > 0 ? engine.position / engine.duration : 0}
 				span={engine.duration > 0 ? engine.duration / duration : 1}
 				label="Mix"
-				onseek={(f) => engine.seek(f * duration)}
+				onseek={(f, by) => engine.seek(f * duration, { deselect: by === "click" })}
 				oncontext={oncontext ? (f, x, y) => oncontext(f * duration, x, y) : undefined}
 				range={engine.loop && duration > 0
 					? { from: engine.loop.start / duration, to: engine.loop.end / duration }

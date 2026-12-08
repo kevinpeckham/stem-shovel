@@ -310,18 +310,20 @@ describe("StemPlayer", () => {
 			const wave = screen.getByRole("slider", { name: "Drums position" });
 			wave.getBoundingClientRect = () => ({ left: 0, width: 800 }) as DOMRect;
 			await fireEvent.click(wave, { clientX: 400 });
-			expect(seek).toHaveBeenLastCalledWith(expect.closeTo(10 / 3, 6));
+			expect(seek).toHaveBeenLastCalledWith(expect.closeTo(10 / 3, 6), { deselect: true });
 			// ⌘-wheel away at 400 px: 138 px a second, the second under the pointer kept there.
 			await fireEvent.wheel(wave, { deltaY: -100, metaKey: true, clientX: 400 });
 			await fireEvent.click(wave, { clientX: 400 });
-			expect(seek).toHaveBeenLastCalledWith(expect.closeTo(10 / 3, 6));
+			expect(seek).toHaveBeenLastCalledWith(expect.closeTo(10 / 3, 6), { deselect: true });
 			await fireEvent.click(wave, { clientX: 0 });
-			expect(seek).toHaveBeenLastCalledWith(expect.closeTo(10 / 3 - 400 / 138, 6));
+			expect(seek).toHaveBeenLastCalledWith(expect.closeTo(10 / 3 - 400 / 138, 6), {
+				deselect: true,
+			});
 			expect(localStorage.getItem("stemshovel.player.zoom")).toBe("138");
 			await fireEvent.click(screen.getByRole("button", { name: "Fit the whole song" }));
 			expect(screen.queryByRole("slider", { name: "Scroll the stems' timeline" })).toBeNull();
 			await fireEvent.click(wave, { clientX: 400 });
-			expect(seek).toHaveBeenLastCalledWith(5);
+			expect(seek).toHaveBeenLastCalledWith(5, { deselect: true });
 		} finally {
 			widths.mockRestore();
 			localStorage.clear();

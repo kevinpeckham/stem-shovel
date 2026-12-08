@@ -44,6 +44,28 @@ describe("CommentTimeline", () => {
 		await user.keyboard("{Escape}");
 		expect(screen.queryByTestId("card")).toBeNull();
 	});
+	test("a click on the row goes there and lets go of the selection", async () => {
+		const user = userEvent.setup();
+		const seek = vi.fn();
+		render(CommentTimeline, {
+			props: {
+				engine: fakeEngine({
+					duration: 100,
+					mixPeaks: [0.1, 0.5],
+					loop: { start: 10, end: 20 },
+					seek,
+				} as never),
+				comments: [],
+				card,
+			},
+		});
+		const row = screen.getByRole("slider", { name: "Mix position" });
+		row.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 28 }) as DOMRect;
+		await user.pointer({ target: row, coords: { clientX: 50, clientY: 10 }, keys: "[MouseLeft]" });
+		expect(seek).toHaveBeenLastCalledWith(25, { deselect: true });
+		await user.keyboard("{End}");
+		expect(seek).toHaveBeenLastCalledWith(100, { deselect: false });
+	});
 	test("⌘-click, Ctrl-click and right-click on the row ask the page for its menu at that spot", async () => {
 		const user = userEvent.setup();
 		const oncontext = vi.fn();
