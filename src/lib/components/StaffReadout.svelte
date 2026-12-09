@@ -1,13 +1,17 @@
 <script lang="ts">
-	import type { SpelledNote } from "#lib/utils/noteSpelling.js";
+	import { type SpelledNote, spellNote } from "#lib/utils/noteSpelling.js";
 
 	/**
 	 * The notes sounding, on a small treble staff (docs/piano.md, "The
 	 * staff"): five lines with the bottom line E4, a step (a line or a
 	 * space) half a line apart, ledger lines where a note sits off the staff,
 	 * accidentals before the heads, the same drawing as the chord player's
-	 * readout. The view runs from G2 to B6; a note past either end sits at
-	 * the edge. `activeMidi` lights the note an arpeggiator is on.
+	 * readout. The view runs from G2 to B6, or with `low` and `high` (a
+	 * keyboard's lowest and highest key) just far enough to hold those and
+	 * the staff with a ledger line each side: the piano's screen keeps no
+	 * room for notes its keys cannot play, which was most of its height. A
+	 * note past either end sits at the edge. `activeMidi` lights the note an
+	 * arpeggiator is on.
 	 *
 	 * The picture is `SCALE` times the drawing's own units: the lines 8.4 px
 	 * apart and a head 13 px wide, where they were 4.8 and 7.5 and hard to
@@ -16,19 +20,23 @@
 	interface Props {
 		notes: SpelledNote[];
 		activeMidi?: number | null;
+		/** The lowest and highest notes to keep room for, as MIDI numbers; G2 to B6 without them. */
+		low?: number;
+		high?: number;
 		class?: string;
 	}
-	let { notes, activeMidi = null, class: svgClass = "" }: Props = $props();
+	let { notes, activeMidi = null, low, high, class: svgClass = "" }: Props = $props();
 
 	/** Half a line per step. */
 	const STEP = 2.4;
-	const LOW = -12;
-	const HIGH = 18;
+	/** The view's lowest and highest step: a step past the range's ends, and never short of the first ledger line under or over the staff. */
+	const LOW = $derived(low === undefined ? -12 : Math.min(-2, spellNote(low, false).step) - 1);
+	const HIGH = $derived(high === undefined ? 18 : Math.max(10, spellNote(high, false).step) + 1);
 	const PAD = 5;
 	const W = 112;
 	/** The picture's size over the drawing's units. */
 	const SCALE = 1.75;
-	const H = (HIGH - LOW) * STEP + PAD * 2;
+	const H = $derived((HIGH - LOW) * STEP + PAD * 2);
 	const y = (step: number) => PAD + (HIGH - Math.max(LOW, Math.min(HIGH, step))) * STEP;
 	const ledgers = (step: number): number[] => {
 		const out: number[] = [];

@@ -152,7 +152,15 @@ chords, transpose, a reverb; sounds he does not like).
   bass first, with a slash for an inversion, plus the Roman numeral in the
   key), all tested. The keys in the scale carry a dot (the root's in the
   accent), the keys outside it go a shade darker, and the degree can
-  replace the letter; the screen's readout became the chord name. The key
+  replace the letter; the screen's readout became the chord name. Since
+  2026-12-09 the chord is named by barmark's chord library (`nameNotes`,
+  the sounding pitch classes over the bass, spelled for the key through
+  `utils/barmarkKeyOf.ts`), which reads what the table could not (C13,
+  G7(♭9), C(♯11), F7sus4/C) and spells in the key (D♭ in C major); the
+  table is gone, the note, interval and octave wordings stay. The numeral
+  carries what follows the chord's quality (V7(♭9), IVmaj9, a suspended chord its sus4), and a
+  half-diminished seventh is ø7. The name stands large beside the staff
+  (24 px, 15 past nine characters), its numeral under it. The key
   and the numbering are remembered. Precedents: WebKeys' scale filter and
   pianochord.org's reversed chord finder. Also (Kevin's note): the key
   labels sit on two fixed rows now, the octave name above and the letter
@@ -447,15 +455,30 @@ circle keeps its own embedded drawing (its geometry is the hole's).
 
 Larger since 2026-12-09 (a request of 2026-10-23: "the notes are hard to
 read on the Piano display, make the staff larger"). The picture is 1.75
-times the drawing's units (`SCALE`): 196 by 144 px where it was 112 by
-82, the lines 8.4 px apart (4.8) and a head 13 px wide (7.5). The clef is
-the staff's own height and stands on its lines, which run under it as on
-a printed staff; it was a 7 px mark beside them. It is still a character
-of whatever font the device has for it, so its exact place varies a
-little by system. The screen is 170 px tall with it (108), and its name
-and status give way (from 12rem, the status line wrapping) so the screen
-stays one row from the width the staff shows at; as wide as its text, the
-name block pushed the larger staff to a row of its own below 600 px.
+times the drawing's units (`SCALE`): the lines 8.4 px apart (4.8) and a
+head 13 px wide (7.5). The clef is the staff's own height and stands on
+its lines, which run under it as on a printed staff; it was a 7 px mark
+beside them. It is still a character of whatever font the device has for
+it, so its exact place varies a little by system.
+
+The staff keeps room only for the keys on screen (`low`, `high`: the
+keyboard's first and last key, a step past each, and never less than the
+staff with a ledger line each side), where it kept G2 to B6 whatever the
+keyboard: with three octaves from C3 it is 114 px tall, not 144, and its
+empty edges lie over the screen's own padding (`-my-3`). The screen is
+then 108 to 116 px tall, about what it was before the staff grew (the
+first cut of the larger staff made it 170, which Kevin sent back). The
+name and status are centered on the staff (`items-center`) and give way
+to it (from 12rem, the status line wrapping), so the three read as one
+row from the width the staff first shows at. Shifting the keyboard an
+octave down makes the screen taller: the low notes need the ledger lines.
+
+The notes are spelled as the chord's name spells them
+(`utils/spellSounding.ts`: barmark's pitches for the named chord, so C
+minor seventh shows E flat and B flat; a note outside the chord, or any
+note with no chord, as the key spells it through `pitchNameInKey`).
+Before, a flat key spelled everything in flats and any other key in
+sharps, whatever the chord.
 
 ## Arpeggiator (built 2026-10-04)
 

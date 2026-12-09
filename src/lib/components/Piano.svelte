@@ -5,7 +5,8 @@
 	import InfoTip from "#lib/components/InfoTip.svelte";
 	import ArpeggiatorMenu from "#lib/components/ArpeggiatorMenu.svelte";
 	import StaffReadout from "#lib/components/StaffReadout.svelte";
-	import { spellChord } from "#lib/utils/noteSpelling.js";
+	import { spellSounding } from "#lib/utils/spellSounding.js";
+	import { barmarkKeyOf } from "#lib/utils/barmarkKeyOf.js";
 	import ContextMenu from "#lib/components/ContextMenu.svelte";
 	import { piano } from "#lib/audio/piano.svelte.js";
 	import { metronome } from "#lib/audio/metronome.svelte.js";
@@ -23,7 +24,6 @@
 	import { isTextEntry } from "#lib/utils/isTextEntry.js";
 	import { PITCH_CLASS_NAMES, SCALE_MODES, type ScaleModeId } from "#lib/constants/scales.js";
 	import { nameChord } from "#lib/utils/chordName.js";
-	import { displayChord } from "#lib/utils/displayChord.js";
 	import { degreeOf, scalePitchClasses } from "#lib/utils/scaleDegrees.js";
 	import { PIANO_TIER_BYTES } from "#lib/audio/pianoSamples.js";
 	import { notify } from "#lib/state/notifications.svelte.js";
@@ -212,27 +212,12 @@
 	const MODE_OPTIONS = SCALE_MODES.map((m) => ({ value: m.id, label: m.label }));
 	let inKey = $derived(piano.key ? scalePitchClasses(piano.key) : null);
 	let chord = $derived(nameChord(piano.sounding, piano.key));
-	/** The sounding notes on the screen's staff (docs/piano.md, "The staff"), spelled in flats in a flat key (F, B♭, E♭, A♭, D♭, G♭), else sharps. */
-	const FLAT_ROOTS = new Set([1, 3, 5, 6, 8, 10]);
+	/** The sounding notes on the screen's staff (docs/piano.md, "The staff"), spelled as the chord's name spells them, or as the key does where there is no chord. */
 	let staffNotes = $derived(
-		spellChord(piano.sounding, piano.key ? FLAT_ROOTS.has(piano.key.root) : false),
+		spellSounding(piano.sounding, chord?.pitches ?? [], barmarkKeyOf(piano.key)),
 	);
-	/** What the readout says: the chord (with its numeral in the key), or the notes, or silence. */
-	/** The chord name spelled as barmark spells it and as the staff is: in flats in a flat key (the namer writes sharps); a note list or "C♯ octaves" respelled word by word. */
-	const spelled = (name: string) => {
-		const flats = piano.key ? FLAT_ROOTS.has(piano.key.root) : false;
-		return name
-			.split(" ")
-			.map((w) => (/^[A-G]/.test(w) ? displayChord(w, { flats }) : w))
-			.join(" ");
-	};
-	let readout = $derived(
-		!chord
-			? "silent"
-			: chord.numeral
-				? `${spelled(chord.name)} · ${chord.numeral}`
-				: spelled(chord.name),
-	);
+	/** The chord's name is long for the screen's large type past this many characters (a slash chord with tones, a list of notes): it goes a size down. */
+	const LONG_NAME = 9;
 	function setKeyRoot(root: number) {
 		piano.setKey({ root, mode: piano.key?.mode ?? "major" });
 	}
@@ -627,7 +612,7 @@
 
 	<!-- the screen -->
 	<div
-		class="device-screen flex flex-wrap items-end justify-between gap-x-6 gap-y-2 px-4 py-3 transition-opacity {piano.on
+		class="device-screen flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 transition-opacity {piano.on
 			? ''
 			: '[&>*]-(opacity-25)'}"
 	>
@@ -677,16 +662,34 @@
 		</div>
 		<div class="flex items-center gap-4">
 			<!-- The notes on a staff (Kevin): what is sounding, as the chord player's readout shows it; from the medium width. -->
+			<!-- Sized to the keys on screen (low, high), and its empty edges lie over the screen's own padding (-my-3): the screen is
+			     as tall as the staff needs and no taller. The name beside it is centered on it (items-center), so the two read as one row. -->
 			<StaffReadout
-				class="hidden @xl-block shrink-0"
+				class="hidden @xl-block shrink-0 -my-3"
+				low={piano.base}
+				high={top}
 				notes={staffNotes}
 				activeMidi={piano.arpeggiator.on ? piano.arpeggiator.note : null}
 			/>
+			<!-- The chord (barmark's name for the sounding notes), then its numeral in the key: one width, so the staff beside it
+			     stays where it is as the name changes. -->
 			<div
-				class="hidden @md-block text-12px opacity-70 rounded border border-current/40 px-2 py-1 min-w-24 text-center"
+				class="hidden @md-block w-28 @2xl-w-36 shrink-0 text-center"
 				aria-live="polite"
+				data-chord-readout
 			>
-				{readout}
+				{#if chord}
+					<div
+						class="leading-tight [overflow-wrap:anywhere] {chord.name.length > LONG_NAME
+							? 'text-15px'
+							: 'text-24px'}"
+					>
+						{chord.name}
+					</div>
+					{#if chord.numeral}<div class="mt-0.5 text-13px opacity-70">{chord.numeral}</div>{/if}
+				{:else}
+					<div class="text-13px opacity-50">silent</div>
+				{/if}
 			</div>
 		</div>
 	</div>

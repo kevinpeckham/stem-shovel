@@ -1,17 +1,28 @@
-import { PITCH_CLASS_NAMES, SCALE_MODES, type PianoKey } from "#lib/constants/scales.js";
+import { nameNotes, parseChord } from "barmark";
+import { SCALE_MODES, type PianoKey } from "#lib/constants/scales.js";
+import { barmarkKeyOf } from "#lib/utils/barmarkKeyOf.js";
+import { displayChord } from "#lib/utils/displayChord.js";
+import { pitchNameInKey } from "#lib/utils/pitchNameInKey.js";
+import { tonicPitchClass } from "#lib/utils/tonicPitchClass.js";
 
 /**
  * What a handful of held notes is (docs/piano.md, "Key and chords"): a
- * note, an interval, or a chord named from its pitch classes, with the
- * bass as a slash when it is not the root (C/E), and, in a key, the Roman
- * numeral of the chord's root in that key (V, ii, vii°). The chord table
- * is matched on the set of intervals above a candidate root, every held
- * note tried as the root, the bass preferred; a table entry can leave the
- * fifth out, as players do.
+ * note, an interval, or a chord, with the bass as a slash when it is not
+ * the root (C/E), and, in a key, the Roman numeral of the chord's root in
+ * that key (V, ii, vii°). The chord is named by barmark's chord library
+ * (`nameNotes`: the sounding pitch classes over the bass, spelled for the
+ * key), which reads what a table of this file's own once could not
+ * (thirteenths, altered and added tones) and spells in the key (D flat in
+ * C major, not C sharp); shown as the app shows every chord
+ * (`displayChord`). Notes it has no chord for are listed.
  */
 export interface ChordReading {
-	/** "C", "Am7", "C/E", "a fifth". */
+	/** "C", "Am7", "C/E", "B°", "G7(♭9)", "a fifth". */
 	name: string;
+	/** The chord as barmark writes it ("Bdim", "G7(b9)"); null for a note, an interval or a list of notes. */
+	symbol: string | null;
+	/** The chord's own notes as barmark spells them ("C", "Eb", "G", "Bb"), for the staff; none without a chord. */
+	pitches: string[];
 	/** Pitch class of the root, when a chord was found. */
 	root: number | null;
 	/** "Am7" → "m7"; "" for a plain major triad. */
@@ -19,35 +30,6 @@ export interface ChordReading {
 	/** In a key: "V", "ii", "vii°", "IV7"; null off the scale or without a key. */
 	numeral: string | null;
 }
-
-/** Interval sets above the root, most specific first; `minor` and `dim` set the numeral's case. */
-const CHORDS: { suffix: string; set: number[]; minor?: boolean; dim?: boolean }[] = [
-	{ suffix: "6/9", set: [0, 2, 4, 7, 9] },
-	{ suffix: "maj9", set: [0, 2, 4, 7, 11] },
-	{ suffix: "9", set: [0, 2, 4, 7, 10] },
-	{ suffix: "m9", set: [0, 2, 3, 7, 10], minor: true },
-	{ suffix: "maj7", set: [0, 4, 7, 11] },
-	{ suffix: "7", set: [0, 4, 7, 10] },
-	{ suffix: "m7", set: [0, 3, 7, 10], minor: true },
-	{ suffix: "mmaj7", set: [0, 3, 7, 11], minor: true },
-	{ suffix: "dim7", set: [0, 3, 6, 9], dim: true },
-	{ suffix: "m7♭5", set: [0, 3, 6, 10], dim: true },
-	{ suffix: "7sus4", set: [0, 5, 7, 10] },
-	{ suffix: "6", set: [0, 4, 7, 9] },
-	{ suffix: "m6", set: [0, 3, 7, 9], minor: true },
-	{ suffix: "add9", set: [0, 2, 4, 7] },
-	{ suffix: "madd9", set: [0, 2, 3, 7], minor: true },
-	{ suffix: "maj7", set: [0, 4, 11] },
-	{ suffix: "7", set: [0, 4, 10] },
-	{ suffix: "m7", set: [0, 3, 10], minor: true },
-	{ suffix: "", set: [0, 4, 7] },
-	{ suffix: "m", set: [0, 3, 7], minor: true },
-	{ suffix: "dim", set: [0, 3, 6], dim: true },
-	{ suffix: "aug", set: [0, 4, 8] },
-	{ suffix: "sus2", set: [0, 2, 7] },
-	{ suffix: "sus4", set: [0, 5, 7] },
-	{ suffix: "5", set: [0, 7] },
-];
 
 const INTERVALS = [
 	"a unison",
@@ -67,6 +49,10 @@ const INTERVALS = [
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
 
+/** A note name for the screen: the key's spelling with ♯ and ♭. */
+const noteName = (pc: number, key: PianoKey | null) =>
+	pitchNameInKey(pc, barmarkKeyOf(key)).replace("#", "♯").replace("b", "♭");
+
 export function nameChord(
 	midis: readonly number[],
 	key: PianoKey | null = null,
@@ -75,54 +61,55 @@ export function nameChord(
 	if (notes.length === 0) return null;
 	const pcs = [...new Set(notes.map((n) => ((n % 12) + 12) % 12))];
 	const bass = ((notes[0]! % 12) + 12) % 12;
-	if (notes.length === 1)
-		return { name: PITCH_CLASS_NAMES[bass]!, root: bass, quality: "", numeral: null };
-	if (pcs.length === 1)
-		return { name: `${PITCH_CLASS_NAMES[bass]} octaves`, root: bass, quality: "", numeral: null };
+	const plain = { symbol: null, pitches: [], quality: "", numeral: null };
+	if (notes.length === 1) return { ...plain, name: noteName(bass, key), root: bass };
+	if (pcs.length === 1) return { ...plain, name: `${noteName(bass, key)} octaves`, root: bass };
 	if (notes.length === 2) {
 		const semis = notes[1]! - notes[0]!;
-		const name = INTERVALS[Math.min(12, semis)] ?? INTERVALS[semis % 12]!;
-		return { name, root: null, quality: "", numeral: null };
+		return { ...plain, name: INTERVALS[Math.min(12, semis)] ?? INTERVALS[semis % 12]!, root: null };
 	}
-	// Every held note as a candidate root, the bass first: the first table entry whose set matches wins.
-	const candidates = [bass, ...pcs.filter((p) => p !== bass)];
-	for (const root of candidates) {
-		const rel = new Set(pcs.map((p) => (p - root + 12) % 12));
-		for (const chord of CHORDS) {
-			if (rel.size !== chord.set.length || !chord.set.every((i) => rel.has(i))) continue;
-			const slash = root === bass ? "" : `/${PITCH_CLASS_NAMES[bass]}`;
-			return {
-				name: `${PITCH_CLASS_NAMES[root]}${chord.suffix}${slash}`,
-				root,
-				quality: chord.suffix,
-				numeral: key ? numeralFor(root, chord, key) : null,
-			};
-		}
-	}
+	const symbol = nameNotes(pcs, bass, barmarkKeyOf(key));
+	const parsed = symbol ? parseChord(symbol) : null;
+	if (!symbol || !parsed?.ok || parsed.value.root === null)
+		return { ...plain, name: pcs.map((p) => noteName(p, key)).join(" "), root: null };
+	const { root, parts, pitches } = parsed.value;
+	const name = displayChord(symbol);
+	// What follows the root, less the slash and its bass: "m7(♭5)" of "Bm7(♭5)/D".
+	const suffix = name.slice(
+		root.length,
+		parts?.bass ? name.length - parts.bass.length - 1 : undefined,
+	);
+	const rootClass = tonicPitchClass(root);
 	return {
-		name: pcs.map((p) => PITCH_CLASS_NAMES[p]).join(" "),
-		root: null,
-		quality: "",
-		numeral: null,
+		name,
+		symbol,
+		pitches,
+		root: rootClass,
+		quality: suffix,
+		numeral: key && rootClass !== null ? numeralFor(rootClass, parts, suffix, key) : null,
 	};
 }
 
+/**
+ * The chord's root as a Roman numeral in the key, lower case for a minor
+ * or diminished chord, then what the chord's name has after its quality
+ * (V7, IVmaj9, V7(♭9), Isus4), with ° for diminished, + for augmented and
+ * ø for a half-diminished seventh. Null when the root is not in the scale.
+ */
 function numeralFor(
 	root: number,
-	chord: { suffix: string; minor?: boolean; dim?: boolean },
+	parts: { quality: string; extension: string | null; tones: string[] } | null | undefined,
+	suffix: string,
 	key: PianoKey,
 ): string | null {
 	const mode = SCALE_MODES.find((m) => m.id === key.mode) ?? SCALE_MODES[0];
 	const degree = (mode.intervals as readonly number[]).indexOf((root - key.root + 12) % 12);
 	if (degree < 0 || degree > 6) return null;
+	const quality = parts?.quality ?? "";
+	const halfDim = quality === "m" && parts?.extension === "7" && parts.tones.join() === "b5";
 	const base = ROMAN[degree]!;
-	const numeral = chord.minor || chord.dim ? base.toLowerCase() : base;
-	const mark = chord.dim ? "°" : chord.suffix === "aug" ? "+" : "";
-	const extension = /7|9|6/.test(chord.suffix)
-		? chord.suffix
-				.replace(/^m(?!aj)/, "")
-				.replace("dim", "")
-				.replace("♭5", "")
-		: "";
-	return `${numeral}${mark}${extension}`;
+	const numeral = quality === "m" || quality === "dim" ? base.toLowerCase() : base;
+	// The name's own marks for diminished and augmented stay; a minor chord's "m" is the numeral's case.
+	const rest = suffix.replace(/^m(?!aj)/, "");
+	return `${numeral}${halfDim ? `ø${rest.replace("(♭5)", "")}` : rest}`;
 }

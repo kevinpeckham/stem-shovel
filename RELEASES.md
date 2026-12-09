@@ -7,6 +7,7 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 ### Changed
 
 - **The staff on the piano is larger.** The notes you play show on a staff about one and three-quarter times the size it was, with a full-size clef, so they are easier to read.
+- **The piano names more chords, and shows the name large.** The chord you are holding now stands beside the staff in large type, with its numeral in the key under it. Ninths with added tones, thirteenths and altered chords are named where the screen used to list their notes, and both the name and the notes on the staff are spelled for the key (E♭ and B♭ in C minor, not D♯ and A♯).
 
 ## [0.299.0] - 2026-12-09
 
