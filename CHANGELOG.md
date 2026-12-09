@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.300.0] - 2026-12-09
+
 ### Added
 
 - **A fourth octave of keys on a large screen** (Kevin, 2026-12-09). `utils/pianoOctaves.ts` gives the keyboard's octaves for its board's width: two under 720 px, three from there, and now four from 1280 px; a 1440 px window is the first to get it (white keys of 45 px; 59 px at 1920), and 1366 keeps three. The octave added is the one below: C2 to C6 where the Octave buttons say C3. `utils/pianoKeyLayout.ts` (the key layout, taken out of the component so it could be tested) starts the board an octave under the base for it; the base is still the C the Octave buttons name and the computer keyboard's Z, so the letters stay on the notes they were on and nothing a key plays changes with the window's size. The screen's range line reads the board's first and last key. The staff shows the low notes over `8vb` without growing. Two things Kevin sent back from the first cut: it added the octave above (C3 to C7), and from 1160 px, which was too soon. Seen with `.screenshots/piano-board.mjs` at window widths from 768 to 2560 px (the screen 116 px tall throughout, no sideways scroll) and `.screenshots/piano-keys.mjs` (Z plays C3 and Q plays C4 as before, a click on the first key plays C2). Record in docs/piano.md, "A fourth octave".
