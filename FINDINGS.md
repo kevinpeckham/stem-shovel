@@ -7,6 +7,23 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A plain grid's column will not shrink below its widest row (2026-12-09)
+
+- **`grid` with no columns has one `auto` column**, and an `auto` track's
+  least width is its items' min-content. A row of text that cannot wrap
+  (`truncate`, a long file name, a date) is as wide as it is long by that
+  measure, whatever `min-w-0` its own flex parent gives it, so the column,
+  and with it every row, is wider than the box on a phone: the song
+  page's mixes were 446 px in a 332 px box. The overflow shows only where
+  the box is narrower than the longest row, so not on a desktop.
+- **`grid-cols-1` is the fix**: `repeat(1, minmax(0, 1fr))`, a least width
+  of nothing. It has to be on every grid between the box and the row (a
+  section that is a grid, the list inside it that is one too).
+  `StemPlayer`'s root has had it for the same reason.
+- **Find it by listing what crosses the screen's right edge**, outermost
+  first (`.screenshots/mixes-phone.mjs`): the page itself may not scroll
+  sideways (a clipped panel hides it), so `scrollWidth` says nothing.
+
 ## A popover's `max-height` in percent is the room beside its anchor (2026-12-09)
 
 - **With `position-area`, a percentage resolves against the anchor

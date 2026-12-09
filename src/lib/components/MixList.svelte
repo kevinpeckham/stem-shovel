@@ -47,10 +47,22 @@
 		input.value = "";
 		if (files.length) onfiles?.(files);
 	}
+
+	/** A mix's line of who and when: "2 comments · Ada · Oct 9, 2026", each part only when there is one. */
+	const metaOf = (m: (typeof newestFirst)[number], comments: number) =>
+		[
+			comments ? `${comments} ${comments === 1 ? "comment" : "comments"}` : null,
+			m.uploader?.name,
+			formatDate(m.createdAt),
+		]
+			.filter(Boolean)
+			.join(" · ");
 </script>
 
+<!-- grid-cols-1 here and on the lists: a plain grid's one column is as wide as its widest row's text will not shrink
+     below, and a mix's name and its line of who and when pushed every row out past a phone's screen. -->
 <section
-	class="rounded-md border border-current/40 bg-blue/5 px-4 py-3 grid gap-4 content-start"
+	class="rounded-md border border-current/40 bg-blue/5 px-4 py-3 grid grid-cols-1 gap-4 content-start"
 	style:min-height={minHeight ? `${minHeight}px` : undefined}
 	aria-label="Mixes"
 >
@@ -67,7 +79,7 @@
 			{canEdit ? "No mixes yet. Upload the first bounce for the band to hear." : "No mixes yet."}
 		</p>
 	{:else}
-		<ul class="grid gap-2" aria-label="All mixes">
+		<ul class="grid grid-cols-1 gap-2" aria-label="All mixes">
 			{#each newestFirst as m (m.id)}
 				{@const n = commentCounts.get(m.id) ?? 0}
 				<li>
@@ -76,24 +88,24 @@
 						href={hrefOf(m.id)}
 						title="Listen, comment and download"
 					>
-						<span class="rounded border border-current/30 px-1 text-11px tabular-nums"
+						<span class="shrink-0 rounded border border-current/30 px-1 text-11px tabular-nums"
 							>v{m.version}</span
 						>
-						<span class="min-w-0 grow truncate font-500">{m.label}</span>
-						<span class="text-12px opacity-60 tabular-nums">
-							{#if n}{n} {n === 1 ? "comment" : "comments"} ·
-							{/if}{#if m.uploader}{m.uploader.name}
-								·
-							{/if}{formatDate(m.createdAt)}
+						<!-- The name, then who and when: side by side where they fit, the second under the first where they do
+						     not (a phone). The name wraps whole, anywhere if it must: its end is often what tells two mixes apart. -->
+						<span class="flex min-w-0 grow flex-wrap items-baseline gap-x-3 gap-y-0.5">
+							<span class="min-w-0 grow font-500 [overflow-wrap:anywhere]">{m.label}</span>
+							<span class="text-12px opacity-60 tabular-nums">{metaOf(m, n)}</span>
 						</span>
-						<span class="i-ph-arrow-right opacity-60" aria-hidden="true"></span>
+						<span class="i-ph-arrow-right shrink-0 self-center opacity-60" aria-hidden="true"
+						></span>
 					</a>
 				</li>
 			{/each}
 		</ul>
 	{/if}
 	{#if jobs.length}
-		<ul class="grid gap-1 text-sm" aria-label="Mix uploads">
+		<ul class="grid grid-cols-1 gap-1 text-sm" aria-label="Mix uploads">
 			{#each jobs as job (job.name)}
 				<li class="flex items-center gap-3">
 					<span class="min-w-0 grow truncate">{job.name}</span>
