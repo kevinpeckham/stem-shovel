@@ -50,16 +50,43 @@ beforeEach(() => {
 });
 
 describe("SongSections", () => {
-	test("reset fills the rows from the song; Add row adds an empty one; Remove drops one", () => {
+	test("reset fills the rows from the song; Add row adds a named one, marked as new; Remove drops one", () => {
 		const { ss } = make([{ name: "Intro", start: 0 }]);
 		ss.reset();
 		expect(ss.rows).toEqual([
 			{ name: "Intro", time: "00:00:00.00", shown: "00:00:00.00", seconds: 0 },
 		]);
 		ss.add();
-		expect(ss.rows[1]).toEqual({ name: "", time: "00:00:00.00", shown: "", seconds: null });
+		expect(ss.rows[1]).toEqual({
+			name: "Section 2",
+			time: "00:00:00.00",
+			shown: "",
+			seconds: null,
+			fresh: true,
+		});
 		ss.remove(0);
-		expect(ss.rows.map((r) => r.name)).toEqual([""]);
+		expect(ss.rows.map((r) => r.name)).toEqual(["Section 2"]);
+	});
+	test("a new row can be saved as it comes: the first is a real Intro, not a hint that looks like one (a request, 2026-09-28)", async () => {
+		const { ss } = make([]);
+		ss.reset();
+		ss.add();
+		expect(ss.rows[0]!.name).toBe("Intro");
+		await ss.save();
+		expect(ss.error).toBeNull();
+		expect(saveSections).toHaveBeenCalledWith({
+			id: "song1",
+			sections: [{ name: "Intro", start: 0 }],
+		});
+	});
+	test("only the row just added is marked as new", () => {
+		const { ss } = make([]);
+		ss.add();
+		ss.add();
+		expect(ss.rows.map((r) => [r.name, r.fresh ?? false])).toEqual([
+			["Intro", false],
+			["Section 2", true],
+		]);
 	});
 
 	test("a row saved with the old index loads and saves without it", async () => {

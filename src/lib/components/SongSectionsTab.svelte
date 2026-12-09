@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Attachment } from "svelte/attachments";
 	import { POSITION_PLACEHOLDER, type SongChanges } from "#lib/state/songChanges.svelte.js";
 	import type { SongSections } from "#lib/state/songSections.svelte.js";
 	import { offBarLine } from "#lib/utils/offBarLine.js";
@@ -23,6 +24,12 @@
 	}
 
 	let { sections, changes, hasScore, aiAvailable }: Props = $props();
+
+	/** The row "Add row" just made: the cursor goes to its name with the name selected, so typing replaces it and Save keeps it. */
+	const selectNew: Attachment<HTMLInputElement> = (input) => {
+		input.focus();
+		input.select();
+	};
 </script>
 
 {#snippet actions()}
@@ -95,11 +102,13 @@
 				<div
 					class="mb-2 grid grid-cols-[1fr_auto] items-center gap-2 sm:mb-0 sm:grid-cols-[1fr_10rem_auto]"
 				>
+					<!-- The hint names the field: "Intro" there read as a name already typed, and saved as none. -->
 					<input
 						class="field col-span-2 sm:col-span-1"
-						placeholder="Intro"
+						placeholder="Section name"
 						bind:value={row.name}
 						aria-label="Section name"
+						{@attach row.fresh ? selectNew : undefined}
 					/>
 					<input
 						class="field font-mono text-sm"

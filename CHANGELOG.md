@@ -8,6 +8,10 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Fixed
+
+- **A new section row can be saved as it comes** (feature request `sZ9T_woQnb7sWWtv83-Zw`, 2026-09-28: "Intro" is filled in as the section name, but it's default text). Add row in the song settings' Sections tab made a row with an empty name over a grey hint that read "Intro"; it looked named, and Save answered "Give the section a name." The row now starts with a name of its own (`utils/nextSectionName.ts`: "Intro" for a song's first, then its place, "Section 2", "Section 3", past any number taken), the cursor goes to it with the name selected so typing replaces it (an attachment on the row `SongSections.add` marks `fresh`), and the field's hint is "Section name", which cannot be taken for one. Tests in the util, the state (a first row saved untouched) and the tab (value, focus, selection, hint); seen on dev's Sections tab, nothing saved. The request leaves docs/backlog.md.
+
 ## [0.300.0] - 2026-12-09
 
 ### Added

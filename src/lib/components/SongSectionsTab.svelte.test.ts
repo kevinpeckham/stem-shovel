@@ -58,13 +58,33 @@ describe("SongSectionsTab", () => {
 		expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong");
 	});
 
-	test("Add row adds an empty row", async () => {
+	test("Add row adds a row with a name of its own, focused and selected so typing replaces it", async () => {
 		const { props } = setup();
 		render(SongSectionsTab, { props });
 		await fireEvent.click(screen.getByRole("button", { name: "Add row" }));
-		expect(
-			screen.getAllByLabelText("Section name").map((el) => (el as HTMLInputElement).value),
-		).toEqual(["Intro", ""]);
+		const names = screen.getAllByLabelText("Section name") as HTMLInputElement[];
+		expect(names.map((el) => el.value)).toEqual(["Intro", "Section 2"]);
+		expect(names[1]).toHaveFocus();
+		expect([names[1]!.selectionStart, names[1]!.selectionEnd]).toEqual([0, "Section 2".length]);
+	});
+
+	test("the first row of a song with no sections is Intro, as a value", async () => {
+		const { props } = setup(null, []);
+		render(SongSectionsTab, { props });
+		await fireEvent.click(screen.getByRole("button", { name: "Add row" }));
+		expect(screen.getByLabelText("Section name")).toHaveValue("Intro");
+	});
+
+	test('an emptied name reads as a prompt, not as a name: the hint is "Section name", not "Intro"', () => {
+		const { props } = setup();
+		render(SongSectionsTab, { props });
+		expect(screen.getByLabelText("Section name")).toHaveAttribute("placeholder", "Section name");
+	});
+
+	test("a saved row is not taken for a new one: nothing is focused when the tab opens", () => {
+		const { props } = setup();
+		render(SongSectionsTab, { props });
+		expect(screen.getByLabelText("Section name")).not.toHaveFocus();
 	});
 });
 

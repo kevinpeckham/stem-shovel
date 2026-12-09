@@ -4,6 +4,7 @@ import type { SectionsAnswer } from "#lib/server/aiDetect.js";
 import { notify } from "#lib/state/notifications.svelte.js";
 import type { SongChanges } from "#lib/state/songChanges.svelte.js";
 import { errorMessage } from "#lib/utils/errorMessage.js";
+import { nextSectionName } from "#lib/utils/nextSectionName.js";
 import { placedSections, type AlignedChart } from "#lib/utils/placedSections.js";
 import { snappedToBarsNotice } from "#lib/utils/snappedToBarsNotice.js";
 import { snapRowsToBars } from "#lib/utils/snapRowsToBars.js";
@@ -17,6 +18,8 @@ interface SectionRow {
 	time: string;
 	shown: string;
 	seconds: number | null;
+	/** The row "Add row" just made: the tab puts the cursor in its name, selected, so typing replaces it. */
+	fresh?: boolean;
 }
 
 /** What the page supplies: the song, the position helpers, the chart alignment and what to do after a save. */
@@ -71,11 +74,17 @@ export class SongSections {
 		}));
 	};
 
-	/** "Add row": an empty name, starting at the top. */
+	/** "Add row": a name of its own (utils/nextSectionName.ts), starting at the top; it alone is the new one. */
 	add = () => {
 		this.rows = [
-			...this.rows,
-			{ name: "", time: this.#opts.changes.editPos(0), shown: "", seconds: null },
+			...this.rows.map((row): SectionRow => ({ ...row, fresh: undefined })),
+			{
+				name: nextSectionName(this.rows.map((r) => r.name)),
+				time: this.#opts.changes.editPos(0),
+				shown: "",
+				seconds: null,
+				fresh: true,
+			},
 		];
 	};
 
