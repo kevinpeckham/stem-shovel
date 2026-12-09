@@ -4,6 +4,8 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.302.0] - 2026-12-09
+
 ### Added
 
 - **A chord finder on the piano.** Type a chord's name in the Find a chord field on the piano's screen (Cm7, F♯maj9, B♭/D, G13) and its keys light up, its notes show on the staff, and Enter plays it. Play the lit keys and the screen names the chord back.

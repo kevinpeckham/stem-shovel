@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.302.0] - 2026-12-09
+
 ### Added
 
 - **A chord finder on the piano** (feature requests `t_slh0MoHc7zDc4z97cF6` and `yjnB0XAr_ZgEYGrhIPG8N`, October: a quick reference for how to play a given chord). A "Find a chord" field under the screen's chord name takes a name as typed (`cm7`, `e♭maj7`, `D/F#`, `G13`); `utils/findChord.ts` reads it with barmark's `parseChord` and gives the keys: root position from the first root at or above the board's home C, each tone where the name puts it, a slash chord's bass under the chord, kept on the board by whole octaves where it can be. While nothing sounds the chord is shown as a guide in one color: its keys lit (`data-guide`), its notes on the staff (`StaffReadout` `guide`), its name over "play the lit keys"; played notes take the screen back. Enter or the play button sounds it (the piano comes on if it was off), Escape clears it, and a name barmark cannot read shows barmark's reason. The screen's words now dim one by one with the piano off, so the field stays readable. Tests: the util (seven), the staff's guide color, and a browser test in `instruments.spec.ts` (keys lit, staff, nothing sounding while typing, Enter plays and lets go, the reason for `CM7`, Escape). Seen on dev at 1440 and 640 px; on a two-octave board a wide chord's top note is off the keys (the staff has it). Not on a phone's upright keyboard. Record in docs/piano.md, "Chord finder"; both requests leave docs/backlog.md.
