@@ -4,6 +4,8 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.299.0] - 2026-12-09
+
 ### Added
 
 - **Play stays within reach on a phone.** On a song's page, once the transport has scrolled off the top of a phone's screen, a small bar with Go to beginning, Play, Loop and the position stays at the top while the stems are on screen.

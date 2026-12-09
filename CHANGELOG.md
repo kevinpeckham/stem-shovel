@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.299.0] - 2026-12-09
+
 ### Added
 
 - **A compact transport on a phone** (open since v0.293.0, which floated the transport from the md breakpoint up and left a phone's, 176 px tall, in the flow: Play was a scroll away from every row but the first). Below md the song page shows `MiniTransport.svelte` once the full transport has left by the top of the window and while any stem row is on screen: Go to beginning, Play or Pause, Loop and the position (the transport's own format) in one 58 px line fixed to the top, with the full transport's look. Rendered only then, so it leaves with the player and there is one Play button the rest of the time; `utils/scrolledPast.ts` (an IntersectionObserver attachment, tested with a stand-in observer) says when the transport has gone, `visibleShare` whether the rows show. The tempo, key and time signature, the click and the master stay on the full transport. Seen with `.screenshots/phone-mini.mjs` at 390 and 320 px (up at the first row, Play, Pause and Go to beginning from it, gone at the page's foot and back at its top, no sideways scroll) and absent at 1280. Not seen on a real phone. Record in docs/stem-engine.md.
