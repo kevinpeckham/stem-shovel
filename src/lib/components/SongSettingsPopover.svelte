@@ -123,6 +123,11 @@
 	export function showTab(id: SettingsTab) {
 		settingsTab = id;
 	}
+	/** Open the settings on a tab (the player's "add a section at the playhead" opens Sections). Opening puts the saved values back, so the caller adds to them after this. */
+	export function open(id: SettingsTab) {
+		settingsTab = id;
+		if (!settingsPanel?.matches(":popover-open")) settingsPanel?.showPopover();
+	}
 </script>
 
 <svelte:window

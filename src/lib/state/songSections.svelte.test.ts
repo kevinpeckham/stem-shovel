@@ -79,6 +79,23 @@ describe("SongSections", () => {
 			sections: [{ name: "Intro", start: 0 }],
 		});
 	});
+	test("a row added at the playhead starts there, to the exact second, and is saved so (a request, 2026-09-28)", async () => {
+		const { ss } = make([{ name: "Intro", start: 0 }]);
+		ss.reset();
+		ss.addAt(73.4567);
+		expect(ss.rows[1]).toMatchObject({ name: "Section 2", seconds: 73.4567, fresh: true });
+		// Shown in the editor's format, and untouched text keeps the exact seconds under it.
+		expect(ss.rows[1]!.time).toMatch(/^01:13:11\./);
+		expect(ss.rows[1]!.shown).toBe(ss.rows[1]!.time);
+		await ss.save();
+		expect(saveSections).toHaveBeenCalledWith({
+			id: "song1",
+			sections: [
+				{ name: "Intro", start: 0 },
+				{ name: "Section 2", start: 73.4567 },
+			],
+		});
+	});
 	test("only the row just added is marked as new", () => {
 		const { ss } = make([]);
 		ss.add();

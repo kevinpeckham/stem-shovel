@@ -88,6 +88,25 @@ export class SongSections {
 		];
 	};
 
+	/**
+	 * A row starting at a position in the song, for the player's "add a section at the playhead": named as
+	 * Add row names one, its start shown in the editor's format with the exact seconds under it, so saved
+	 * untouched it starts where the playhead was. Call it once the settings are open: opening puts the saved rows back.
+	 */
+	addAt = (seconds: number) => {
+		const at = this.#opts.changes.editPos(seconds);
+		this.rows = [
+			...this.rows.map((row): SectionRow => ({ ...row, fresh: undefined })),
+			{
+				name: nextSectionName(this.rows.map((r) => r.name)),
+				time: at,
+				shown: at,
+				seconds,
+				fresh: true,
+			},
+		];
+	};
+
 	remove = (i: number) => {
 		this.rows = this.rows.filter((_, j) => j !== i);
 	};

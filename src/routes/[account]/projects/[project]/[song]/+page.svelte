@@ -386,8 +386,8 @@
 		showTab: () => settingsPopover?.showTab("tempo"),
 	});
 	/**
-	 * The song's sections (settings' Sections tab): the rows, Detect and Place from chart. (The player
-	 * can also offer "Add section at playhead" via its onaddsection prop; off for now.)
+	 * The song's sections (settings' Sections tab): the rows, Detect and Place from chart, and the row the
+	 * player's "+ Section" button adds at the playhead (addSectionAt below).
 	 */
 	const sections = new SongSections({
 		song: () => data.song,
@@ -397,6 +397,11 @@
 		alignChart: () => check.alignChart(),
 		onsaved: refreshAll,
 	});
+	/** The player's "+ Section": the settings open on Sections (which puts the saved rows back), then the row at the playhead goes under them. */
+	function addSectionAt(seconds: number) {
+		settingsPopover?.open("sections");
+		sections.addAt(seconds);
+	}
 	let player = $state<StemPlayer | null>(null);
 	/** The "keep on this device" line for the status under the player's header (the player's own box is hidden); nothing until the player mounts. */
 	const NO_KEEP = { available: false, kept: null, keeping: null, onkeep() {}, onremove() {} };
@@ -1007,6 +1012,7 @@
 					? `${data.song.id}:${data.song.arrangementId}`
 					: data.song.id}
 				onreorder={data.canEdit ? stemActions.saveOrder : undefined}
+				onaddsection={data.canEdit ? addSectionAt : undefined}
 				bind:this={player}
 			>
 				{#snippet errorHint()}

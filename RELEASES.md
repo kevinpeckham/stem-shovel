@@ -4,6 +4,10 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Added
+
+- **Add a section where the playhead is.** On a song's page, the new + Section button above the stems opens the Sections settings with a new section starting at the current position, ready to name. It works while the song plays.
+
 ## [0.302.0] - 2026-12-09
 
 ### Added

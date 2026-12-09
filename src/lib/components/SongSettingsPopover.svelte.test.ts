@@ -149,6 +149,23 @@ describe("SongSettingsPopover", () => {
 		expect(screen.getByRole("button", { name: "Delete song" })).toBeTruthy();
 	});
 
+	test("open shows the popover on a tab from outside (the player's add-section button opens Sections)", async () => {
+		const { props, reset } = setup();
+		const { component } = render(SongSettingsPopover, { props });
+		const panel = document.getElementById("song-settings")!;
+		const show = vi.fn(function (this: HTMLElement) {
+			// As the browser does: beforetoggle first, where the saved values are put back.
+			this.dispatchEvent(Object.assign(new Event("beforetoggle"), { newState: "open" }));
+			this.style.display = "flex";
+		});
+		panel.showPopover = show;
+		component.open("sections");
+		await Promise.resolve();
+		expect(show).toHaveBeenCalledOnce();
+		expect(reset).toHaveBeenCalled();
+		expect(screen.getByLabelText("Settings panel")).toHaveTextContent("Sections");
+	});
+
 	test("showTab moves the popover to a tab from outside", async () => {
 		const { props } = setup();
 		const { component } = render(SongSettingsPopover, { props });

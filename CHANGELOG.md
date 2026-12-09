@@ -8,6 +8,10 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **A section added at the playhead** (feature request `9LXb39suF5Kr_sK9xSkH8`, 2026-09-28: while the song plays, a button that opens the section dialog with the position filled in). The player had such a button from v0.3.0, hidden on the song page since: it sat on a row of its own under the transport. It is now "+ Section" in the bar above the stem rows, beside the zoom and Tracks / Stage (so the transport, floating or not, keeps its height; the bar wraps on a phone, where the three do not fit a line), for who may edit. A press opens the song settings on Sections (`SongSettingsPopover.open`, new: opening puts the saved rows back, so the row is added after) with a row from `SongSections.addAt`: a name of its own, as Add row gives, and the start shown in the editor's format over the exact seconds, the cursor in the name. Playback goes on. Tests in the state (saved untouched, it starts where the playhead was), the player (the button, where it is, what it hands over) and the popover; seen on dev at 1280, 430 and 390 px, nothing saved. The request leaves docs/backlog.md.
+
 ## [0.302.0] - 2026-12-09
 
 ### Added

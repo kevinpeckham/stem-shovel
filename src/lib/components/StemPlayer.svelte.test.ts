@@ -234,6 +234,29 @@ describe("StemPlayer", () => {
 		});
 	});
 
+	test("with onaddsection, a button above the rows hands over the playhead; without it there is none", async () => {
+		// The song page gives it to who may edit: it opens the Sections tab with a row starting there.
+		const user = userEvent.setup();
+		const onaddsection = vi.fn<(start: number) => void>();
+		const onengine = vi.fn<(engine: StemEngine) => void>();
+		const { unmount } = render(StemPlayer, {
+			props: { manifest: manifest(), onaddsection, onengine },
+		});
+		const add = screen.getByRole("button", { name: "Add a section at the playhead" });
+		expect(add).toBeDisabled();
+		await ready();
+		const engine = onengine.mock.calls[0][0];
+		engine.seek(0.5);
+		await user.click(add);
+		expect(onaddsection).toHaveBeenCalledExactlyOnceWith(engine.position);
+		// Among the rows' own controls, not in the transport: the transport keeps its height.
+		expect(add.closest("[data-transport]")).toBeNull();
+		expect(add.closest('section[aria-label="Stems"]')).not.toBeNull();
+		unmount();
+		render(StemPlayer, { props: { manifest: manifest() } });
+		expect(screen.queryByRole("button", { name: "Add a section at the playhead" })).toBeNull();
+	});
+
 	test("without onreorder there are no grips; with it, the arrow keys move a row and report the order", async () => {
 		const user = userEvent.setup();
 		const { unmount } = render(StemPlayer, { props: { manifest: manifest() } });

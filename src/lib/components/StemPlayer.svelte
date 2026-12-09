@@ -81,7 +81,7 @@
 		chartMarkdown?: string | null;
 		/** Frame rate for timecode. */
 		fps?: number;
-		/** When given, members get an "Add section at playhead" button. */
+		/** When given, a "+ Section" button above the rows hands over the playhead (the song page, for who may edit: it opens the Sections tab with a row starting there). */
 		onaddsection?: (start: number) => void;
 		/** Hands the engine to the parent (for controls rendered outside the player, like the mix download). */
 		onengine?: (engine: StemEngine) => void;
@@ -484,24 +484,6 @@
 			{@attach watchTransport}
 		>
 			<Transport {engine} {changes} {grid} {endAt} {fps} {keyboard} {click} editor={changeEditor} />
-			{#if onaddsection}
-				<div class="mt-2 flex justify-end">
-					<button
-						class="button button-xs"
-						type="button"
-						disabled={engine.status !== "ready"}
-						title="Mark a section starting at the current position ({formatPosition(
-							readoutMode(!!grid),
-							engine.position,
-							{ fps, grid },
-						)})"
-						onclick={() => onaddsection(engine.position)}
-					>
-						<span class="i-ph-bookmark-simple" aria-hidden="true"></span>
-						Add section at playhead
-					</button>
-				</div>
-			{/if}
 		</div>
 
 		<section
@@ -515,7 +497,26 @@
 			{@attach watchRows}
 		>
 			<!-- Tracks or the Stage (docs/visual-mixer.md): the same engine either way, so switching changes no sound. The zoom beside it, for the tracks. -->
-			<div class="flex justify-end items-center gap-2 -mt-1 mb-1">
+			<!-- It wraps: on a phone the three do not fit one line, and a line that cannot wrap runs out of the box's left edge (justify-end). -->
+			<div class="flex flex-wrap justify-end items-center gap-x-2 gap-y-1.5 -mt-1 mb-1">
+				{#if onaddsection}
+					<!-- Here, with the rows' own controls, and not under the transport: a row of its own there made the floating transport taller for one button. -->
+					<button
+						class="mr-auto inline-flex items-center gap-1 rounded border border-current/40 px-2 py-0.5 text-11px opacity-80 hover-opacity-100 disabled:opacity-40 media-touch:h-9 media-touch:px-3 media-touch:text-13px"
+						type="button"
+						disabled={engine.status !== "ready"}
+						aria-label="Add a section at the playhead"
+						title="Add a section starting at the playhead ({formatPosition(
+							readoutMode(!!grid),
+							engine.position,
+							{ fps, grid },
+						)}): opens the song's Sections with it"
+						onclick={() => onaddsection(engine.position)}
+					>
+						<span class="i-ph-plus" aria-hidden="true"></span>
+						Section
+					</button>
+				{/if}
 				{#if view === "tracks"}<PlayerZoom {time} position={engine.position} />{/if}
 				<span class="inline-flex text-11px" role="group" aria-label="Stems view">
 					<button
