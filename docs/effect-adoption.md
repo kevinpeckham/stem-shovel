@@ -310,3 +310,16 @@ provoked on dev and seen in Sentry with their tags.
   is now one chunk shared with the song page, whose node and Effect grew
   106.1 → 114.2 kB gzip. The gate runs after two weeks on dev and
   staging.
+- 2026-12-09: the machine left Foldkit for its successor. Foldkit is
+  retired, and Effect UI ships inside `effect` itself (`effect/ui`, from
+  4.2.0, every module marked unstable). The bridge's machine half, the
+  tuner's machine and its input were rewritten on it; the Svelte half,
+  the component and the call sites needed no change. `effect` went from
+  4.1.0 to 4.2.0, still pinned exactly, with no change to the server's
+  Effect code, and `foldkit`, its Vite and lint plugins and
+  `@effect/platform-browser` left the dependencies. "Foldkit" in the two
+  entries above is the framework of their day; the rule itself reads
+  "Svelte draws, Effect UI decides" from here. The pilot's gate was
+  passed the same day, and a second machine waits for Kevin's word. The
+  sizes and timings above were measured on Foldkit; none has been
+  measured on Effect UI yet (`docs/machines.md`).

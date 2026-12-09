@@ -1,6 +1,6 @@
 /**
- * The static imports in `source` that would put a machine's Foldkit code
- * (and so Effect and Foldkit) into the importing module's chunk: anything
+ * The static imports in `source` that would put a machine's code (and so
+ * Effect and Effect UI) into the importing module's chunk: anything
  * under `machines/` except the bridge's Svelte half
  * (`createMachine.svelte`) and a machine's first drawing (`<tool>/snapshot`).
  * A machine is loaded through the bridge's `load`, a dynamic `import()`,

@@ -2,9 +2,9 @@ import { onMount } from "svelte";
 import type { MachineCrash, RunningMachine, StartMachine } from "./defineMachine.js";
 
 /**
- * The Svelte half of the bridge: runs a machine (a Foldkit program with no
- * view, src/lib/machines/<tool>/machine.ts) for the component that draws
- * it. Call it once, while the component is being set up:
+ * The Svelte half of the bridge: runs a machine (an Effect UI component
+ * with no view, src/lib/machines/<tool>/machine.ts) for the component that
+ * draws it. Call it once, while the component is being set up:
  *
  *   const machine = createMachine({ load, initial, flags, live, id, feature });
  *   machine.snapshot   what to draw (reactive): `initial` until the machine runs, and again
@@ -15,7 +15,7 @@ import type { MachineCrash, RunningMachine, StartMachine } from "./defineMachine
  *                      tool scrolls into view, so the first press finds it in)
  *
  * The machine's module is loaded in the browser only, through `load` (a
- * dynamic import), so Effect and Foldkit stay out of the page's server
+ * dynamic import), so Effect and Effect UI stay out of the page's server
  * chunk and the server draws `initial`. When it loads is `loadOn`: once the
  * browser is idle after the page has drawn ("idle", the default), or only
  * when the first event is sent ("first-event", for a tool that is one of
@@ -43,9 +43,9 @@ export interface MachineOptions<Snapshot, HostEvent, Flags, Live> {
 	initial: Snapshot;
 	/** Read once, when the machine starts. */
 	flags: () => Flags;
-	/** Live objects for the machine (an audio node's getter): they cannot cross a Port, so they go in here. */
+	/** Live objects for the machine (an audio node's getter): they cannot be in a Model, so they go in here, and the machine builds its services around them. */
 	live?: Live;
-	/** Unique on the page (`$props.id()`): Foldkit runs nothing in a container without one. */
+	/** Unique on the page (`$props.id()`): it names the machine's container. Effect UI asks for no id (Foldkit did); an empty one is still refused. */
 	id: string;
 	/** Names the tool on a crash report. */
 	feature: string;
@@ -145,7 +145,7 @@ export function createMachine<Snapshot, HostEvent, Flags, Live = undefined>(
 	function crash(report: MachineCrash) {
 		status = "crashed";
 		unsubscribe();
-		// Disposed after the crash report has returned: Foldkit is still inside it.
+		// Disposed after the crash report has returned: the runtime is still inside it (the failed root's fallback).
 		const crashed = running;
 		queueMicrotask(() => crashed?.dispose());
 		running = null;

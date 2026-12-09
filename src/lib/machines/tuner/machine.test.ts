@@ -7,10 +7,10 @@ import type { TunerLive } from "./input";
 import { type HostEvent, type Snapshot, startTuner } from "./machine";
 
 /**
- * The tuner machine run for real (Foldkit, Effect, its subscription and
- * its managed resource) against a fake microphone: what the Story tests
- * cannot show, the input opened and closed by the runtime and the readings
- * on their 50 ms clock.
+ * The tuner machine run for real (Effect UI's runtime, its Subscriptions
+ * and the input one of them holds open) against a fake microphone: what the
+ * Story tests cannot show, the input opened and closed by the runtime and
+ * the readings on their 50 ms clock.
  */
 let fake: ReturnType<typeof fakeAudioInput>;
 let running: RunningMachine<Snapshot, HostEvent> | null = null;
@@ -137,7 +137,7 @@ describe("the tuner machine, running", () => {
 		expect(loadTunerPreferences()).toEqual({ tuningId: "drop-d", a4: 442 });
 	});
 
-	test("a crash while listening reports the Model and closes the microphone, which Foldkit would leave open", async () => {
+	test("a crash while listening reports the Model, and the runtime closes the microphone", async () => {
 		const { last } = start();
 		fake.play({ frequency: 110, amplitude: 0.5 });
 		running?.send({ _tag: "PressedPower" });

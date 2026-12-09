@@ -6,7 +6,7 @@ import type { MachineCrash, StartMachine } from "./defineMachine";
 
 /**
  * The Svelte half of the bridge, with a stub in place of a machine: no
- * Foldkit and no Effect is loaded. The stub records what it was started
+ * Effect and no Effect UI is loaded. The stub records what it was started
  * with and what it was sent, and the test plays the machine's part by
  * calling the listener the bridge subscribed.
  */
@@ -97,7 +97,7 @@ afterEach(() => {
 });
 
 describe("createMachine", () => {
-	test("refuses an empty id at once, since Foldkit would run nothing and say nothing", () => {
+	test("refuses an empty id at once: the id names the machine's container", () => {
 		expect(() => host({ id: "" })).toThrow(/non-empty id/);
 	});
 

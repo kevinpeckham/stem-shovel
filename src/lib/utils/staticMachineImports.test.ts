@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { staticMachineImports } from "./staticMachineImports";
 
 describe("staticMachineImports", () => {
-	it("finds a static import of a machine, its parts or the Foldkit half of the bridge", () => {
+	it("finds a static import of a machine, its parts or the Effect UI half of the bridge", () => {
 		const source = [
 			'\timport { startTuner } from "#lib/machines/tuner/machine.js";',
 			'\timport { makeInputs } from "#lib/machines/tuner/input.js";',

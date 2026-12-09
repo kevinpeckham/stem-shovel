@@ -12,11 +12,6 @@ Everything else is added by hand.
 
 ## Kept for later
 
-- **Remove `Tuner.svelte`** one release after `TunerMachine.svelte`
-  replaced it at every call site (the machines pilot). It is kept,
-  unrendered, with a `fallow-ignore-file unused-file`, so the swap can be
-  undone by one import per call site until then; if the gate says no,
-  the swap is reverted instead (`docs/machines.md`).
 - **Played bar numbers on a phone** (waiting on barmark, issue
   kevinpeckham/barmark#439, filed 2026-12-09). With Bar numbers on As
   played, the song page's default, the chart's number gutter is as wide

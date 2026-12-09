@@ -1,5 +1,4 @@
-import { Data, Effect } from "effect";
-import { ManagedResource } from "foldkit";
+import { Context, Data, Effect, Layer, type Scope } from "effect";
 import { detectPitch } from "#lib/audio/pitch.js";
 import { audioSession } from "#lib/utils/audioSession.js";
 import { errorMessage } from "#lib/utils/errorMessage.js";
@@ -7,8 +6,9 @@ import { errorMessage } from "#lib/utils/errorMessage.js";
 /**
  * What the tuner listens to: the microphone, or a node of another audio
  * graph the host hands in (the Practice Amp's input). Tuner.svelte's
- * `open()`, `stop()` and the measuring half of `tick()`, as the acquire,
- * release and read of a Foldkit managed resource.
+ * `open()`, `stop()` and the measuring half of `tick()`, as a scoped
+ * service: the machine's Subscription opens it in its own Scope, and the
+ * runtime closes it when the Subscription ends, the machine stops or it crashes.
  */
 
 /** Samples read per measurement (about 85 ms at 48 kHz): enough for a low E on a bass. */
@@ -45,18 +45,15 @@ export interface Tap {
 	node: AudioNode;
 }
 
-/** The live objects the host hands the machine: they cannot be in the Model or cross a Port. */
+/** The live objects the host hands the machine: they cannot be in the Model. */
 export interface TunerLive {
 	/** Asked at every start: a tap to listen to, or null to open the microphone. */
 	source: () => Tap | null;
 }
 
-type InputHandle =
+export type InputHandle =
 	| { kind: "microphone"; stream: MediaStream; ctx: AudioContext; analyser: AnalyserNode }
 	| { kind: "tap"; node: AudioNode; ctx: AudioContext; analyser: AnalyserNode };
-
-export const Input = ManagedResource.tag<InputHandle>()("TunerInput");
-export type InputService = ManagedResource.ServiceOf<typeof Input>;
 
 class InputError extends Data.TaggedError("InputError")<{ reason: string }> {}
 
@@ -95,15 +92,8 @@ const stopTracks = (stream: MediaStream): void => {
 	stream.getTracks().forEach((track) => track.stop());
 };
 
-/**
- * The tuner's inputs for one run of the machine. The microphone streams it
- * has open are kept where `closeAll` can reach them: a crashed Foldkit
- * runtime releases no managed resource (OK Tuner's FINDINGS, "A crash
- * releases nothing"), so the crash hook closes them by hand.
- */
+/** The tuner's inputs for one run of the machine: the host's tap if it gives one, else the microphone. */
 export const makeInputs = (live: TunerLive | undefined) => {
-	const openStreams = new Set<MediaStream>();
-
 	const openMicrophone: Effect.Effect<InputHandle, InputError> = Effect.gen(function* () {
 		if (!navigator.mediaDevices?.getUserMedia) {
 			return yield* Effect.fail(new InputError({ reason: UNSUPPORTED }));
@@ -126,7 +116,6 @@ export const makeInputs = (live: TunerLive | undefined) => {
 				}),
 			catch: toInputError,
 		});
-		openStreams.add(stream);
 		return yield* Effect.tryPromise({
 			try: async (): Promise<InputHandle> => {
 				const ctx = new AudioContext();
@@ -142,22 +131,11 @@ export const makeInputs = (live: TunerLive | undefined) => {
 				};
 			},
 			catch: toInputError,
-		}).pipe(
-			Effect.onError(() =>
-				Effect.sync(() => {
-					stopTracks(stream);
-					openStreams.delete(stream);
-				}),
-			),
-		);
+		}).pipe(Effect.onError(() => Effect.sync(() => stopTracks(stream))));
 	});
 
 	return {
-		/**
-		 * Listens to the host's tap when it gives one, to the microphone otherwise. The getter
-		 * comes in through this closure: a managed resource's `acquire` may not ask the runtime's
-		 * `resources` Layer for a service (its type allows only a Scope).
-		 */
+		/** Listens to the host's tap when it gives one, to the microphone otherwise; asked at every start. */
 		acquire: (): Effect.Effect<InputHandle, InputError> =>
 			Effect.suspend(() => {
 				const tap = live?.source() ?? null;
@@ -187,20 +165,43 @@ export const makeInputs = (live: TunerLive | undefined) => {
 					return;
 				}
 				stopTracks(handle.stream);
-				openStreams.delete(handle.stream);
 				void handle.ctx.close().catch(() => {});
 				const session = audioSession();
 				if (session && session.type === "play-and-record") {
 					session.type = "auto";
 				}
 			}),
-
-		/** Stops every microphone stream this run has open. For the crash hook. */
-		closeAll: (): void => {
-			openStreams.forEach(stopTracks);
-			openStreams.clear();
-		},
 	};
+};
+
+/** The tuner's input as the machine's Subscription asks for it: open for as long as the Scope it is opened in. */
+export class TunerInput extends Context.Service<
+	TunerInput,
+	{
+		/** Opens the input until the Scope closes. */
+		readonly open: Effect.Effect<InputHandle, InputError, Scope.Scope>;
+		/** The input open now, for the readings (their own Subscription, restarted when the floor changes). */
+		readonly current: () => InputHandle | undefined;
+	}
+>()("stemshovel/TunerInput") {}
+
+/** The service for one run of the machine, around the host's live objects. */
+export const tunerInputLayer = (live: TunerLive | undefined): Layer.Layer<TunerInput> => {
+	const inputs = makeInputs(live);
+	let current: InputHandle | undefined;
+	return Layer.succeed(TunerInput, {
+		// Acquired uninterruptibly: a stop while the permission prompt is open closes the
+		// microphone once it has opened.
+		open: Effect.acquireRelease(
+			Effect.tap(inputs.acquire(), (handle) => Effect.sync(() => void (current = handle))),
+			(handle) =>
+				Effect.andThen(
+					Effect.sync(() => void (current = undefined)),
+					inputs.release(handle),
+				),
+		),
+		current: () => current,
+	});
 };
 
 /** A buffer for `readInput`, one per run of the readings. */

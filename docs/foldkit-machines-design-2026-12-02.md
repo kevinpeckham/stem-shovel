@@ -402,6 +402,24 @@ tuner is 1,127 lines as a machine, its component and its input, with
 426 more in the bridge every machine shares, where the original was
 413 in one file.
 
+#### Decided, 2026-12-09
+
+Kevin, on the reading above:
+
+1. **The gate is passed.** The tuner stays on its machine. The original
+   `Tuner.svelte` is removed, as the pilot planned for a pass.
+2. **Phase 2 is on hold.** The metronome is not ported until Kevin says.
+3. **Foldkit is retired, and the machines move to Effect UI,** its
+   successor, which ships inside `effect` from 4.2.0 (`effect/ui`).
+   Kevin: Effect UI is still changing and an upgrade may break its API,
+   and it is where the project is headed and the direction for the
+   instruments. The tuner was moved the same day, from a spike of
+   2026-12-05 on this repository (the bridge's machine half, the
+   machine, its input and their tests, on `effect` 4.2.0; everything
+   above the bridge untouched). The record of the move is in
+   `docs/machines.md`; what follows in this document about Foldkit is
+   the pilot's history.
+
 ### Phase 2: a second, small machine (two to three days)
 
 The metronome: `metronome.svelte.ts` is 152 lines and its component 180,

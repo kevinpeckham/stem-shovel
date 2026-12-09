@@ -3,7 +3,7 @@ import type { HostEvent, Snapshot } from "./machine.js";
 
 /**
  * The tuner's first drawing: off, with the person's saved tuning and A4.
- * A module of its own with nothing of Effect or Foldkit in it (the import
+ * A module of its own with nothing of Effect or Effect UI in it (the import
  * above is a type), because the server draws from it and the machine is
  * loaded in the browser only. A Story test holds the machine's `init` to it.
  * The same goes for what is drawn while events wait for the machine.

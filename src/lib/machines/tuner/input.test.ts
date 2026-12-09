@@ -1,11 +1,20 @@
 // @vitest-environment jsdom
 import { TUNER_FLOOR_HZ, tunerFloorHz } from "#lib/utils/tunerFloorHz.js";
-import { Effect, Exit } from "effect";
+import { Effect, Exit, Fiber } from "effect";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { fakeAudioInput } from "../../../../tests/helpers/fakeAudioInput";
 import { frequencyOfMidi } from "#lib/audio/pitch.js";
 import { TUNINGS } from "#lib/constants/tunings.js";
-import { type Tap, hasEnded, makeInputs, makeReadBuffer, readInput, reasonOf } from "./input";
+import {
+	type Tap,
+	TunerInput,
+	hasEnded,
+	makeInputs,
+	makeReadBuffer,
+	readInput,
+	reasonOf,
+	tunerInputLayer,
+} from "./input";
 
 /**
  * The tuner's input, the microphone or the host's tap, with fakes for
@@ -95,13 +104,25 @@ describe("the tuner's input", () => {
 		expect(fake.stoppedTracks).toBe(1);
 	});
 
-	test("closeAll stops every microphone still open, for a crash that released nothing", async () => {
-		const inputs = makeInputs(undefined);
-		await Effect.runPromise(inputs.acquire());
-		inputs.closeAll();
+	test("the service opens the input for as long as its Scope, and a stop while the prompt is open closes it once open", async () => {
+		await Effect.runPromise(
+			Effect.scoped(Effect.flatMap(TunerInput, (input) => input.open)).pipe(
+				Effect.provide(tunerInputLayer(undefined)),
+			),
+		);
+		expect(fake.getUserMedia).toHaveBeenCalledTimes(1);
 		expect(fake.stoppedTracks).toBe(1);
-		inputs.closeAll();
-		expect(fake.stoppedTracks).toBe(1);
+		const answer = fake.holdPrompt();
+		const fiber = Effect.runFork(
+			Effect.scoped(Effect.flatMap(TunerInput, (input) => input.open)).pipe(
+				Effect.provide(tunerInputLayer(undefined)),
+			),
+		);
+		await expect.poll(() => fake.getUserMedia.mock.calls.length).toBe(2);
+		const interrupted = Effect.runPromise(Fiber.interrupt(fiber));
+		answer("allow");
+		await interrupted;
+		expect(fake.stoppedTracks).toBe(2);
 	});
 
 	test("hears every string of every tuning it offers at that tuning's floor, a five-string bass's low B (30.87 Hz) included", async () => {

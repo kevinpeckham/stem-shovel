@@ -223,17 +223,21 @@ SectionTimeline, Transport, PrivacyToggle, GlobalNav and CommentTimeline.
 A machine (docs/machines.md) is tested in four layers, each beside its
 file:
 
-- **Its rules** as Story tests (`foldkit/story`) in the `unit` project:
-  `update` is pure, so each rule is a few Messages and an assertion on
-  the Model or the Command, with no browser, audio or runtime
-  (`src/lib/machines/tuner/machine.story.test.ts`). A test also holds
-  `toSnapshot(init(flags).model)` to the server's drawing in
+- **Its rules** as Story tests (`Story` from `effect/ui/testing`; from
+  `foldkit/story` until the machines left Foldkit on 2026-12-09) in the
+  `unit` project: `update` is pure, so each rule is a few Messages and
+  an assertion on the Model, the Commands left pending or the
+  Subscriptions listed, with no browser, audio or runtime
+  (`src/lib/machines/tuner/machine.story.test.ts`). `Story.explore`
+  holds a rule across every order of Messages. A test also holds
+  `toSnapshot` of the logic's first Model to the server's drawing in
   `snapshot.ts`.
 - **Its runtime** in jsdom (`// @vitest-environment jsdom` on a `.test.ts`):
-  the real Foldkit runtime against `tests/helpers/fakeAudioInput.ts`, for
-  what only the runtime does (a resource opened and closed, a clock, a
-  crash). Wait with `expect.poll`: snapshots arrive on microtasks and
-  coalesce.
+  the real Effect UI runtime against `tests/helpers/fakeAudioInput.ts`,
+  for what only the runtime does (a resource opened and closed, a clock,
+  a crash), and the bridge's Effect UI half on a small machine of its
+  own (`src/lib/machines/defineMachine.test.ts`). Wait with
+  `expect.poll`: snapshots arrive on microtasks and coalesce.
 - **The bridge** with a stub machine (`tests/helpers/MachineHost.svelte`),
   fake timers and a stubbed `requestIdleCallback`; call `cleanup()`
   before restoring stubbed globals in `afterEach`.

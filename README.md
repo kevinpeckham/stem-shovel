@@ -196,11 +196,12 @@ check and the tests without any secret.
 - `src/lib/components/TunerMachine.svelte`, `src/lib/machines/tuner/`,
   `src/lib/audio/pitch.ts` — a chromatic tuner (McLeod pitch detection
   in the browser) in the Idea Recorder's header, on the public /tuner
-  page and on the front page. Its state and decisions are a Foldkit
-  program with no view, loaded in the browser through the bridge in
+  page and on the front page. Its state and decisions are an Effect UI
+  component with no view (`effect/ui`; a Foldkit program until
+  2026-12-09), loaded in the browser through the bridge in
   `src/lib/machines/` and drawn by the component (docs/machines.md);
-  `Tuner.svelte` is the component it replaced, kept unrendered for one
-  release.
+  `Tuner.svelte`, the component it replaced, was kept unrendered until
+  the pilot's gate was passed on 2026-12-09 and is removed.
 - `src/lib/audio/metronome.svelte.ts`, `Metronome.svelte`,
   `src/lib/audio/lookahead.ts` — the metronome: one engine per page (a
   lookahead scheduler on the Web Audio clock, shared with the drum

@@ -7,6 +7,34 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## Foldkit became Effect UI, inside `effect` (2026-12-09)
+
+- **Effect UI is not a package of its own.** It ships inside `effect`
+  from 4.2.0 as `effect/ui` (`effect/ui/html`, `effect/ui/kit`,
+  `effect/ui/testing`); npm's `effect-ui` is an unrelated library.
+  Foldkit 0.x gets critical fixes only and held `effect` at `~4.1.0`.
+  Its documentation is in the package, written for agents:
+  `node_modules/effect/ai-docs/src/90_ui/`. Read that before a web page.
+- **Every `effect/ui` module is marked unstable.** An `effect` bump can
+  break the machines: run their tests on every one. The bridge's machine
+  half (`machines/defineMachine.ts`) is the only file that imports
+  `effect/ui`'s runtime, so that is where a break is absorbed.
+- **The move was the bridge's to make.** Nine files changed (the
+  dependencies, the Vite configuration, the bridge's machine half, the
+  machine, its input and their tests); nothing above the bridge did. A
+  spike made four days earlier, on a tree five releases old, applied to
+  `dev` with no conflict but the lockfile's.
+- **Where the record of the first port is:** OK Tuner's
+  `docs/sveltekit-to-foldkit-playbook.md`, "Foldkit became Effect UI"
+  (what got better, what is missing: no Listbox in the kit, no lint
+  plugin, no hook for an unhandled failure), and this repository's
+  `docs/machines.md`.
+- **The crash-report tests of `createMachine` failed once,** on the
+  first run straight after `bun install`, and passed on every run after.
+  They wait a fixed number of ticks for a dynamic import of the Sentry
+  module (`settle()`); a cold module cache can take longer. Not fixed
+  here: if it recurs, wait on the call instead of on ticks.
+
 ## A plain grid's column will not shrink below its widest row (2026-12-09)
 
 - **`grid` with no columns has one `auto` column**, and an `auto` track's

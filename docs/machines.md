@@ -1,28 +1,56 @@
-# Machines: Foldkit programs behind Svelte components
+# Machines: Effect UI logic behind Svelte components
 
-A machine is a tool's state and every decision about it, held in a
-Foldkit program with no view, while the tool's Svelte component goes on
-drawing it. It is for a tool whose hard bugs are about state and time in
-the browser (states that can contradict, a clock, something live to hold
-open). The case for it, the alternatives and the gate are in
-`docs/foldkit-machines-design-2026-12-02.md`. The tuner is the first and,
-until that gate is passed, the only one.
+A machine is a tool's state and every decision about it, held in an
+Effect UI component with no view, while the tool's Svelte component goes
+on drawing it. It is for a tool whose hard bugs are about state and time
+in the browser (states that can contradict, a clock, something live to
+hold open). The case for it, the alternatives and the gate are in
+`docs/foldkit-machines-design-2026-12-02.md`, written when the machines
+ran on Foldkit. The tuner is the first machine and the only one: the
+pilot's gate was passed on 2026-12-09 (that document, "Decided,
+2026-12-09"), and a second machine waits for Kevin's word.
 
-Read a Foldkit guide before changing a machine (`FOLDKIT.md` in
-`kevinpeckham/ok-tuner-foldkit`, and Foldkit's own source under
-`node_modules/foldkit/dist`). This file covers what is particular to
-this app.
+**The machines ran on Foldkit until 2026-12-09.** Foldkit is retired.
+Its successor, Effect UI, is part of the `effect` package (`effect/ui`,
+from 4.2.0). The bridge's machine half (`defineMachine.ts`), the tuner's
+machine and its input were rewritten on it, with their tests; the
+bridge's Svelte half, the tuner's component, their tests, the tuner's
+runtime test and every call site needed no change. `foldkit`, its Vite
+and lint plugins and `@effect/platform-browser` left the dependencies.
+
+**Every `effect/ui` module is marked unstable** (`@stability unstable`
+in the package), so an upgrade of `effect` may break a machine. The
+bridge is where such a break is absorbed: `defineMachine.ts` is the only
+file that mounts a program, watches its Model and hears its failure
+(`Renderer.mount`, the host interface and its `commit`, the mount's
+`fallback`). A break in the component API itself (`Component`,
+`Command`, `Subscription`, `UiSchema`, `Story`) reaches a machine's own
+files and its Story tests. `effect` is pinned exactly, and a bump of it
+runs the machines' tests before anything else:
+
+```bash
+bunx vp test run src/lib/machines \
+  src/lib/components/TunerMachine.svelte.test.ts \
+  src/lib/utils/staticMachineImports.test.ts
+```
+
+Read Effect UI's own guides before changing a machine. They are in the
+package, written for agents: `node_modules/effect/ai-docs/src/90_ui/`
+(`index.md` first, then `01_basics`, `05_state`, `10_testing` and
+`12_hosts`, whose `10_sharing-logic.ts` shows `.logic(...)`, the form a
+machine is written in). This file covers what is particular to this
+app.
 
 ## The layout
 
 ```
 src/lib/machines/
-  defineMachine.ts           the bridge's Foldkit half: a machine's parts in, a start function out
+  defineMachine.ts           the bridge's Effect UI half: a machine's parts in, a start function out
   createMachine.svelte.ts    the bridge's Svelte half: loads, starts, queues, resets, reports
   tuner/
-    machine.ts               Model, Messages, init, update, the snapshot, the host events, startTuner
-    input.ts                 the live part: the microphone or the host's tap, opened and closed as a managed resource
-    snapshot.ts              offSnapshot: the server's first drawing (pure, type imports only)
+    machine.ts               Model, Messages, init, update, Commands, Subscriptions, the snapshot, the host events, startTuner
+    input.ts                 the live part: the microphone or the host's tap, as a service opened in a Scope
+    snapshot.ts              offSnapshot, waitingSnapshot: the first drawing and the one while events wait (pure, type imports only)
 src/lib/components/TunerMachine.svelte   draws the snapshot, sends what the person did
 ```
 
@@ -42,20 +70,19 @@ Two things cross between the component and the machine, each with a
 Schema: a **snapshot** out (plain data, everything the component draws,
 sent only when it changes), and a **host event** in (one tagged union of
 what the person or the page did). A live object, such as the Practice
-Amp's input node, cannot be in a Model or cross a Port, so it goes in at
-start, through `live`, and the machine reaches it by closure.
+Amp's input node, cannot be in a Model, so it goes in at start, through
+`live`: the machine builds a Layer of services around it, and its
+Subscriptions and Commands ask for those services.
 
 `defineMachine.ts`:
 
 ```ts
-defineMachine<Model, Message extends { _tag: string }, Flags, Snapshot, HostEvent,
-  Live = undefined, Resources = never, ResourceServices = never>({
-  Model, Message, Flags, Snapshot, HostEvent,   // Schemas
-  init, update,                                  // as any Foldkit program
+defineMachine<Model, Message, Flags, Snapshot, HostEvent, Live = undefined, R = never>({
+  logic: (trace) => Component.Logic,   // the machine's logic, its `update` wrapped in `trace`
+  Snapshot, HostEvent,                 // Schemas
   toSnapshot: (model) => Snapshot,
   fromHostEvent: (event) => Message,
-  subscriptions?,
-  withLive?: (live) => { managedResources?, resources?, onCrash?: () => void },
+  live: (live: Live | undefined) => Layer.Layer<R>,   // the services, built once per start
 }): StartMachine<Snapshot, HostEvent, Flags, Live>
 
 type StartMachine = (options: { container: HTMLElement; flags: Flags; live: Live | undefined;
@@ -64,8 +91,37 @@ interface RunningMachine { send(event): void; subscribe(listener): () => void; d
 interface MachineCrash { error: Error; model: string; message: string }   // Model and Message as JSON
 ```
 
-`start` throws when the container has no id, because Foldkit would
-otherwise run nothing and say nothing (FINDINGS.md).
+A machine is an Effect UI component with everything but a view: what
+`Component.define(...)` gives, finished with `.logic(...)`. Its props
+are the flags. `start` mounts that logic with `Renderer.mount`, in a
+Scope of its own, on a host that draws nothing (`nothingDrawn`: Effect
+UI publishes its host interface, and this one fills it with functions
+that do nothing). Then:
+
+- **Events in** are decoded against `HostEvent` by the bridge. One that
+  does not decode is refused with a console warning, and the machine
+  runs on. The root's own `send` checks nothing.
+- **Snapshots out** follow the host's `commit`, which Effect UI calls
+  once at the end of each flush and after mounting. The bridge then
+  reads the root's Model, makes the snapshot and tells its listeners if
+  it differs from the last one sent (by the Snapshot Schema's
+  equivalence). It does this in a microtask, so the first snapshot
+  arrives just after `start` returns, and a burst of events in one task
+  comes out as one snapshot.
+- **A crash** reaches the bridge through the mount's `fallback`, the
+  one place a failed root is reported, and with the failure's cause
+  only. So the bridge hands each machine a `trace` to wrap its `update`
+  in, which remembers the Model and the Message being handled. A crash
+  outside `update` (a Subscription that throws, as in the tuner's
+  runtime test) reports the Model as last published and `"null"` for
+  the Message.
+- **`dispose`** closes the Scope. That ends every Subscription, and with
+  it whatever the machine holds (the microphone).
+- `start` throws when the mount itself fails (a `live` Layer that will
+  not build, say). The Svelte half reports that as a crash with no
+  Model.
+- The `container` is a `div` the Svelte half makes and never puts in
+  the page. Nothing is drawn in it, and Effect UI asks for no id on it.
 
 `createMachine.svelte.ts`, called once while a component is set up:
 
@@ -75,7 +131,7 @@ const machine = createMachine({
   initial,            // the server's drawing, and what shows until the machine runs
   flags: () => Flags, // read once, at start
   live?,              // the live objects, by getter
-  id,                 // $props.id(): unique on the page; empty throws
+  id,                 // $props.id(): unique on the page, names the container; empty throws
   feature,            // the Sentry tag on a crash report
   loadOn?,            // "idle" (default) | "first-event"
   onchange?,          // (next, previous) after each new snapshot
@@ -101,75 +157,113 @@ machine.preload()     // fetch and start it now, with no event
   loaded yet), so it repeats a little of `update`, and a Story test
   holds the two together over a list of event sequences: keep it to what
   must be seen at once.
-- `preload()` asks for the machine without sending it anything: a page
-  calls it when the tool scrolls into view.
+- `preload()` asks for the machine without sending it anything.
 - On unmount the machine is disposed of, the status is `stopped` and the
   snapshot goes back to `initial` (so `onchange` hears the tool stop).
 - On a crash, or a script that fails to load or start, the snapshot goes
   back to `initial`, the status is `crashed`, later events are dropped,
-  and `@sentry/sveltekit` is imported to report the error with the tag
-  `feature` and the Model and Message as extras.
+  and `#lib/utils/sentryBrowser.js` is imported to report the error with
+  the tag `feature` and the Model and Message as extras. A crashed
+  machine is disposed of a microtask later, once the report has
+  returned: the runtime is still inside the `fallback` when it is made.
 
 ## The load policy
 
-The machine's module (with Effect and Foldkit) is only ever loaded by a
-dynamic `import()` in the browser, so the server never runs it and draws
-`initial`.
+The machine's module (with Effect and Effect UI) is only ever loaded by
+a dynamic `import()` in the browser, so the server never runs it and
+draws `initial`.
 
 - **`"idle"`, the default:** loaded when the browser is idle after the
-  page has drawn (`requestIdleCallback` with a 2 s deadline; a 200 ms
-  timer where it is missing, Safari before 26), or at once on the first
-  event. For a page the tool is the reason to open (`/tuner`). A tool
-  that mounts only when its panel opens (the Practice Amp's and the
-  looper's tuner) loads when the panel opens.
+  component has mounted (`requestIdleCallback` with a 2 s deadline; a
+  200 ms timer where it is missing, Safari before 26), or at once on the
+  first event. Every call site uses it today. On `/tuner` the tool is
+  the reason to open the page. A tuner that mounts only when its panel
+  opens (the Practice Amp's, the looper's and the Idea Recorder's) loads
+  when the panel opens. The home page mounts the tuner's component
+  through `LazyMount` as the demo nears the screen (since v0.292.0), so
+  the component and its machine are fetched then, and a visitor who
+  never scrolls that far downloads neither.
 - **`"first-event"`:** loaded on the first event only. For a page where
-  the tool is one thing among many (the home page's tuner), so a visitor
-  who never touches it downloads nothing. A listener that could start
-  the tool (the tuner's hover start) is wired only where it can, or a
-  pointer would fetch the machine.
+  the tool is one thing among many and is mounted with the page, so a
+  visitor who never touches it downloads nothing. A listener that could
+  start the tool (the tuner's hover start) is wired only where it can,
+  or a pointer would fetch the machine. No page uses it today: the home
+  page did, from v0.287.0 until it began mounting its demos lazily. The
+  policy and its tests stay.
   **What it costs:** the first press waits for the script, and on a
   slow connection it waits behind whatever the page is still
-  downloading (seconds on the home page, measured on production: "On
-  production, before and after"). So since v0.287.1 the home page
-  calls the tuner's `prefetch()` as the demo scrolls into view (the
-  page's `visibleShare`, as it warms the drum kit and the piano), and
-  the press itself is drawn at once (`whileWaiting`).
+  downloading (seconds on the home page, measured on production when
+  the machine ran on Foldkit: "On production, before and after"). The
+  remedies of v0.287.1 are still in the code: the press itself is drawn
+  at once (`whileWaiting`), and the component's `prefetch()` (the
+  bridge's `preload()`) fetches the machine ahead of a press. The home
+  page called `prefetch()` as the demo scrolled into view until
+  v0.292.0; nothing calls it today.
 
 ## Writing a second machine
 
-The tuner is the worked example; follow its files.
+The tuner is the worked example; follow its files. A second machine
+waits for Kevin's word (above).
 
 1. **Read the component** you are replacing and list its state, its
    props, its exported methods and every rule hidden in its handlers. Run
    it in a scratch test for anything you are not sure of: a rule that
    turns out to be a defect is fixed on purpose and said so (the tuner
    has two, below).
-2. **`machine.ts`:** the Model as Schemas, with a tagged union for the
-   tool's state (`TunerState`: Off, Starting, Listening, Failed) so that
-   contradictory states cannot be written. Import the app's pure modules
+2. **`machine.ts`:** the Model as Schemas, with a tagged union
+   (`UiSchema.TaggedEnum`) for the tool's state (`TunerState`: Off,
+   Starting, Listening, Failed) so that contradictory states cannot be
+   written. The component is defined with `Component.define`: a name,
+   the flags as its `props`, the Model, the Messages and
+   `restore: false`. `update` is one pure handler per Message
+   (`Tool.update`), each returning the Model or a step
+   (`$.set(model).run(command)`). Import the app's pure modules
    (`audio/pitch.ts`, `constants/tunings.ts`, `utils/tunerPreferences.ts`),
-   never copies. Side effects are Commands (`SavePreferences`).
+   never copies. Side effects are Commands (`Command.make`, as
+   `SavePreferences`).
 3. **The edge:** a `Snapshot` Schema with what the template reads, under
    the component's own names, and `toSnapshot`; a `HostEvent` union with
    what the person does (`PressedPower`, `ChoseTuning`, `TypedA4` …) and
    what the page asks (`RequestedStart`, `RequestedStop`), and
    `fromHostEvent` wrapping it in one Message.
-4. **Anything live** (`input.ts`): a managed resource whose requirements
-   follow the Model (`inputRequirements`), so the runtime opens it while
-   the state needs it and releases it when not. Its `acquire` cannot
-   require a service: build it in `withLive` around the host's `live`
-   object, and return an `onCrash` that closes whatever is open, since a
-   crash releases nothing.
-5. **A clock** is a Subscription gated on the state (the tuner's readings
-   tick every 50 ms only while `Listening`). A single wait caused by one
-   Message is a Command instead (the tuner's 1.2 s before it says what a
-   start waits for). Memory over time is the Model's too: what the
-   tuner's live region speaks is decided in `update`, counted in
-   readings (`Listening.announcer`), not in the component.
+4. **Anything live** (`input.ts`): a service (`Context.Service`) that
+   `live` builds as a Layer around the host's live objects, and that
+   opens the thing with `Effect.acquireRelease`. A Subscription whose
+   Stream opens it is listed exactly while the Model wants it
+   (`wantsInput`), so the runtime opens it while the state needs it and
+   releases it when the Subscription leaves the list, when the machine
+   is disposed of and when it crashes. No hook closes anything by hand.
+   A Subscription's Stream cannot fail, so a failed start is an element
+   of it: a Message (`FailedAcquireInput`).
+5. **A clock** is a Subscription listed on the state (the tuner's
+   readings tick every 50 ms only while `Listening`), keyed by what it
+   depends on (`Subscription.make("readings", floorOf(model), readings)`:
+   a new floor restarts the readings and leaves the input open). A
+   single wait caused by one Message is a Command instead (the tuner's
+   1.2 s before it says what a start waits for). Memory over time is the
+   Model's too: what the tuner's live region speaks is decided in
+   `update`, counted in readings (`Listening.announcer`), not in the
+   component.
 6. **`snapshot.ts`:** the first drawing as a pure function with type
    imports only, held to `init` by a test. The component imports it
    statically; nothing else from the machine.
-7. **Export `start<Tool> = defineMachine({ … })`.**
+7. **Export the logic twice,** once for the bridge and once, with
+   `untraced`, for the Story tests. A machine with no services gives
+   `Layer.empty` as its `live`.
+
+   ```ts
+   const logic = (trace: TraceUpdate) => Tool.logic({ init, update: trace(update), subscriptions });
+   export const ToolLogic = logic(untraced);
+   export const startTool = defineMachine({
+   	logic,
+   	Snapshot,
+   	HostEvent,
+   	toSnapshot,
+   	fromHostEvent,
+   	live,
+   });
+   ```
+
 8. **The component:** the original's template, reading
    `machine.snapshot`; handlers become `send(...)`; exported methods send
    too. No `$state` about the tool, no `$effect`. Display values worked
@@ -184,59 +278,84 @@ The tuner is the worked example; follow its files.
   except `createMachine.svelte` and a machine's `snapshot`; types are
   fine, `import { type X }` is not (with `verbatimModuleSyntax` it keeps
   the module). The same test walks `src/` for it.
-- Foldkit's recommended lint rules run over `src/lib/machines/**/*.ts`
-  (not tests, not `.svelte.ts`) in `bun run lint`.
-- `foldkit` is pinned exactly and upgraded together with Effect, which
-  Foldkit pins to a minor (`~4.1.0`).
+- A machine's `update` goes through the bridge's `trace`, or a crash in
+  it is reported without the Model and Message it was handling.
+- A machine imports `effect/ui` and nothing under it but
+  `effect/ui/testing` in its tests: not `effect/ui/html` (the browser
+  host) and not `effect/ui/kit` (the components), which a program with
+  no view has no use for. Nothing checks this by machine.
+- No lint rules of the framework's run over the machines. Foldkit's
+  did, in `bun run lint`; Effect UI ships none, so its conventions are
+  held by review. `bun run lint` still lints and type-checks the
+  machines as it does any `.ts` file.
+- `effect` is pinned exactly, and Effect UI moves with it. A bump runs
+  the machines' tests (the command is at the top of this file).
 
 ## In development
 
-`bun run dev` serves the machines without Foldkit's Vite plugin, and a
-small stand-in in `vite.config.ts` answers the runtime's request for a
-preserved Model at once (without it every start waits 500 ms and warns).
+`bun run dev` serves the machines as it serves any module: nothing in
+`vite.config.ts` is about them. Foldkit's Vite plugin
+(`FOLDKIT_DEV=1`), the stand-in that answered its runtime's request for
+a preserved Model, and its "Slow update" console warnings went with
+Foldkit.
 
-`FOLDKIT_DEV=1 bun run dev` adds Foldkit's plugin, limited to the
-machines' Foldkit files (not the bridge's Svelte half, a `snapshot.ts` or
-a test), so a machine's Model survives an edit of its own files and
-Svelte's hot reload is untouched elsewhere. Never in a build or under
-Vitest. Foldkit's devtools overlay is left out: SvelteKit cannot inject
-it.
-
-The edit reloads the whole page; the machine then starts in the state it
-was in (seen on the tuner on 2026-12-03: on before the edit, on again
-after it). The plugin hands that state to the next page that starts the
-machine, whichever browser opens it, so read what a tool shows before
-pressing anything (FINDINGS.md, 2026-12-03).
-
-Foldkit warns in the console when an `update` takes over 4 ms
-("Slow update"), in development only. On the dev server the tuner's
-updates sometimes take 5 to 7 ms; nothing of it reaches a build.
+So a machine's Model does not survive an edit of its files. What the
+dev server does to a running machine on such an edit has not been
+looked at since the port: reload the page after one. Effect UI's
+devtools are a separate package (`@effect/ui-devtools`), not installed
+here; by the account of the port's first attempt (the playbook, under
+"What Effect UI does that surprises") they attach to Effect UI's own
+browser host and not to a host like the bridge's.
 
 ## Testing a machine
 
 - **Story tests** (`machine.story.test.ts`, Node): one per rule of
-  `update`, with `foldkit/story` (`story`, `given`, `message`, `model`,
-  `Command.expectExact`, `Command.resolve`). No browser, no audio, no
-  runtime. A deliberate difference from the old component is a test
-  whose name starts with "DIFFERENCE:".
+  `update`, with `Story` from `effect/ui/testing`, over the logic the
+  machine exports for them (`TunerLogic`). Nothing runs in a Story: no
+  browser, no audio, no runtime. `Story.start(logic, flags)` gives a
+  cursor for a one-line question (`.given(model)`, `.send(message)`,
+  then `.model`, `.pending`, `.subscriptions`). `Story.make` is scoped,
+  and when its Scope closes it fails on a Command still pending (the
+  file's `story(...)` helper wraps it). A deliberate difference from the
+  old component is a test whose name starts with "DIFFERENCE:".
+- **A Command is data in a Story** until the test settles it:
+  `expectExact(SavePreferences.make({ … }))` names the one issued,
+  `expectNone()` says there is none, `resolve(Command, message)` gives
+  its result. Or read `pending` and compare by `command.name` and
+  `command.args`.
 - **A Command that waits** (the tuner's `WaitBeforeSlowStartHint`)
-  stays pending in a story, and a story sends no Message while one is.
-  Number what the wait belongs to and have `update` ignore any other
-  number; a story then resolves it with a number nothing has
-  (`timerSetAside`) and sends the real report by hand where it wants it.
-  Compare returned Commands by `name` and `args`, not with `toEqual`
-  (each carries its own Effect; FINDINGS.md).
-- **The first drawing:** `toSnapshot(init(flags).model)` equals
-  `offSnapshot(preferences)`.
-- **The runtime** (`machine.test.ts`, jsdom): the real Foldkit runtime
-  against `tests/helpers/fakeAudioInput.ts` (a fake `getUserMedia`,
-  `AudioContext` and analysers playing a sine, with counters and
-  `holdPrompt()` to keep the permission prompt open): the input opened
-  and closed, the readings on their clock, a crash closing what was open.
-- **The bridge** (`createMachine.svelte.test.ts`): a stub machine through
-  `tests/helpers/MachineHost.svelte`, fake timers and a stubbed
-  `requestIdleCallback`. Call testing-library's `cleanup()` before
-  restoring stubbed globals in `afterEach`, or the unmount runs without them.
+  stays pending, and a Story sends no Message while one is. Number what
+  the wait belongs to and have `update` ignore any other number; a story
+  then resolves it with a number nothing has (`timerSetAside`) and sends
+  the real report by hand where it wants it.
+- **A Subscription is asserted by its key** (`"input"`,
+  `"readings:40"`: the name and what it depends on), and the test
+  delivers its Messages by hand (`s.subscription("input", message)`).
+  Delivering to one that is not listed throws.
+- **Every order of what can happen:** `Story.explore` searches every
+  order of the Messages and Command results it is given, to a depth,
+  against an `invariant` or a `transition`. The tuner has two such
+  rules, each from three sets of flags to a depth of eight: the input
+  is wanted exactly while starting or listening, and only a press,
+  `start()` or a permitted hover ever asks for it.
+- **The first drawing:** `toSnapshot(Story.start(TunerLogic, flags).model)`
+  equals `offSnapshot(preferences)`.
+- **The runtime** (`machine.test.ts`, jsdom): the real Effect UI runtime
+  through `startTuner`, against `tests/helpers/fakeAudioInput.ts` (a
+  fake `getUserMedia`, `AudioContext` and analysers playing a sine, with
+  counters and `holdPrompt()` to keep the permission prompt open): the
+  input opened and closed, the readings on their clock, a crash reported
+  with the Model and the microphone closed by the runtime.
+- **The bridge's Effect UI half** (`defineMachine.test.ts`, jsdom): a
+  machine of two numbers run for real: the first snapshot, a burst
+  coming out as one, an event refused, the services built once per
+  start, what is held closed on dispose and on a crash, the crash
+  report's Model and Message.
+- **The bridge's Svelte half** (`createMachine.svelte.test.ts`): a stub
+  machine through `tests/helpers/MachineHost.svelte`, fake timers and a
+  stubbed `requestIdleCallback`. Call testing-library's `cleanup()`
+  before restoring stubbed globals in `afterEach`, or the unmount runs
+  without them.
 - **The component** (`TunerMachine.svelte.test.ts`): `vi.mock` the
   machine module with a stub that records what is sent and lets the test
   push snapshots; it checks what is drawn and that the component decides
@@ -247,30 +366,97 @@ updates sometimes take 5 to 7 ms; nothing of it reaches a build.
   requests nothing of the machine before the first event, and the DOM,
   classes, ARIA and computed styles match the old component.
 
-## What Foldkit does that surprises
+## What Effect UI does that surprises
 
-- A container with no id: Foldkit runs nothing and reports nothing, in
-  production too. Both halves of the bridge throw instead.
-- Snapshots coalesce: a burst of events in one task comes out as the
-  latest snapshot, not one per step. `onchange` hears what was seen.
-- Events sent before the program boots are buffered by Foldkit; the
-  bridge's own queue covers the time before the script has loaded.
-- A managed resource's `acquire` is uninterruptible, so a stop during the
-  permission prompt cannot cancel it; the runtime releases the microphone
-  once it opens. A crash releases nothing: hence `onCrash`.
-- `dispose` and a crash send nothing on a Port. The bridge resets the
-  snapshot itself.
-- The renderer stays in a machine's bundle although nothing is drawn
-  (about half of Foldkit's share in 0.170.0).
-- In development the runtime asks Foldkit's Vite plugin for a preserved
-  Model and waits 500 ms for an answer; see "In development".
-- `Runtime.hydrate` cannot adopt Svelte's server HTML, which is one reason
-  Foldkit draws nothing here.
+Taken from the code and from the record of the port's first attempt:
+`docs/sveltekit-to-foldkit-playbook.md` in `kevinpeckham/ok-tuner-foldkit`,
+"Foldkit became Effect UI" and "The embedded form on Effect UI" (a
+scratch branch of this repository, 2026-12-05, never pushed). "The
+playbook" below is that document.
 
-## The cost, measured
+- **Every module is marked unstable.** See the top of this file. The
+  bridge rests on three things the playbook names: the host interface,
+  the mount's `fallback`, and when `commit` runs.
+- **A mounted program cannot be subscribed to.** A root has `model()`
+  and `send`, and nothing that says the Model changed. The bridge hears
+  the host's `commit` instead, a documented part of the host interface.
+- **Snapshots coalesce.** The bridge publishes in a microtask after a
+  `commit`, so a burst of events in one task comes out as the latest
+  snapshot, not one per step. `onchange` hears what was seen.
+- **`send` trusts its caller.** The bridge decodes each host event
+  itself.
+- **A failure brings its cause and nothing else.** Hence `trace`: a
+  machine that leaves it out still runs, and its crash reports lack the
+  Model and Message being handled.
+- **A crash releases what the machine held.** The runtime ends a failed
+  component's Subscriptions, so the microphone is closed without the
+  bridge's help (the tuner's runtime test holds it). The Svelte half
+  disposes of the crashed machine afterwards all the same.
+- **A live resource needs no construct of its own.** It is a scoped
+  Effect inside a Subscription's Stream. Its acquisition is
+  uninterruptible, so a stop during the permission prompt cannot cancel
+  it: the microphone is released once it has opened (the "DIFFERENCE:"
+  tests).
+- **A Subscription's Stream has no error channel.** A failure the
+  person should read is an element of the Stream. A throw inside one
+  (the tuner's analyser failing) crashes the machine.
+- **A Subscription with a dependency is keyed by it** (`readings:40`),
+  and a new value ends the old one and starts another.
+- **The mount is run synchronously** (`Effect.runSyncExit`), so the
+  machine takes events as soon as `start` returns; the bridge's own
+  queue covers the time before the script has loaded. It also means a
+  `live` Layer cannot wait for anything while it is built: Effect
+  refuses to run an asynchronous Effect synchronously, and `start`
+  would throw. The tuner's is a `Layer.succeed` around closures and
+  opens nothing until a Subscription asks.
+- **After `dispose` or a crash nothing more comes out.** The Svelte half
+  resets the snapshot to `initial` itself.
+- **Effect UI's router can restore a saved Model** on Back and forward
+  (`05_state/70_history-restore.ts`). No router is mounted here; the
+  tuner says `restore: false` all the same, since a restored Listening
+  would open the microphone with no press.
+- **The guide asks for `exactOptionalPropertyTypes`** in `tsconfig.json`,
+  beside `strict`. This app sets `strict` only, and the machines
+  type-check as they stand. `defineMachine.ts` carries one cast: over
+  its type parameters `Renderer.mount`'s requirements come out as
+  `unknown`. Whether the flag would remove the cast was not tried.
+- **A program with no view carries no renderer for HTML.** Effect UI's
+  host is separate from its core, where Foldkit's renderer stayed in a
+  machine's bundle. The playbook measured the difference (below); this
+  code has not been measured yet.
+- **Gone with Foldkit,** for a reader of older notes (the entries of
+  `FINDINGS.md` that name Foldkit describe the machines before the
+  port): a container needing an id, the 500 ms wait for a preserved
+  Model in development, Ports, `withLive` and its `onCrash`, managed
+  resources, `Runtime.hydrate`, and the lint plugin.
 
-On production builds served locally, headless Chrome, empty cache,
-2026-12-02 (the tuner, against `dev` at 1ee0f294):
+## The cost, measured (on Foldkit)
+
+**Everything from here to the end of this file was measured while the
+machines ran on Foldkit,** on the dates given, and is kept as the
+record. One measure has been made since the port to Effect UI of
+2026-12-09, from that day's production build (`.vercel/output`, the
+chunk graph walked from the machine's chunk): the machine adds 72.9 kB
+gzip (211.4 kB raw) to `/tuner` in four files the page does not
+otherwise load, where Foldkit's added 102.8 kB gzip (309.6 kB raw) in
+two. The load and press timings on production (`bun run perf:routes`)
+are to be added once it has shipped.
+
+The one comparison that exists is the playbook's, from its spike of
+2026-12-05: this bridge and this tuner rewritten on Effect UI in a
+scratch branch of this repository that was never pushed, against the
+Foldkit ones. They are that spike's numbers, by its own method, and do
+not line up with the tables below:
+
+| The spike of 2026-12-05               | On Foldkit                     | On Effect UI                          |
+| ------------------------------------- | ------------------------------ | ------------------------------------- |
+| The machine's script, gzip            | 105.4 kB                       | 72.4 kB                               |
+| The framework's share of the bundle   | Foldkit 27%, renderer included | `effect/ui` 17%: no HTML host, no kit |
+| A press as early as the button exists | 363 ms                         | 313 ms                                |
+| Script time over 5 s of listening     | 611 ms                         | 541 ms                                |
+
+The record, on Foldkit: on production builds served locally, headless
+Chrome, empty cache, 2026-12-02 (the tuner, against `dev` at 1ee0f294):
 
 First-visit client JavaScript, gzip (raw and Brotli in the log), with no
 interaction after 5 s idle, and after the first press of On / Off (on
@@ -307,14 +493,14 @@ Layout shift on load is unchanged on all four pages (0.0002, 0.0089,
 before; the output gains `chunks/machine.js` (181 kB, never loaded at
 runtime) and its shared `chunks/Effect.js` grows from 314.7 to 383.6 kB.
 
-## On production, before and after (2026-12-03)
+## On production, before and after (2026-12-03, on Foldkit)
 
 Measured against `www.stemshovel.com` an hour apart, v0.286.0 (the
-original tuner) and then v0.287.0 (the machine), by `bun run
-perf:routes` (`scripts/perf-routes.mjs`): headless Chrome on the dev VM,
-an empty cache for every run, the median of five runs ("desktop": the VM
-as it is) or of three ("phone": Lighthouse's mobile throttling, 1.6 Mbps
-and a CPU four times slower). A lab measure from a data center, not a
+original tuner) and then v0.287.0 (the machine, then on Foldkit), by
+`bun run perf:routes` (`scripts/perf-routes.mjs`): headless Chrome on
+the dev VM, an empty cache for every run, the median of five runs
+("desktop": the VM as it is) or of three ("phone": Lighthouse's mobile
+throttling, 1.6 Mbps and a CPU four times slower). A lab measure from a data center, not a
 visitor's: read the differences, not the absolute times. Script sizes
 are bytes on the wire for everything of type script, the app's own
 chunks and third parties', so they are not the gzip figures above.

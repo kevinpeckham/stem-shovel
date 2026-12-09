@@ -1,16 +1,19 @@
 // @vitest-environment jsdom
-import { Schema } from "effect";
-import type { Update } from "foldkit";
-import { defineMessageUnion } from "foldkit/message";
-import { defineTaggedUnion } from "foldkit/schema";
-import { modifyFields } from "foldkit/struct";
+import { Context, Effect, Layer, Schema, Stream } from "effect";
+import { Component, Subscription, UiSchema } from "effect/ui";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
-import { type MachineCrash, type RunningMachine, defineMachine } from "./defineMachine";
+import {
+	type MachineCrash,
+	type RunningMachine,
+	type TraceUpdate,
+	defineMachine,
+} from "./defineMachine";
 
 /**
- * The Foldkit half of the bridge, run for real (Foldkit and Effect in
- * jsdom) on a machine of two numbers: a count the host sees, and a tally of
- * presses it does not.
+ * The Effect UI half of the bridge, run for real (Effect UI in jsdom) on a
+ * machine of two numbers: a count the host sees, and a tally of presses it
+ * does not. While it runs it holds something from the host's live objects,
+ * as the tuner holds the microphone.
  */
 const Model = Schema.Struct({ count: Schema.Number, presses: Schema.Number });
 type Model = typeof Model.Type;
@@ -18,7 +21,7 @@ type Model = typeof Model.Type;
 const Snapshot = Schema.Struct({ count: Schema.Number });
 type Snapshot = typeof Snapshot.Type;
 
-const HostEvent = defineTaggedUnion({
+const HostEvent = UiSchema.TaggedEnum({
 	PressedAdd: {},
 	/** Counted, but the count is unchanged: the snapshot is the same. */
 	PressedNothing: {},
@@ -26,49 +29,66 @@ const HostEvent = defineTaggedUnion({
 });
 type HostEvent = typeof HostEvent.Type;
 
-const Message = defineMessageUnion({ ReceivedHostEvent: { event: HostEvent } });
+const Message = UiSchema.TaggedEnum({ ReceivedHostEvent: { event: HostEvent } });
 type Message = typeof Message.Type;
 
 const Flags = Schema.Struct({ startAt: Schema.Number });
+type Flags = typeof Flags.Type;
 
-const update = (model: Model, message: Message) =>
-	HostEvent.match<Update.Return<Model, Message>>(message.event, {
-		PressedAdd: () => ({
-			model: modifyFields(model, {
-				count: (count) => count + 1,
-				presses: (presses) => presses + 1,
-			}),
-		}),
-		PressedNothing: () => ({ model: modifyFields(model, { presses: (presses) => presses + 1 }) }),
-		PressedBreak: () => {
+/** What the host's live objects become: a label, held while the counter runs. */
+class Held extends Context.Service<Held, { readonly label: string }>()("test/Held") {}
+const closed: string[] = [];
+
+const Counter = Component.define({
+	name: "Counter",
+	props: Flags,
+	model: Model,
+	message: Message,
+	restore: false,
+});
+
+const update = ($: Component.Update<Model, Message, never, Flags>, message: Message) =>
+	HostEvent.match(message.event, {
+		PressedAdd: () => $.evolve({ count: (count) => count + 1, presses: (presses) => presses + 1 }),
+		PressedNothing: () => $.evolve({ presses: (presses) => presses + 1 }),
+		PressedBreak: (): Model => {
 			throw new Error("broken on purpose");
 		},
 	});
 
-const withLive = vi.fn((live: { label: string } | undefined) => ({
-	onCrash: () => closed.push(live?.label ?? "none"),
-}));
-const closed: string[] = [];
+const holding = Stream.unwrap(
+	Effect.gen(function* () {
+		const held = yield* Held;
+		yield* Effect.acquireRelease(Effect.void, () => Effect.sync(() => closed.push(held.label)));
+		return Stream.never;
+	}),
+);
+
+const logic = (trace: TraceUpdate) =>
+	Counter.logic({
+		init: ($) => ({ count: $.props.startAt, presses: 0 }),
+		update: trace(update),
+		subscriptions: () => [Subscription.make("held", holding)],
+	});
+
+const live = vi.fn((live: { label: string } | undefined) =>
+	Layer.succeed(Held, { label: live?.label ?? "none" }),
+);
 
 const startCounter = defineMachine({
-	Model,
-	Message,
-	Flags,
+	logic,
 	Snapshot,
 	HostEvent,
-	init: (flags) => ({ model: { count: flags.startAt, presses: 0 } }),
-	update,
-	toSnapshot: (model) => ({ count: model.count }),
-	fromHostEvent: (event) => Message.ReceivedHostEvent({ event }),
-	withLive,
+	toSnapshot: (model: Model): Snapshot => ({ count: model.count }),
+	fromHostEvent: (event: HostEvent) => Message.ReceivedHostEvent({ event }),
+	live,
 });
 
 let running: RunningMachine<Snapshot, HostEvent> | null = null;
 const crashes: MachineCrash[] = [];
 
-function start(id = "counter-machine") {
+function start() {
 	const container = document.createElement("div");
-	container.id = id;
 	const seen: Snapshot[] = [];
 	running = startCounter({
 		container,
@@ -85,13 +105,14 @@ afterEach(() => {
 	running = null;
 	crashes.length = 0;
 	closed.length = 0;
-	withLive.mockClear();
+	live.mockClear();
+	vi.restoreAllMocks();
 });
 
 describe("defineMachine", () => {
-	test("refuses a container with no id before Foldkit starts, since Foldkit would run nothing and say nothing", () => {
-		expect(() => start("")).toThrow(/non-empty id/);
-		expect(withLive).not.toHaveBeenCalled();
+	test("needs no id on its container: Effect UI asks for none", async () => {
+		const seen = start();
+		await vi.waitFor(() => expect(seen).toEqual([{ count: 3 }]));
 	});
 
 	test("sends the first snapshot, then one for each change the host can see", async () => {
@@ -113,21 +134,36 @@ describe("defineMachine", () => {
 		expect(seen).toEqual([{ count: 3 }, { count: 5 }]);
 	});
 
-	test("hands the host's live objects to the machine once per start", () => {
-		start();
-		expect(withLive).toHaveBeenCalledExactlyOnceWith({ label: "the host's" });
-	});
-
-	test("after dispose, nothing more is sent either way", async () => {
+	test("refuses and logs an event its Schema cannot decode, and runs on", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 		const seen = start();
 		await vi.waitFor(() => expect(seen).toHaveLength(1));
+		running?.send({ _tag: "PressedSomethingElse" } as unknown as HostEvent);
+		running?.send(null as unknown as HostEvent);
+		expect(warn).toHaveBeenCalledTimes(2);
+		expect(String(warn.mock.calls[0][0])).toMatch(/refused an event/);
+		running?.send(HostEvent.PressedAdd());
+		await vi.waitFor(() => expect(seen).toEqual([{ count: 3 }, { count: 4 }]));
+		expect(crashes).toEqual([]);
+	});
+
+	test("builds the services from the host's live objects once per start", () => {
+		start();
+		expect(live).toHaveBeenCalledExactlyOnceWith({ label: "the host's" });
+	});
+
+	test("after dispose, nothing more is sent either way, and what it held is closed", async () => {
+		const seen = start();
+		await vi.waitFor(() => expect(seen).toHaveLength(1));
+		expect(closed).toEqual([]);
 		running?.dispose();
 		running?.send(HostEvent.PressedAdd());
 		await new Promise((resolve) => setTimeout(resolve, 20));
 		expect(seen).toEqual([{ count: 3 }]);
+		expect(closed).toEqual(["the host's"]);
 	});
 
-	test("a crash reports the error, the Model and the Message as JSON, and closes what the machine holds", async () => {
+	test("a crash reports the error, the Model and the Message as JSON, and the runtime closes what the machine holds", async () => {
 		const seen = start();
 		await vi.waitFor(() => expect(seen).toHaveLength(1));
 		running?.send(HostEvent.PressedAdd());

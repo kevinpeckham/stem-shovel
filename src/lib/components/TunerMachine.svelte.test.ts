@@ -12,8 +12,8 @@ import { offSnapshot } from "#lib/machines/tuner/snapshot.js";
 /**
  * TunerMachine with a stub in place of the tuner machine: the component is
  * markup and a few values read off the snapshot, so the tests hand it
- * snapshots and read what it draws and what it sends. No Foldkit, no
- * Effect and no microphone.
+ * snapshots and read what it draws and what it sends. No Effect, no
+ * Effect UI and no microphone.
  */
 type Start = StartMachine<Snapshot, HostEvent, Flags, TunerLive>;
 const stub = vi.hoisted(() => ({

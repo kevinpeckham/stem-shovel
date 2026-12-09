@@ -1,25 +1,26 @@
-import { Effect, type Layer, Option, type Schema, Stream } from "effect";
-import { type ManagedResource, Port, Runtime, Subscription, type Update } from "foldkit";
-import type { Html, HtmlBuilder } from "foldkit/html";
+import { Cause, Effect, Exit, Layer, Schema, Scope } from "effect";
+import { type Component, Renderer } from "effect/ui";
 
 /**
- * The Foldkit half of the bridge between a machine (a Foldkit program with
- * no view) and the Svelte component that draws it; the Svelte half is
- * createMachine.svelte.ts. A machine declares its Model, Messages, `init`
- * and `update` as any Foldkit program does, plus what is about the host:
+ * The Effect UI half of the bridge between a machine (an Effect UI component
+ * with no view: `Component.define(...).logic(...)`) and the Svelte component
+ * that draws it; the Svelte half is createMachine.svelte.ts. A machine
+ * declares its logic as any Effect UI component does (its props are the
+ * flags), plus what is about the host:
  *
  *   Snapshot + toSnapshot      what of the Model the component draws, as plain data
  *   HostEvent + fromHostEvent  what the component may tell the machine
- *   withLive                   what the machine builds, once per start, around
- *                              the live objects the host hands in (an audio
- *                              node's getter): they cannot be in a Model or
- *                              cross a Port
+ *   live                       the services the machine's Subscriptions and
+ *                              Commands need, built once per start around the
+ *                              live objects the host hands in (an audio node's
+ *                              getter): they cannot be in a Model
  *
  * and gets back a `start` function, the only thing the Svelte half imports
- * (dynamically, in the browser). The two Ports and two Subscriptions that
- * carry snapshots out and events in are made here, once, for every machine:
- * the snapshot goes out through a Subscription whose dependency is the
- * snapshot itself, so Foldkit sends it only when it differs.
+ * (dynamically, in the browser). It mounts the logic on a host that draws
+ * nothing, in a Scope of its own: events go in through the root's `send`,
+ * decoded first; the snapshot goes out after each flush (the host's
+ * `commit`), only when it differs; closing the Scope ends every
+ * Subscription, and with it whatever the machine holds (the microphone).
  */
 
 /** What a crashed machine hands the host. */
@@ -32,7 +33,7 @@ export interface MachineCrash {
 }
 
 interface StartOptions<Flags, Live> {
-	/** Where Foldkit runs: never shown, but it needs a non-empty `id`. */
+	/** Where the machine is mounted: never shown, and nothing is drawn in it. */
 	container: HTMLElement;
 	flags: Flags;
 	live: Live | undefined;
@@ -52,46 +53,30 @@ export type StartMachine<Snapshot, HostEvent, Flags, Live> = (
 	options: StartOptions<Flags, Live>,
 ) => RunningMachine<Snapshot, HostEvent>;
 
-/** What a machine builds around the host's live objects when it starts. */
-interface LiveParts<Model, Message, Resources, ResourceServices> {
-	managedResources?: ManagedResource.ManagedResources<Model, Message, ResourceServices>;
-	resources?: Layer.Layer<Resources>;
-	/** A crashed runtime releases no managed resource: what to close by hand (an open microphone). */
-	onCrash?: () => void;
-}
+/**
+ * Wraps a machine's `update` so the bridge knows the Model and Message of a crash in it
+ * (Effect UI reports a failure's Cause only). The machine passes it to `.logic`'s `update`.
+ */
+export type TraceUpdate = <Update extends (...args: never[]) => unknown>(update: Update) => Update;
 
-interface MachineDefinition<
-	Model,
-	Message,
-	Flags,
-	Snapshot,
-	HostEvent,
-	Live,
-	Resources,
-	ResourceServices,
-> {
-	Model: Schema.Codec<Model, unknown, unknown, unknown>;
-	/** For the devtools: what they may send, checked against it. */
-	Message: Schema.Codec<Message, unknown, unknown, unknown>;
-	Flags: Schema.Codec<Flags, unknown, never, never>;
-	/** Plain data, its own encoded form: it crosses a Port. */
+/** The logic as a machine builds it, with no trace for its Story tests and one per start for the bridge. */
+type MakeLogic<Model, Message, Flags, R> = (
+	trace: TraceUpdate,
+) => Component.Logic<string, Flags, Model, Message, never, R>;
+
+interface MachineDefinition<Model, Message, Flags, Snapshot, HostEvent, Live, R> {
+	logic: MakeLogic<Model, Message, Flags, R>;
+	/** Plain data: compared with the last one sent, by this Schema's equivalence. */
 	Snapshot: Schema.Codec<Snapshot, Snapshot>;
-	HostEvent: Schema.Codec<HostEvent, HostEvent>;
-	init: (flags: Flags) => Update.Return<Model, Message, Resources | ResourceServices>;
-	update: (
-		model: Model,
-		message: Message,
-	) => Update.Return<Model, Message, Resources | ResourceServices>;
+	/** Each event from the host is decoded with it; one that does not decode is refused and logged. */
+	HostEvent: Schema.Codec<HostEvent, unknown>;
 	toSnapshot: (model: Model) => Snapshot;
 	fromHostEvent: (event: HostEvent) => Message;
-	subscriptions?: Subscription.Subscriptions<Model, Message, Resources | ResourceServices>;
-	withLive?: (live: Live | undefined) => LiveParts<Model, Message, Resources, ResourceServices>;
+	live: (live: Live | undefined) => Layer.Layer<R>;
 }
 
-type MachinePorts<Snapshot, HostEvent> = Readonly<{
-	inbound: Readonly<{ hostEvent: Port.Inbound<HostEvent, HostEvent> }>;
-	outbound: Readonly<{ snapshot: Port.Outbound<Snapshot, Snapshot> }>;
-}>;
+/** Leaves `update` as it is: for a machine's Story tests. */
+export const untraced: TraceUpdate = (update) => update;
 
 const toJson = (value: unknown): string => {
 	try {
@@ -101,92 +86,147 @@ const toJson = (value: unknown): string => {
 	}
 };
 
-const noView = <Model, Message>(_model: Model, h: HtmlBuilder<Message>): Html => h.empty;
+/** A host with nothing to draw on: a machine's logic has no view, so only `commit` is ever of use. */
+type Node = { parent: Node | undefined };
+const nothingDrawn = (commit: () => void): Renderer.Host<Node> => ({
+	createElement: () => ({ parent: undefined }),
+	createText: () => ({ parent: undefined }),
+	setText: () => {},
+	setAttr: () => {},
+	setProp: () => {},
+	insertBefore: (parent, node) => {
+		node.parent = parent;
+	},
+	remove: (node) => {
+		node.parent = undefined;
+	},
+	parentOf: (node) => node.parent,
+	nextOf: () => undefined,
+	setEvents: () => {},
+	elements: "any",
+	controlled: new Set(),
+	runsMounts: false,
+	commit,
+});
+
+const errorOf = (cause: Cause.Cause<unknown>): Error => {
+	const error = Cause.squash(cause);
+	return error instanceof Error ? error : new Error(Cause.pretty(cause));
+};
 
 export const defineMachine = <
 	Model,
-	Message extends { _tag: string },
+	Message,
 	Flags,
 	Snapshot,
 	HostEvent,
 	Live = undefined,
-	Resources = never,
-	ResourceServices = never,
+	R = never,
 >(
-	definition: MachineDefinition<
-		Model,
-		Message,
-		Flags,
-		Snapshot,
-		HostEvent,
-		Live,
-		Resources,
-		ResourceServices
-	>,
+	definition: MachineDefinition<Model, Message, Flags, Snapshot, HostEvent, Live, R>,
 ): StartMachine<Snapshot, HostEvent, Flags, Live> => {
-	const ports: MachinePorts<Snapshot, HostEvent> = {
-		inbound: { hostEvent: Port.inbound(definition.HostEvent) },
-		outbound: { snapshot: Port.outbound(definition.Snapshot) },
-	};
-
-	const bridge = Subscription.make<Model, Message>()((entry) => ({
-		machineSnapshot: entry(
-			{ snapshot: definition.Snapshot },
-			{
-				modelToDependencies: (model) => ({ snapshot: definition.toSnapshot(model) }),
-				dependenciesToStream: ({ snapshot }) =>
-					Stream.drain(Stream.fromEffect(Port.emit(ports.outbound.snapshot, snapshot))),
-			},
-		),
-		machineHostEvents: Port.subscriptionEntry(ports.inbound.hostEvent, definition.fromHostEvent),
-	}));
+	const isSameSnapshot = Schema.toEquivalence(definition.Snapshot);
+	const decodeHostEvent = Schema.decodeUnknownExit(definition.HostEvent);
 
 	return ({ container, flags, live, reportCrash }) => {
-		if (container.id === "") {
-			// NOTE: Foldkit logs one line and runs nothing for a container with no id, in production
-			// too, and neither throws nor reports a crash.
-			throw new Error("A machine's container needs a non-empty id.");
-		}
-		const parts = definition.withLive?.(live) ?? {};
-		const program = Runtime.makeElement<
-			Model,
-			Message,
-			Flags,
-			Resources,
-			ResourceServices,
-			MachinePorts<Snapshot, HostEvent>
-		>({
-			Model: definition.Model,
-			Flags: definition.Flags,
-			flags: Effect.succeed(flags),
-			init: definition.init,
-			update: definition.update,
-			view: noView,
-			subscriptions: { ...definition.subscriptions, ...bridge },
-			managedResources: parts.managedResources,
-			resources: parts.resources,
-			ports,
-			container,
-			crash: {
-				report: (context) => {
-					try {
-						reportCrash({
-							error: context.error,
-							model: toJson(context.model),
-							message: toJson(Option.getOrNull(context.message)),
-						});
-					} finally {
-						parts.onCrash?.();
-					}
-				},
+		const listeners = new Set<(snapshot: Snapshot) => void>();
+		let root: Renderer.Root<Model, Message, Flags> | undefined;
+		let sent: Snapshot | undefined;
+		let lastModel: Model | undefined;
+		/** The `update` running now: still set after it returns only when it threw. */
+		let handling: { model: unknown; message: unknown } | undefined;
+		let isPublishing = false;
+		let isOver = false;
+
+		/** After each flush: the snapshot of the Model, sent once the task is done, and only when it differs. */
+		const publish = () => {
+			isPublishing = false;
+			const model = root?.model();
+			if (isOver || model === undefined) return;
+			lastModel = model;
+			const next = definition.toSnapshot(model);
+			if (sent !== undefined && isSameSnapshot(sent, next)) return;
+			sent = next;
+			for (const listener of listeners) listener(next);
+		};
+		const commit = () => {
+			if (isPublishing) return;
+			isPublishing = true;
+			queueMicrotask(publish);
+		};
+
+		const trace: TraceUpdate = (update) =>
+			((...args: Parameters<typeof update>) => {
+				const [$, message]: readonly unknown[] = args;
+				handling = { model: ($ as { readonly model: unknown }).model, message };
+				const next = update(...args);
+				handling = undefined;
+				return next;
+			}) as typeof update;
+
+		const crash = (cause: Cause.Cause<unknown>) => {
+			if (isOver) return;
+			isOver = true;
+			const during = handling;
+			handling = undefined;
+			reportCrash({
+				error: errorOf(cause),
+				model: toJson(during ? during.model : (lastModel ?? null)),
+				message: toJson(during ? during.message : null),
+			});
+		};
+
+		const scope = Effect.runSync(Scope.make());
+		// `flags` is a plain value, never an Effect; TypeScript cannot know that of a type parameter.
+		const props = flags as Component.PropsInput<Flags, never, never>;
+		// NOTE: over type parameters (not concrete Schemas) `mount`'s requirements come out as
+		// `unknown`; with the tuner's own types they are exactly these.
+		const mount = Renderer.mount(definition.logic(trace), props, container, {
+			// Shown in place of a failed root: here, nothing; it is the one place a failure reaches.
+			fallback: (failure, h) => {
+				crash(failure.cause);
+				return h.text("");
 			},
-			devTools: { Message: definition.Message },
-		});
-		const handle = Runtime.embed(program);
+		}) as Effect.Effect<
+			Renderer.Root<Model, Message, Flags>,
+			never,
+			R | Renderer.Renderer | Scope.Scope
+		>;
+		const mounted = Effect.runSyncExit(
+			mount.pipe(
+				Effect.provide(Layer.merge(Renderer.layer(nothingDrawn(commit)), definition.live(live))),
+				Scope.provide(scope),
+			),
+		);
+		if (Exit.isFailure(mounted)) {
+			Effect.runFork(Scope.close(scope, Exit.void));
+			throw errorOf(mounted.cause);
+		}
+		root = mounted.value;
+
 		return {
-			send: (event) => void handle.ports.hostEvent.send(event),
-			subscribe: (listener) => handle.ports.snapshot.subscribe(listener),
-			dispose: handle.dispose,
+			send: (event) => {
+				if (isOver) return;
+				const decoded = decodeHostEvent(event);
+				if (Exit.isFailure(decoded)) {
+					console.warn(
+						"A machine refused an event it cannot read.",
+						event,
+						Cause.pretty(decoded.cause),
+					);
+					return;
+				}
+				root?.send(definition.fromHostEvent(decoded.value));
+			},
+			subscribe: (listener) => {
+				listeners.add(listener);
+				return () => void listeners.delete(listener);
+			},
+			dispose: () => {
+				isOver = true;
+				listeners.clear();
+				Effect.runFork(Scope.close(scope, Exit.void));
+			},
 		};
 	};
 };

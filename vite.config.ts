@@ -3,18 +3,11 @@ import adapter from "@sveltejs/adapter-vercel";
 import { sveltekit } from "@sveltejs/kit/vite";
 import UnoCSS from "unocss/vite";
 import { svelteTesting } from "@testing-library/svelte/vite";
-import { defineConfig, type Plugin } from "vite-plus";
+import { defineConfig } from "vite-plus";
 import { execSync } from "node:child_process";
 import pkg from "./package.json" with { type: "json" };
-import foldkitLint from "@foldkit/oxlint-plugin/recommended.json" with { type: "json" };
 
 // One config for dev/build (Vite), lint (Oxlint) and format (Oxfmt).
-/** Foldkit's recommended lint rules (its JSON gives each level as a plain string). */
-const foldkitRules = Object.fromEntries(
-	Object.entries(foldkitLint.rules).map(
-		([rule, level]) => [rule, level === "off" ? "off" : "error"] as const,
-	),
-);
 /** Where stems, renditions, mixes and demos are served from (any public Blob store). */
 const BLOB_STORE = "https://*.public.blob.vercel-storage.com";
 /** The private store, reached with presigned URLs (src/lib/server/blob.ts). */
@@ -57,63 +50,6 @@ const varlockPlugins =
 				}),
 			];
 
-// Foldkit's Vite plugin, for development only and only when asked (`FOLDKIT_DEV=1 bun run dev`):
-// a machine's Model survives an edit of its own files (docs/foldkit-machines-design-2026-12-02.md).
-// As shipped it would rewrite every module and turn every hot update into a full reload, so it is
-// held to the machines' Foldkit files (not the bridge's Svelte half, not a first drawing, not a
-// test), never runs in a build or under Vitest, and leaves out the devtools overlay, which
-// SvelteKit cannot inject (no transformIndexHtml) and whose package is not installed. The MCP
-// relay stays off. Unset, one small dev-only stand-in answers the runtime's question instead.
-const isMachineFile = (id: string) => {
-	const file = id.split("?")[0];
-	return file.includes("/src/lib/machines/") && /(?<!\.svelte|\.test|\/snapshot)\.ts$/.test(file);
-};
-const foldkitDevPlugins =
-	process.env.FOLDKIT_DEV && !process.env.VITEST
-		? (await import("@foldkit/vite-plugin"))
-				.foldkit({ devToolsMcpPort: false })
-				.filter((plugin) => plugin.name !== "foldkit:devtools-overlay")
-				.map((plugin): Plugin => {
-					const { transform, handleHotUpdate } = plugin;
-					return {
-						...plugin,
-						apply: "serve",
-						transform:
-							plugin.name === "foldkit:view-identity" && typeof transform === "function"
-								? function (code, id, options) {
-										return isMachineFile(id) ? transform.call(this, code, id, options) : null;
-									}
-								: transform,
-						handleHotUpdate:
-							typeof handleHotUpdate === "function"
-								? function (context) {
-										return context.modules.some(
-											(module) => module.file && isMachineFile(module.file),
-										)
-											? handleHotUpdate.call(this, context)
-											: undefined;
-									}
-								: handleHotUpdate,
-					};
-				})
-		: process.env.VITEST
-			? []
-			: [
-					// In development a Foldkit runtime asks the plugin for a preserved Model before it
-					// boots, and with no answer waits 500 ms and warns in the console on every start.
-					// Without the plugin this answers "nothing preserved" at once (Foldkit's own reply).
-					{
-						name: "foldkit:no-preserved-model",
-						apply: "serve",
-						configureServer(server) {
-							server.ws.on("foldkit:request-model", (payload: { id?: unknown } | null, client) => {
-								const id = payload?.id;
-								if (typeof id === "string") client.send("foldkit:restore-model", { id });
-							});
-						},
-					} satisfies Plugin,
-				];
-
 export default defineConfig({
 	// The build version shown in the footer (src/lib/components/GlobalFooter.svelte).
 	define: {
@@ -140,20 +76,8 @@ export default defineConfig({
 	// Oxlint. It has no Svelte template linting yet, so .svelte files are only
 	// covered by svelte-check (`npm run check`); Oxlint covers .ts/.js/.svelte.ts.
 	lint: {
-		jsPlugins: [
-			{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
-			{ name: "foldkit", specifier: "@foldkit/oxlint-plugin" },
-		],
+		jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
 		rules: { "vite-plus/prefer-vite-plus-imports": "error" },
-		// Foldkit's own rules over the machines (docs/foldkit-machines-design-2026-12-02.md), as
-		// its recommended set has them: their tests and the bridge's Svelte half are not Foldkit code.
-		overrides: [
-			{
-				files: ["src/lib/machines/**/*.ts"],
-				excludeFiles: ["src/lib/machines/**/*.test.ts", "src/lib/machines/**/*.svelte.ts"],
-				rules: foldkitRules,
-			},
-		],
 		options: { typeAware: true, typeCheck: true },
 		// Swamp behavior types run on swamp's own Deno (`Deno`, `npm:` specifiers):
 		// `~/.swamp/deno/deno check extensions/behaviors/<file>.ts` checks them.
@@ -208,7 +132,6 @@ export default defineConfig({
 		...varlockPlugins,
 		// UnoCSS must come before the SvelteKit plugin so `virtual:uno.css` resolves
 		UnoCSS(),
-		...foldkitDevPlugins,
 		sveltekit({
 			compilerOptions: {
 				// Runes mode everywhere except node_modules (removable in Svelte 6)

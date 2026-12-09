@@ -254,7 +254,7 @@
 						>
 					{/each}
 				</div>
-				<!-- The tuner's own script and its machine (about 110 kB) are fetched as the demo nears the screen: a visitor who never gets here downloads nothing of them, and the first press finds them in. -->
+				<!-- The tuner's own script and its machine (about 73 kB gzip on Effect UI) are fetched as the demo nears the screen: a visitor who never gets here downloads nothing of them, and the first press finds them in. -->
 				<div class="mt-4">
 					{#if tool === "tuner"}
 						<LazyMount load={LOAD.tuner} name="tuner" class={HOLD.tuner}>

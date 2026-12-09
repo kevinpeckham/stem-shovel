@@ -1,29 +1,25 @@
 import { Duration, Effect, Option, Schema, Stream } from "effect";
-import { Command, ManagedResource, Subscription, type Update } from "foldkit";
-import { defineMessageUnion } from "foldkit/message";
-import { defineTaggedUnion } from "foldkit/schema";
-import { modifyFields } from "foldkit/struct";
+import { Command, Component, Subscription, UiSchema } from "effect/ui";
 import { noteFromFrequency } from "#lib/audio/pitch.js";
-import { defineMachine } from "#lib/machines/defineMachine.js";
+import { type TraceUpdate, defineMachine, untraced } from "#lib/machines/defineMachine.js";
 import { TUNINGS } from "#lib/constants/tunings.js";
 import { intonationOf } from "#lib/utils/intonationOf.js";
 import { tunerFloorHz } from "#lib/utils/tunerFloorHz.js";
 import { saveTunerPreferences } from "#lib/utils/tunerPreferences.js";
 import {
-	Input,
-	type InputService,
 	LOST,
+	TunerInput,
 	type TunerLive,
 	hasEnded,
-	makeInputs,
 	makeReadBuffer,
 	readInput,
-	reasonOf,
+	tunerInputLayer,
 } from "./input.js";
 
 /**
- * The tuner's state and every decision about it: Tuner.svelte's behaviour
- * as a Model, Messages and one pure `update`, with no view. TunerMachine.svelte
+ * The tuner's state and every decision about it: Tuner.svelte's behavior
+ * as a Model, Messages and one pure `update`, with no view: an Effect UI
+ * component's logic (`Component.define(...).logic(...)`). TunerMachine.svelte
  * draws its Snapshot and sends it what the person did (HostEvent); the
  * bridge (../createMachine.svelte.ts) loads it in the browser.
  */
@@ -72,7 +68,7 @@ const SILENT: Announcer = {
 	heldReadings: 0,
 };
 
-export const TunerState = defineTaggedUnion({
+export const TunerState = UiSchema.TaggedEnum({
 	Off: {},
 	/**
 	 * Between asking for the input and having it: the permission prompt and the audio context can
@@ -90,7 +86,7 @@ export const TunerState = defineTaggedUnion({
 	Failed: { reason: Schema.String },
 });
 type TunerState = typeof TunerState.Type;
-type Listening = typeof TunerState.Listening.Type;
+type Listening = Extract<TunerState, { _tag: "Listening" }>;
 
 const Model = Schema.Struct({
 	tuner: TunerState,
@@ -124,7 +120,7 @@ const Snapshot = Schema.Struct({
 });
 export type Snapshot = typeof Snapshot.Type;
 
-export const HostEvent = defineTaggedUnion({
+export const HostEvent = UiSchema.TaggedEnum({
 	/** The On / Off button. */
 	PressedPower: {},
 	/** The host's `start()`. */
@@ -171,11 +167,10 @@ export const toSnapshot = (model: Model): Snapshot => ({
 
 // MESSAGE
 
-export const Message = defineMessageUnion({
+export const Message = UiSchema.TaggedEnum({
 	ReceivedHostEvent: { event: HostEvent },
 	SucceededAcquireInput: {},
 	FailedAcquireInput: { reason: Schema.String },
-	ReleasedInput: {},
 	MeasuredInput: { level: Schema.Number, maybeFrequency: Schema.Option(Schema.Number) },
 	/** The open microphone's tracks have all ended: unplugged, or its permission taken back. */
 	LostInput: {},
@@ -185,69 +180,84 @@ export const Message = defineMessageUnion({
 });
 export type Message = typeof Message.Type;
 
-type UpdateReturn = Update.Return<Model, Message, InputService>;
+/**
+ * The component: its props are the flags. `restore: false`: nothing may start it again from a
+ * saved Model (a restored Listening would open the microphone with no press).
+ */
+const Tuner = Component.define({
+	name: "Tuner",
+	props: Flags,
+	model: Model,
+	message: Message,
+	restore: false,
+});
+
+type Update = Component.Update<Model, Message, never, Flags>;
+/** What `update` returns: the Model as it is, or a step (a new Model, Commands to run). */
+type UpdateReturn = Model | Component.Step<Model, Message, never>;
 
 // COMMAND
 
 /** Waits SLOW_START_DELAY, then reports for its attempt (named for the wait, not for the hint that may follow). */
-export const WaitBeforeSlowStartHint = Command.define("WaitBeforeSlowStartHint", {
-	args: { attempt: Schema.Number },
-	messages: [Message.CompletedWaitBeforeSlowStartHint],
-	execute: ({ attempt }) =>
+export const WaitBeforeSlowStartHint = Command.make(
+	"WaitBeforeSlowStartHint",
+	{ args: { attempt: Schema.Number } },
+	({ attempt }) =>
 		Effect.sleep(SLOW_START_DELAY).pipe(
 			Effect.as(Message.CompletedWaitBeforeSlowStartHint({ attempt })),
 		),
-});
+);
 
 /** A new start: the next attempt, and its timer. */
-const startAttempt = (model: Model): UpdateReturn => {
+const startAttempt = (model: Model) => {
 	const attempt = model.startCount + 1;
 	return {
-		model: modifyFields(model, {
-			startCount: () => attempt,
-			tuner: () => TunerState.Starting({ attempt, isSlow: false }),
-		}),
-		commands: [WaitBeforeSlowStartHint({ attempt })],
+		model: {
+			...model,
+			startCount: attempt,
+			tuner: TunerState.Starting({ attempt, isSlow: false }),
+		},
+		timer: WaitBeforeSlowStartHint.make({ attempt }),
 	};
 };
 
 // INIT
 
-export const init = (flags: Flags): UpdateReturn => {
-	const model: Model = {
-		tuner: TunerState.Off(),
-		tuningId: flags.tuningId,
-		a4: flags.a4,
-		isManuallyOff: false,
-		startsOnHover: flags.startOnHover,
-		startCount: 0,
-	};
-	return flags.autostart ? startAttempt(model) : { model };
+/** The first Model for these flags, before any start. */
+const firstModel = (flags: Flags): Model => ({
+	tuner: TunerState.Off(),
+	tuningId: flags.tuningId,
+	a4: flags.a4,
+	isManuallyOff: false,
+	startsOnHover: flags.startOnHover,
+	startCount: 0,
+});
+
+const init = ($: Component.Init<Model, Message, never, Flags>) => {
+	if (!$.props.autostart) return $.set(firstModel($.props));
+	const started = startAttempt(firstModel($.props));
+	return $.set(started.model).run(started.timer);
 };
 
 /** The same key and format as Tuner.svelte (src/lib/utils/tunerPreferences.ts). */
-export const SavePreferences = Command.define("SavePreferences", {
-	args: { tuningId: Schema.String, a4: Schema.Number },
-	messages: [Message.CompletedSavePreferences],
-	execute: (preferences) =>
+export const SavePreferences = Command.make(
+	"SavePreferences",
+	{ args: { tuningId: Schema.String, a4: Schema.Number } },
+	(preferences) =>
 		Effect.sync(() => saveTunerPreferences(preferences)).pipe(
 			Effect.as(Message.CompletedSavePreferences()),
 			Effect.catchCause(() => Effect.succeed(Message.CompletedSavePreferences())),
 		),
-});
+);
 
 // UPDATE
 
-const withTuner = (model: Model, tuner: TunerState): Model =>
-	modifyFields(model, { tuner: () => tuner });
+const withTuner = (model: Model, tuner: TunerState): Model => ({ ...model, tuner });
 
-const start = (model: Model): UpdateReturn =>
-	TunerState.match<UpdateReturn>(model.tuner, {
-		Off: () => startAttempt(model),
-		Starting: () => ({ model }),
-		Listening: () => ({ model }),
-		Failed: () => startAttempt(model),
-	});
+const start = ($: Update): UpdateReturn =>
+	$.model.tuner._tag === "Off" || $.model.tuner._tag === "Failed"
+		? (({ model, timer }) => $.set(model).run(timer))(startAttempt($.model))
+		: $.model;
 
 const isSameAnnouncement = (first: Announcement, second: Announcement): boolean =>
 	first.midi === second.midi && first.intonation === second.intonation;
@@ -324,162 +334,139 @@ const hear = (
 		},
 	});
 
-const stop = (model: Model, isManual: boolean): Model =>
-	modifyFields(model, {
-		// A failed start's sentence stays up, as Tuner.svelte's stop() left it.
-		tuner: (tuner) => (tuner._tag === "Failed" ? tuner : TunerState.Off()),
-		isManuallyOff: (isManuallyOff) => isManuallyOff || isManual,
-	});
+const stop = (model: Model, isManual: boolean): Model => ({
+	...model,
+	// A failed start's sentence stays up, as Tuner.svelte's stop() left it.
+	tuner: model.tuner._tag === "Failed" ? model.tuner : TunerState.Off(),
+	isManuallyOff: model.isManuallyOff || isManual,
+});
 
-const updateFromHost = (model: Model, event: HostEvent): UpdateReturn =>
-	HostEvent.match<UpdateReturn>(event, {
-		PressedPower: () =>
-			TunerState.match<UpdateReturn>(model.tuner, {
-				Off: () => start(model),
+const updateFromHost = ($: Update, event: HostEvent): UpdateReturn => {
+	const model = $.model;
+	return HostEvent.match(event, {
+		PressedPower: (): UpdateReturn =>
+			TunerState.match(model.tuner, {
+				Off: () => start($),
 				// The button is disabled while starting.
-				Starting: () => ({ model }),
-				Listening: () => ({ model: stop(model, true) }),
-				Failed: () => start(model),
+				Starting: () => model,
+				Listening: () => stop(model, true),
+				Failed: () => start($),
 			}),
-		RequestedStart: () => start(model),
-		RequestedStop: ({ isManual }) => ({ model: stop(model, isManual) }),
-		EnteredPage: () => (model.startsOnHover && !model.isManuallyOff ? start(model) : { model }),
-		ChoseTuning: ({ tuningId }) => ({
-			model: modifyFields(model, { tuningId: () => tuningId }),
-			commands: [SavePreferences({ tuningId, a4: model.a4 })],
-		}),
-		TypedA4: ({ a4 }) => ({
-			model: a4 === null ? model : modifyFields(model, { a4: () => a4 }),
-		}),
-		CommittedA4: () => ({
-			model,
-			commands: [SavePreferences({ tuningId: model.tuningId, a4: model.a4 })],
-		}),
+		RequestedStart: () => start($),
+		RequestedStop: ({ isManual }) => stop(model, isManual),
+		EnteredPage: () => (model.startsOnHover && !model.isManuallyOff ? start($) : model),
+		ChoseTuning: ({ tuningId }) =>
+			$.set({ ...model, tuningId }).run(SavePreferences.make({ tuningId, a4: model.a4 })),
+		TypedA4: ({ a4 }) => (a4 === null ? model : { ...model, a4 }),
+		CommittedA4: () =>
+			$.set(model).run(SavePreferences.make({ tuningId: model.tuningId, a4: model.a4 })),
 	});
+};
 
-export const update = (model: Model, message: Message): UpdateReturn =>
-	Message.match<UpdateReturn>(message, {
-		ReceivedHostEvent: ({ event }) => updateFromHost(model, event),
-		SucceededAcquireInput: () => ({
-			model:
-				model.tuner._tag === "Starting"
-					? withTuner(
-							model,
-							TunerState.Listening({
-								level: 0,
-								maybeFrequency: Option.none(),
-								needle: 0,
-								quietReadings: 0,
-								announcer: SILENT,
-							}),
-						)
-					: model,
-		}),
-		FailedAcquireInput: ({ reason }) => ({
-			model:
-				model.tuner._tag === "Starting" ? withTuner(model, TunerState.Failed({ reason })) : model,
-		}),
-		ReleasedInput: () => ({ model }),
-		MeasuredInput: ({ level, maybeFrequency }) => ({
-			model: whenListening(
-				model.tuner,
-				(listening) => withTuner(model, hear(listening, model.a4, level, maybeFrequency)),
-				model,
-			),
-		}),
-		// Failed holds no input, so the runtime closes what is left of the microphone.
-		LostInput: () => ({
-			model: whenListening(
-				model.tuner,
-				() => withTuner(model, TunerState.Failed({ reason: LOST })),
-				model,
-			),
-		}),
-		CompletedSavePreferences: () => ({ model }),
-		// Only the start this timer belongs to, and only while it still waits.
-		CompletedWaitBeforeSlowStartHint: ({ attempt }) => ({
-			model:
-				model.tuner._tag === "Starting" && model.tuner.attempt === attempt
-					? withTuner(model, TunerState.Starting({ attempt, isSlow: true }))
-					: model,
-		}),
-	});
-
-// MANAGED RESOURCE
-
-/** The input is held exactly while the tuner is starting or listening. */
-export const inputRequirements = (model: Model): Option.Option<null> =>
-	model.tuner._tag === "Starting" || model.tuner._tag === "Listening"
-		? Option.some(null)
-		: Option.none();
-
-const managedResources = (inputs: ReturnType<typeof makeInputs>) =>
-	ManagedResource.make<Model, Message>()((entry) => ({
-		input: entry(Schema.Option(Schema.Null), {
-			resource: Input,
-			modelToMaybeRequirements: inputRequirements,
-			acquire: inputs.acquire,
-			release: inputs.release,
-			onAcquired: () => Message.SucceededAcquireInput(),
-			onReleased: () => Message.ReleasedInput(),
-			onAcquireError: (error) => Message.FailedAcquireInput({ reason: reasonOf(error) }),
-		}),
-	}));
+const update = Tuner.update({
+	ReceivedHostEvent: ($, { event }) => updateFromHost($, event),
+	SucceededAcquireInput: ($) =>
+		$.model.tuner._tag === "Starting"
+			? withTuner(
+					$.model,
+					TunerState.Listening({
+						level: 0,
+						maybeFrequency: Option.none(),
+						needle: 0,
+						quietReadings: 0,
+						announcer: SILENT,
+					}),
+				)
+			: $.model,
+	FailedAcquireInput: ($, { reason }) =>
+		$.model.tuner._tag === "Starting" ? withTuner($.model, TunerState.Failed({ reason })) : $.model,
+	MeasuredInput: ($, { level, maybeFrequency }) =>
+		whenListening(
+			$.model.tuner,
+			(listening) => withTuner($.model, hear(listening, $.model.a4, level, maybeFrequency)),
+			$.model,
+		),
+	// Failed holds no input, so its Subscription ends and the runtime closes what is left of the microphone.
+	LostInput: ($) =>
+		whenListening(
+			$.model.tuner,
+			() => withTuner($.model, TunerState.Failed({ reason: LOST })),
+			$.model,
+		),
+	CompletedSavePreferences: ($) => $.model,
+	// Only the start this timer belongs to, and only while it still waits.
+	CompletedWaitBeforeSlowStartHint: ($, { attempt }) =>
+		$.model.tuner._tag === "Starting" && $.model.tuner.attempt === attempt
+			? withTuner($.model, TunerState.Starting({ attempt, isSlow: true }))
+			: $.model,
+});
 
 // SUBSCRIPTION
+
+/** The input is held exactly while the tuner is starting or listening. */
+export const wantsInput = (model: Model): boolean =>
+	model.tuner._tag === "Starting" || model.tuner._tag === "Listening";
 
 /** The lowest pitch searched for with the Model's tuning and A4 (utils/tunerFloorHz). */
 export const floorOf = (model: Model): number =>
 	tunerFloorHz(TUNINGS.find((tuning) => tuning.id === model.tuningId)?.notes ?? [], model.a4);
 
-const readings = (floorHz: number) =>
-	Stream.suspend(() => {
-		const buffer = makeReadBuffer();
-		return Stream.tick(READING_INTERVAL).pipe(
-			Stream.mapEffect(() => Input.get),
-			Stream.map((input) => {
-				// A lost microphone reads as silence, so it is asked about before each reading.
-				if (hasEnded(input)) {
-					return Message.LostInput();
-				}
-				const { level, frequency } = readInput(input, buffer, floorHz);
-				return Message.MeasuredInput({ level, maybeFrequency: Option.fromNullishOr(frequency) });
-			}),
-			Stream.catchTag("ResourceNotAvailable", () => Stream.empty),
-		);
-	});
-
-const subscriptions = Subscription.make<Model, Message, InputService>()((entry) => ({
-	readings: entry(
-		{ isListening: Schema.Boolean, floorHz: Schema.Number },
-		{
-			// The detector's floor follows the tuning (and A4): the readings start again when it changes.
-			modelToDependencies: (model) => ({
-				isListening: model.tuner._tag === "Listening",
-				floorHz: floorOf(model),
-			}),
-			dependenciesToStream: ({ isListening, floorHz }) =>
-				isListening ? readings(floorHz) : Stream.empty,
-		},
+/**
+ * The input, open for as long as this Subscription runs: its first and only element says it is
+ * open (or why it could not be). A Subscription's Stream cannot fail, so a failed start is an element.
+ */
+const holdInput: Stream.Stream<Message, never, TunerInput> = Stream.unwrap(
+	Effect.gen(function* () {
+		const input = yield* TunerInput;
+		yield* input.open;
+		return Stream.concat(Stream.succeed<Message>(Message.SucceededAcquireInput()), Stream.never);
+	}).pipe(
+		Effect.catchTag("InputError", ({ reason }) =>
+			Effect.succeed(Stream.succeed<Message>(Message.FailedAcquireInput({ reason }))),
+		),
 	),
-}));
+);
+
+const readings = (floorHz: number): Stream.Stream<Message, never, TunerInput> =>
+	Stream.unwrap(
+		Effect.gen(function* () {
+			const input = yield* TunerInput;
+			const buffer = makeReadBuffer();
+			return Stream.tick(READING_INTERVAL).pipe(
+				Stream.map(() => input.current()),
+				Stream.filter((handle) => handle !== undefined),
+				Stream.map((handle) => {
+					// A lost microphone reads as silence, so it is asked about before each reading.
+					if (hasEnded(handle)) {
+						return Message.LostInput();
+					}
+					const { level, frequency } = readInput(handle, buffer, floorHz);
+					return Message.MeasuredInput({ level, maybeFrequency: Option.fromNullishOr(frequency) });
+				}),
+			);
+		}),
+	);
+
+/** The detector's floor follows the tuning (and A4): the readings start again when it changes, the input stays open. */
+const subscriptions = ({ model }: { readonly model: Model }) => [
+	wantsInput(model) && Subscription.make("input", holdInput),
+	model.tuner._tag === "Listening" && Subscription.make("readings", floorOf(model), readings),
+];
 
 // PROGRAM
 
+/** The logic; `trace` is the bridge's, for a crash report. */
+const logic = (trace: TraceUpdate) => Tuner.logic({ init, update: trace(update), subscriptions });
+
+/** The tuner's logic as it is, for its Story tests. */
+export const TunerLogic = logic(untraced);
+
 /** The tuner with no view: what TunerMachine.svelte loads and starts. */
 export const startTuner = defineMachine({
-	Model,
-	Message,
-	Flags,
+	logic,
 	Snapshot,
 	HostEvent,
-	init,
-	update,
 	toSnapshot,
 	fromHostEvent: (event: HostEvent) => Message.ReceivedHostEvent({ event }),
-	subscriptions,
-	withLive: (live: TunerLive | undefined) => {
-		const inputs = makeInputs(live);
-		return { managedResources: managedResources(inputs), onCrash: inputs.closeAll };
-	},
+	live: (live: TunerLive | undefined) => tunerInputLayer(live),
 });
