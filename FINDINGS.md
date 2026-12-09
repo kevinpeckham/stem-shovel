@@ -7,6 +7,36 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## Vercel Skew Protection can hold a browser on an old deployment through a reload (2026-12-09)
+
+- **Skew Protection is on for this project** (`skewProtectionMaxAge`
+  43200, twelve hours; read with `vercel api /v9/projects/stem-shovel`).
+  The Vercel adapter then adds a route that sets `__vdpl=<deployment id>`
+  (`Path=/; HttpOnly`) on every document response, and Vercel sends a
+  request that carries the cookie to that deployment.
+- **A document request can be pinned too.** After v0.298.0 went out,
+  Kevin's Chrome kept getting v0.297.0, two releases back: the request
+  log (`vercel logs requests --deployment <old id> --since 3h --json`)
+  showed his reloads of `/admin/*` and `/dashboard` answered by the old
+  deployment, and only `/_app/version.json` (the adapter clears the
+  cookie for that one path) reaching the new one. The old deployment's
+  response sets the cookie to itself again, so the browser stays there:
+  the "new version" notice appears, and its Reload lands on the old
+  build. It ends when the cookie is deleted or the old deployment is
+  more than twelve hours old.
+- **It does not reproduce everywhere.** From the VM, curl with the old
+  cookie and `Sec-Fetch-Mode: navigate` got the new deployment on every
+  production page, and the old one without that header; on staging the
+  same request stayed pinned on `/` and was released on every other
+  page. SvelteKit's documentation says a reload gets the newest
+  deployment; Vercel's says the cookie pins every request. Do not rely
+  on either.
+- **To check a "production is not updated" report:** the footer's version
+  from curl proves the deployment, not what a pinned browser gets. Look
+  at the old deployment's request log for the browser's user agent.
+- **To release one browser:** delete the `__vdpl` cookie (DevTools,
+  Application, Cookies) and reload.
+
 ## SvelteKit 3: `replaceState` is deprecated, answers with a promise, and its replacement runs the navigation hooks (2026-12-08)
 
 - **`replaceState(url, state)` from `$app/navigation` is async in

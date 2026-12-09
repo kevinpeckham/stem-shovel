@@ -57,8 +57,11 @@ stylesheet on its next client-side navigation and come up unstyled
 in vite.config.ts names each build after its commit and polls
 `_app/version.json` every minute; the root layout's `beforeNavigate` turns
 the next navigation after a new version into a full page load. Vercel's
-Skew Protection (a Pro-plan project setting, honoured by the adapter through
-`VERCEL_SKEW_PROTECTION_ENABLED`) would keep old assets serving as well.
+Skew Protection is on for the project (twelve hours; the adapter honors it
+through `VERCEL_SKEW_PROTECTION_ENABLED`), so a tab's requests go to the
+deployment it loaded from; on 2026-12-09 it also held a browser on an old
+deployment through reloads (FINDINGS.md, "Vercel Skew Protection can hold a
+browser on an old deployment through a reload").
 
 **A new release reaches every tab** (2026-11-30). SvelteKit learns of a
 new version four ways: the minute's poll, a check when a tab regains
