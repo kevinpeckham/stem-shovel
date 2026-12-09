@@ -346,6 +346,62 @@ Go on to Phase 2 only if all of these hold. Otherwise revert the swap
   worth the second way of writing state. This one is a judgement, and it
   is his.
 
+#### The gate, read early (2026-12-09)
+
+Kevin called time six days in, before the tuner's next changes (an input
+picker, which is the machine's to make). The evidence, criterion by
+criterion; the decision is his and is recorded under it once made.
+
+- **Parity.** Safari and an iPhone: Kevin, 2026-12-03 and since. The
+  keyboard, 2026-12-09 on dev: the switch answers Enter and Space, the
+  tuning's list opens and chooses by the arrow keys. The original and
+  the machine's component disable the same controls at the same times
+  (`disabled={starting}` on the switch, `disabled={!running}` on the
+  tuning and the settings), so they share one flaw: the switch is
+  disabled while it starts, the browser takes the focus off a disabled
+  button, and a second key press goes nowhere until the player tabs
+  back. Same as the original, and worth fixing in whichever stays. An
+  Android phone: still not seen by anyone.
+- **No Sentry issue from the tuner that the original did not have.**
+  None. No event has ever carried the tuner's tag (no crash of the
+  machine reported), and no issue was seen on `/tuner`, `/practice-amp`,
+  `/looper` or `/idea-recorder` since 2026-12-03. Two issues were first
+  seen in the window: the Svelte keyed-list error on the home page
+  (2026-12-05, the day of a Svelte bump; its stack is Svelte's `each`,
+  nothing of the tuner's) and one from a throwaway page on the dev
+  server. The traffic behind this is small: `/tuner` one visitor,
+  `/looper` two, `/practice-amp` one and the home page 31, in six days.
+- **The home page's first visit no heavier.** Lighter, by other work:
+  438 kB of script where the original's visit had 701, and it requests
+  nothing of the machine until the tuner scrolls into view.
+- **`/tuner` no heavier than the spike measured.** 341 kB of script on
+  the wire where the original had 270: 71 kB more, under the spike's 93
+  to 111.
+- **A press within 150 ms of the original's** (`bun run perf:routes`,
+  production, v0.286.0 against v0.302.0, medians): on a settled
+  `/tuner` 16 → 19 ms (desktop) and 39 → 68 ms (throttled phone); on the
+  home page, scrolled to and pressed, 22 ms and 91 ms where the
+  original's presses there were 21 to 34 and 86 to 127. One case is
+  outside it: `/tuner` pressed in its first moment on the throttled
+  profile, 40 → 985 ms, the wait for the machine's 112 kB, once; the
+  button says "Starting…" within 20 ms. Five seconds of listening costs
+  198 ms of script where the original's cost 106 (desktop), 650 against
+  442 (phone).
+- **Kevin's judgement** of the tests and of a crash report with the
+  Model in it. What there is to judge: 91 tests over the machine, its
+  input and the bridge (29 of them Story tests of `update`), and twelve
+  changes made to the tuner through them in six days (the second pass's
+  eight, three detector fixes, one of the remedies). No crash report
+  exists to look at: the machine has not crashed in the field.
+
+What a "no" would cost has changed since the gate was written. The
+original `Tuner.svelte` has not had the second pass or the fixes: the
+swap back is still one import per call site, but it would undo those
+twelve changes, or approach D would have to carry them across. The
+tuner is 1,127 lines as a machine, its component and its input, with
+426 more in the bridge every machine shares, where the original was
+413 in one file.
+
 ### Phase 2: a second, small machine (two to three days)
 
 The metronome: `metronome.svelte.ts` is 152 lines and its component 180,
