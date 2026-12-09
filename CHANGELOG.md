@@ -8,6 +8,10 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Changed
+
+- **The song page says what Save as Default Mix does, and that moved faders alone are not saved** (feature request `bgtyG1L-BeXjpN0SNdo5N`, 2026-09-30: fader choices "seem to be auto-saved, but they don't affect playback in the project view"). What the request asks for has been there since v0.14.0: a listener's faders are kept per browser, and Save as Default Mix makes them the song's default, which the Original Mix and the project page's stems mix are rendered from. Nothing on the page said so, and a fader that stays where it was put reads as saved. An info button beside Save as Default Mix (`SongActionsMenu`, shown with it: an editor with faders, pans or mutes off the default) now says the changes are this browser's alone and what saving reaches; the confirmation names the project page for Main's mix (an alternate arrangement's default is its own and no mixdown follows it), and the notice after a save says the project page's stems mix follows once it has re-rendered. Tests in the menu and in `SongDownloads`; seen on dev with a fader moved through the engine's hook, nothing saved. The request leaves docs/backlog.md.
+
 ## [0.301.0] - 2026-12-09
 
 ### Added

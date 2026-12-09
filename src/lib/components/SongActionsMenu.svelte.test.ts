@@ -17,7 +17,7 @@ const { default: SongActionsMenu } = await import("./SongActionsMenu.svelte");
 const { SongDownloads } = await import("#lib/state/songDownloads.svelte.js");
 const { DemoUploads } = await import("#lib/state/demoUploads.svelte.js");
 
-function setup(canEdit = true) {
+function setup(canEdit = true, mix: { dirty?: boolean; faders?: boolean } = {}) {
 	const song = {
 		id: "song1",
 		title: "Letter Lands",
@@ -43,12 +43,13 @@ function setup(canEdit = true) {
 		song,
 		docs: { lyrics: "la la", chart: null, notes: null },
 		canEdit,
-		engine: null,
+		// The mix buttons show once the player is up: any engine will do for them.
+		engine: mix.dirty || mix.faders ? ({} as never) : null,
 		ready,
 		readyDemos: [{}],
 		mixBusy: false,
-		mixDirty: false,
-		fadersDirty: false,
+		mixDirty: mix.dirty ?? false,
+		fadersDirty: mix.faders ?? false,
 		onuploaded: () => {},
 		onpickmix: () => {},
 		onpickfiles: () => {},
@@ -64,6 +65,26 @@ describe("SongActionsMenu", () => {
 		setup();
 		expect(screen.getByText("Uploads")).toBeTruthy();
 		expect(screen.getByText("Downloads")).toBeTruthy();
+	});
+
+	test("faders moved by someone who may edit: Save as Default Mix, and a note that until then the mix is this browser's alone", () => {
+		// A request of 2026-09-30: the faders seemed saved, and the project page's player did not follow.
+		setup(true, { dirty: true, faders: true });
+		expect(screen.getByRole("button", { name: /Save as Default Mix/ })).toBeEnabled();
+		// jsdom has no popover API: the note is the text the info button points at.
+		const about = screen.getByRole("button", { name: "About your mix and the default mix" });
+		const note = document.getElementById(about.getAttribute("popovertarget")!);
+		expect(note?.textContent).toMatch(
+			/kept in this browser only.*Save as Default Mix.*project page/,
+		);
+	});
+
+	test("no note without faders to save, and none for a listener, who cannot save them", () => {
+		setup(true);
+		expect(screen.queryByRole("button", { name: "About your mix and the default mix" })).toBeNull();
+		setup(false, { dirty: true, faders: true });
+		expect(screen.queryByRole("button", { name: "About your mix and the default mix" })).toBeNull();
+		expect(screen.getByRole("button", { name: /Reset Mix/ })).toBeEnabled();
 	});
 
 	test("a listener sees the Downloads menu, not the Uploads", () => {

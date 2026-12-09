@@ -190,8 +190,12 @@ describe("SongDownloads", () => {
 			arrangementId: null,
 		});
 		expect(onmixsaved).toHaveBeenCalled();
+		// Said where it reaches: the faders alone looked saved, and the project page did not follow them (a request, 2026-09-30).
 		expect(notify).toHaveBeenLastCalledWith(
-			"Saved as the default mix; the original mixdown is re-rendering",
+			"Saved as the default mix. The project page's stems mix follows once it has re-rendered.",
+		);
+		expect(vi.mocked(confirm).mock.calls.at(-1)?.[0]).toMatch(
+			/everyone who opens this song.*project page/s,
 		);
 		expect(downloads.savingMix).toBe(false);
 	});

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { StemEngine } from "#lib/audio/engine.svelte.js";
 	import IconDrumKit from "#lib/components/IconDrumKit.svelte";
+	import InfoTip from "#lib/components/InfoTip.svelte";
 	import StemReplacer from "#lib/components/StemReplacer.svelte";
 	import StemUploader, { type UploadJob } from "#lib/components/StemUploader.svelte";
 	import { DEMO_ACCEPT, DEMO_FORMAT_LIST, MAX_DEMOS_PER_SONG } from "#lib/constants/demoFormats.js";
@@ -156,6 +157,11 @@
 			<span class="i-ph-floppy-disk" aria-hidden="true"></span>
 			{downloads.savingMix ? "Saving…" : "Save as Default Mix"}
 		</button>
+		<!-- Said beside the button: moved faders stay put, which reads as saved, and the project page went on playing the old balance (a request, 2026-09-30). -->
+		<InfoTip
+			label="About your mix and the default mix"
+			text="Your fader, pan and mute changes are kept in this browser only: nobody else hears them. Save as Default Mix makes them the song's mix for everyone, here, in the Original Mix download and in the stems mix the project page plays."
+		/>
 	{/if}
 	{#if downloads.mixError}
 		<p class="w-full text-sm text-red-400" role="alert">{downloads.mixError}</p>

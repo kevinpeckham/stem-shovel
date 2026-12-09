@@ -156,15 +156,15 @@ export class SongDownloads {
 	async saveMixAsDefault() {
 		const engine = this.#opts.engine();
 		if (!engine || this.savingMix) return;
-		if (
-			!confirm(
-				"Save these fader levels, pans and mutes as the default mix for everyone who opens this song?",
-			)
-		)
-			return;
-		this.savingMix = true;
 		const song = this.#opts.song();
 		const arrangementId = song.arrangementId ?? null;
+		// Main's default mix is also what the project page's stems mix is rendered from; an alternate's is its own (docs/arrangements.md).
+		const reach = arrangementId
+			? "everyone who opens this arrangement"
+			: "everyone who opens this song, and for the stems mix the project page plays";
+		if (!confirm(`Save these fader levels, pans and mutes as the default mix for ${reach}?`))
+			return;
+		this.savingMix = true;
 		try {
 			await saveDefaultMix({
 				id: song.id,
@@ -181,7 +181,7 @@ export class SongDownloads {
 			notify(
 				arrangementId
 					? "Saved as the default mix"
-					: "Saved as the default mix; the original mixdown is re-rendering",
+					: "Saved as the default mix. The project page's stems mix follows once it has re-rendered.",
 			);
 		} catch (e) {
 			notify(`Could not save the mix: ${errorMessage(e)}`, { kind: "error" });
