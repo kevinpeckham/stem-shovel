@@ -1553,10 +1553,20 @@ browser's (`stemshovel.song.bar-numbers`), like the spelling.
   one-beat pickup read bar -6 at 0:00 instead of -1. Found by the first
   look at a pickup chart on a timing-map song in a browser (a dev song
   given a pickup and a fitting map for the test, then restored); the bar
-  numbers from bar 1 on agreed with the chart before and after. A short
-  bar later in a chart still takes a full bar's beats over its span: its
-  bar line is right and its beats read fast (not changed here; the grid
-  has no meter per entry).
+  numbers from bar 1 on agreed with the chart before and after. A bar
+  later in the chart that the chart writes a length of its own for
+  (`[2/4]` in 4/4; the parser gives such a bar both its `meter` and the
+  `time` in force) holds that share of the song's beats as well, each
+  time it is played, since 2026-12-09: the grid gets a meter of its
+  beats from its start to the next bar's, then the song's again. Before,
+  it took a full bar's beats over its short span: its bar line was right
+  and its beats read fast ("14 | 4" at the end of a two-beat bar). Only
+  where the share is a whole number of the song's beats (half a 4/4 bar
+  under a song set to 3/4 is a beat and a half: it keeps the full bar's);
+  a time signature the chart changes for good (`time:`) is still the
+  song's meter changes' to say. Seen in a browser the same way: a dev
+  song given a `[2/4]` bar and a fitting map, read at seventeen
+  positions on the old code and the new, then restored.
 - The engraved Score always prints written numbers, so the menu shows
   only with a grid (the read view's Grid, or the editor's preview).
 - A row played more than once shows each pass (`1 · 5`, `9 … 37` for four
