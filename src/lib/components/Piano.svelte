@@ -6,6 +6,7 @@
 	import ArpeggiatorMenu from "#lib/components/ArpeggiatorMenu.svelte";
 	import StaffReadout from "#lib/components/StaffReadout.svelte";
 	import { spellSounding } from "#lib/utils/spellSounding.js";
+	import { pianoOctaves } from "#lib/utils/pianoOctaves.js";
 	import { barmarkKeyOf } from "#lib/utils/barmarkKeyOf.js";
 	import ContextMenu from "#lib/components/ContextMenu.svelte";
 	import { piano } from "#lib/audio/piano.svelte.js";
@@ -51,7 +52,7 @@
 	import CQMeasuring from "#lib/components/CQMeasuring.svelte";
 
 	/**
-	 * The piano (docs/piano.md): a keyboard of two or three octaves played by
+	 * The piano (docs/piano.md): a keyboard of two to four octaves played by
 	 * pointer (several fingers at once, a slide across the keys), by the
 	 * computer keyboard (two rows, the way software instruments map it) or
 	 * by a MIDI controller; a screen naming the sound, the octave and the
@@ -141,7 +142,7 @@
 	const instrumentLabel = (id: PianoInstrumentId) =>
 		PIANO_INSTRUMENTS.find((i) => i.id === id)?.label ?? id;
 
-	// The keyboard shows three octaves where there is room, two on a phone; and on a
+	// The keyboard shows three octaves where there is room, four on a large screen, two on a phone; and on a
 	// phone it stands on end: the keys run down the screen, low notes at the bottom,
 	// black keys along the left, so each key is a finger wide and the height of the
 	// screen is what gets used.
@@ -156,7 +157,7 @@
 		return () => ro.disconnect();
 	};
 	let vertical = $derived(width > 0 && width < 640);
-	let octaves = $derived(width >= 720 ? 3 : 2);
+	let octaves = $derived(pianoOctaves(width));
 	/** A white key on end is at least this tall, so a finger lands on one key. */
 	const MIN_KEY = 52;
 	/** White keys shown: whole octaves lying down; on end, as many as the board's height takes at the minimum size (a partial octave, then). */
@@ -662,12 +663,10 @@
 		</div>
 		<div class="flex items-center gap-4">
 			<!-- The notes on a staff (Kevin): what is sounding, as the chord player's readout shows it; from the medium width. -->
-			<!-- Sized to the keys on screen (low, high), and its empty edges lie over the screen's own padding (-my-3): the screen is
-			     as tall as the staff needs and no taller. The name beside it is centered on it (items-center), so the two read as one row. -->
+			<!-- One height whatever is played (it marks a note outside C3 to C6 with 8va or 8vb), and its empty edges lie over the screen's
+			     own padding (-my-3): the screen is as tall as the staff needs and no taller. The name beside it is centered on it (items-center), so the two read as one row. -->
 			<StaffReadout
 				class="hidden @xl-block shrink-0 -my-3"
-				low={piano.base}
-				high={top}
 				notes={staffNotes}
 				activeMidi={piano.arpeggiator.on ? piano.arpeggiator.note : null}
 			/>

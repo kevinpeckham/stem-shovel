@@ -29,7 +29,8 @@ chords, transpose, a reverb; sounds he does not like).
   reverb are remembered per browser (`pianoPreferences`).
 - `src/lib/components/Piano.svelte`: the device (the drum machine's chrome,
   "SS KEYS 001"). Three octaves of keys where there is room, two on a
-  phone (a ResizeObserver attachment), black keys laid over the whites by
+  phone, four on a large screen since 2026-12-09 ("A fourth octave",
+  below; a ResizeObserver attachment), black keys laid over the whites by
   percentage. Under 640 px the keyboard stands on end (Kevin's ask): the
   keys run down the screen, low notes at the bottom, black keys along the
   left, the board 78 vh tall; a white key is at least 52 px tall, and the
@@ -461,17 +462,18 @@ its lines, which run under it as on a printed staff; it was a 7 px mark
 beside them. It is still a character of whatever font the device has for
 it, so its exact place varies a little by system.
 
-The staff keeps room only for the keys on screen (`low`, `high`: the
-keyboard's first and last key, a step past each, and never less than the
-staff with a ledger line each side), where it kept G2 to B6 whatever the
-keyboard: with three octaves from C3 it is 114 px tall, not 144, and its
-empty edges lie over the screen's own padding (`-my-3`). The screen is
-then 108 to 116 px tall, about what it was before the staff grew (the
-first cut of the larger staff made it 170, which Kevin sent back). The
-name and status are centered on the staff (`items-center`) and give way
-to it (from 12rem, the status line wrapping), so the three read as one
-row from the width the staff first shows at. Shifting the keyboard an
-octave down makes the screen taller: the low notes need the ledger lines.
+The view is C3 to C6 whatever the keyboard, a step past each end, so the
+picture is one height (114 px) and never grows: a note above C6 is drawn
+octaves down under `8va` (`15ma` for two), one below C3 octaves up over
+`8vb`, as an engraver writes what is far off the staff. Before, the view
+ran from G2 to B6, most of it empty (144 px at this size), and a note
+past either end was drawn at the edge, as another note. Its empty edges
+lie over the screen's own padding (`-my-3`), so the screen is 108 to 116
+px tall, about what it was before the staff grew (the first cut of the
+larger staff made it 170, which Kevin sent back). The name and status are
+centered on the staff (`items-center`) and give way to it (from 12rem,
+the status line wrapping), so the three read as one row from the width
+the staff first shows at.
 
 The notes are spelled as the chord's name spells them
 (`utils/spellSounding.ts`: barmark's pitches for the named chord, so C
@@ -479,6 +481,21 @@ minor seventh shows E flat and B flat; a note outside the chord, or any
 note with no chord, as the key spells it through `pitchNameInKey`).
 Before, a flat key spelled everything in flats and any other key in
 sharps, whatever the chord.
+
+## A fourth octave (2026-12-09)
+
+Kevin's ask: another whole octave of keys on a larger screen.
+`utils/pianoOctaves.ts` gives the keyboard's octaves for its board's
+width: two under 720 px, three from there, four from 1160 px, where a
+white key is still 40 px wide (29 of them in four octaves and the C
+above); a 1366 px window is the first to get it, with keys of 42 px. The
+keyboard still starts at the octave the Octave buttons choose, so the
+fourth octave is the one above (C3 to C7 by default) and the computer
+keyboard's Z is the same C as before; the keys past its two rows carry
+no letter. The staff holds the higher notes without growing (`8va`,
+above). Not done: a fifth octave on a very wide screen, and the choice
+of adding the octave below instead (C2 to C6, a 49-key controller's
+range), which would move what Z plays.
 
 ## Arpeggiator (built 2026-10-04)
 

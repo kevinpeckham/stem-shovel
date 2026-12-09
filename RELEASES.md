@@ -4,6 +4,10 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Added
+
+- **A fourth octave on the piano.** On a large screen the piano's keyboard now shows four octaves, C3 to C7, where it showed three. Notes above or below what the staff can hold are marked 8va or 8vb.
+
 ### Changed
 
 - **The staff on the piano is larger.** The notes you play show on a staff about one and three-quarter times the size it was, with a full-size clef, so they are easier to read.
