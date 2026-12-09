@@ -11,6 +11,7 @@ import {
 	type BarGrid,
 	formatBarSpan,
 	formatPosition,
+	widestPosition,
 	parsePosition,
 	barSecondsAt,
 	secondsAtBar,
@@ -312,6 +313,41 @@ describe("parsePosition / formatPosition", () => {
 			const text = formatPosition(mode, 88.25, ctx, { precise: true });
 			expect(parsePosition(text, ctx)).toBeCloseTo(88.25, 2);
 		}
+	});
+});
+
+describe("widestPosition", () => {
+	const of = (meter: string) =>
+		barGrid(
+			[
+				{ kind: "tempo", start: 0, value: "120" },
+				{ kind: "meter", start: 0, value: meter },
+			],
+			0,
+		)!;
+	test("in bars: as many digits as the song's last bar and its longest bar's beats", () => {
+		// Two seconds a bar: 20 s ends in bar 11, 256.7 s in bar 129.
+		expect(widestPosition("bars", 20, { fps: 25, grid: of("4/4") })).toBe("00 | 0");
+		expect(widestPosition("bars", 256.7, { fps: 25, grid: of("4/4") })).toBe("000 | 0");
+		expect(widestPosition("bars", 10, { fps: 25, grid: of("12/8") })).toBe("0 | 00");
+	});
+	test("a later meter's longer bar counts", () => {
+		const grid = barGrid(
+			[
+				{ kind: "tempo", start: 0, value: "120" },
+				{ kind: "meter", start: 0, value: "4/4" },
+				{ kind: "meter", start: 8, value: "12/8" },
+			],
+			0,
+		)!;
+		expect(widestPosition("bars", 10, { fps: 25, grid })).toBe("0 | 00");
+	});
+	test("in timecode, and in bars without a grid: the timecode, which is one width", () => {
+		const grid = of("4/4");
+		expect(widestPosition("timecode", 256.7, { fps: 25, grid })).toBe(
+			formatPosition("timecode", 256.7, { fps: 25, grid }),
+		);
+		expect(widestPosition("bars", 10, { fps: 25, grid: null })).toBe("00:10:00.00");
 	});
 });
 

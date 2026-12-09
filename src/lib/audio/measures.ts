@@ -373,6 +373,25 @@ export function formatPosition(
 	return formatTimecode(seconds, ctx.fps);
 }
 
+/**
+ * The widest text `formatPosition` gives anywhere up to `seconds` (a song's
+ * end), for a readout to keep that room: one that is as wide as its text
+ * grows at bar 10 and at bar 100, and what sits beside it moves. The digits
+ * are zeros, since a readout's are tabular: only their count matters. In
+ * bars, the last bar's digits and the longest bar's beats; timecode is one
+ * width already.
+ */
+export function widestPosition(
+	mode: PositionMode,
+	seconds: number,
+	ctx: { fps: number; grid: BarGrid | null },
+): string {
+	if (mode !== "bars" || !ctx.grid) return formatTimecode(seconds, ctx.fps);
+	const zeros = (n: number) => "0".repeat(String(n).length);
+	const beats = Math.max(...ctx.grid.meters.map((m) => m.beatsPerBar));
+	return `${zeros(barAt(ctx.grid, seconds).bar)} | ${zeros(beats)}`;
+}
+
 /** "8 bars", "8 bars 2 beats" — a span's length in the meter in force where it starts. */
 export function formatBarSpan(grid: BarGrid, from: number, to: number): string {
 	const bpb = valueAt(grid.meters, from).beatsPerBar;

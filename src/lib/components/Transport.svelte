@@ -1,7 +1,7 @@
 <script lang="ts">
 	import LevelMeter from "#lib/components/LevelMeter.svelte";
 	import type { StemEngine } from "#lib/audio/engine.svelte.js";
-	import { type BarGrid, formatPosition } from "#lib/audio/measures.js";
+	import { type BarGrid, formatPosition, widestPosition } from "#lib/audio/measures.js";
 	import { cycleReadoutMode, readoutMode } from "#lib/audio/readout.svelte.js";
 	import { POSITION_MODE_LABELS, type PositionMode } from "#lib/constants/positionModes.js";
 	import { isTextEntry } from "#lib/utils/isTextEntry.js";
@@ -56,6 +56,11 @@
 			: formatPosition(mode, engine.position, ctx),
 	);
 	let total = $derived(formatPosition(mode, endAt ?? engine.duration, ctx));
+	/**
+	 * The room the readout keeps: its widest text on this song. As wide as its text, it grew a digit at
+	 * bar 10 and the Master fader beside it dropped to a second line, moving every row below 50 px.
+	 */
+	let widest = $derived(widestPosition(mode, Math.max(endAt ?? 0, engine.duration), ctx));
 	// The other mode, when the song can count bars; timecode alone otherwise.
 	let nextMode = $derived(
 		POSITION_MODE_LABELS[(grid && mode === "timecode" ? "bars" : "timecode") as PositionMode],
@@ -158,9 +163,11 @@
 
 	<div class="bg-black/40 px-3 py-2 rounded-md leading-none flex gap-4">
 		<!-- position readout -->
+		<!-- before: the widest text, unseen and of no height, so the button is never narrower than it. -->
 		<button
 			type="button"
-			class="cursor-pointer text-left tabular-nums hover-text-accent h-auto text-28px"
+			class="cursor-pointer text-left tabular-nums hover-text-accent h-auto text-28px before:(invisible block h-0 overflow-hidden content-[attr(data-widest)])"
+			data-widest={widest}
 			title="{POSITION_MODE_LABELS[mode]} — click for {nextMode}{grid
 				? ''
 				: ' (bars need a tempo and a time signature in song settings)'}"

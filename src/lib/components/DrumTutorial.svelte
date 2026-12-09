@@ -58,7 +58,7 @@
 					>Step {tutorial.index + 1} of {TUTORIAL_STEPS.length}</span
 				>{step.title}
 				{#if done}<span
-						class="i-ph-check-circle-fill ml-1 align-[-2px] text-green-400"
+						class="i-ph-check-circle-fill ml-1 inline-block align-[-2px] text-green-400"
 						aria-label="done"
 					></span>{/if}
 			</h2>

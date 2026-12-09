@@ -44,6 +44,24 @@ describe("Transport", () => {
 		await user.click(button);
 		expect(button).toHaveTextContent("45 | 1");
 	});
+	test("the readout keeps the room of the song's widest position, wherever the playhead is: the row beside it does not wrap at bar 10", async () => {
+		const user = userEvent.setup();
+		// 256.7 s at two seconds a bar ends in bar 129.
+		const { rerender } = render(Transport, {
+			props: { engine: fakeEngine({ position: 0 }), grid, fps: 25 },
+		});
+		const button = screen.getByRole("button", { name: /Readout format/ });
+		expect(button).toHaveTextContent("1 | 1");
+		expect(button).toHaveAttribute("data-widest", "000 | 0");
+		await rerender({ engine: fakeEngine({ position: 88.25 }), grid, fps: 25 });
+		expect(button).toHaveTextContent("45 | 1");
+		expect(button).toHaveAttribute("data-widest", "000 | 0");
+		// A song end past the last stem is the further position.
+		await rerender({ engine: fakeEngine({ position: 0 }), grid, fps: 25, endAt: 2400 });
+		expect(button).toHaveAttribute("data-widest", "0000 | 0");
+		await user.click(button);
+		expect(button).toHaveAttribute("data-widest", "40:00:00.00");
+	});
 	test("on a grid that follows a chart's timing map the readout counts the cursor's position: a repeat's second pass counts on", () => {
 		// Bar 3 is a repeat's second pass of bar 1: 4 s in at two seconds a bar.
 		const chart = "|: C | G :|";

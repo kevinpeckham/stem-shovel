@@ -7,6 +7,40 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## An icon in a line of text has no width, and a readout as wide as its text moves its neighbors (2026-12-09)
+
+- **An icon class sets no `display`.** `presetIcons` here has no
+  `extraProperties`, so `i-ph-…` gives a size, a mask and a color and
+  nothing else. As a flex or grid item the span is blockified and shows;
+  in a line of text it is `display: inline`, where width and height do
+  not apply: zero wide, unseen. The check mark after "streamed" in the
+  player's status line had never shown. Add `inline-block` to an icon
+  that sits in text. (Not set for every icon in `uno.config.ts`: icons
+  that are unseen by this accident elsewhere would all appear at once,
+  unreviewed.)
+- **`vertical-align` on an inline span makes the line taller.** The same
+  span had `align-[-2px]`: an inline box is as tall as the line's
+  `line-height`, so moved 2 px down it sticks 2 px out of the line box
+  and the line grows by that, whether or not anything is drawn. An
+  `inline-block` of 1em moved the same 2 px fits inside. Found with
+  `.screenshots/status-line.mjs`, which hides each child of the line in
+  turn and reads the line's height.
+- **A number that grows a digit can wrap the row it is in.** The
+  transport's readout went from "1 | 1" to "23 | 1" at the first seek,
+  and in a `flex-wrap` row with a few pixels to spare the last item
+  dropped to a second line: 50 px of movement for everything below.
+  `tabular-nums` keeps digits one width but does not hold the count of
+  them. Reserve the widest text the element will show (`widestPosition`,
+  drawn by an unseen `::before` from a `data-` attribute, so the
+  element's own text stays what a test and a screen reader read).
+- **To find what moved a thing, log its place every frame.**
+  `.screenshots/row-shift-gestures.mjs` records, on each animation
+  frame, the element's page position and the height of everything before
+  it in the document, and names what changed. A layout that depends on
+  the window's width does not reproduce at another one: the browser
+  tests run at 1500 × 1000 (`playwright.config.ts`), and 1280 showed
+  nothing.
+
 ## Vercel Skew Protection can hold a browser on an old deployment through a reload (2026-12-09)
 
 - **Skew Protection was on for this project** (`skewProtectionMaxAge`

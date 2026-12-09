@@ -8,6 +8,11 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Fixed
+
+- **The stem rows stepped down 50 px at the first move away from bar 1.** The transport's position readout was as wide as its text, so it grew a digit at bar 10 (and again at bar 100); in a Player panel where the transport's one line only just fit (a 1500 px window), that put the Master fader on a second line and moved every row below it. Seen first in a browser test, whose second drag landed on a row's level knob. The readout now keeps the room of the song's widest position (`widestPosition` in `audio/measures.ts`: the last bar's digits and the longest bar's beats, as zeros since the digits are tabular; timecode is one width already), carried as `data-widest` and drawn by an unseen `::before` of no height. Reproduced and measured with `.screenshots/row-shift-gestures.mjs` (the first row's place logged every frame through the loop test's gestures): 586 → 636 px before, no move after, at 1280, 1500 and 1728 px.
+- **The player's status line no longer changes height, and its check mark shows.** The green check after "streamed" and "decoded" was an icon span in a line of text: an icon class sets no `display`, so inline it had no width and was never seen, while its line box, set 2 px down, made the line 2 px taller, and the rows stepped 2 px each time it came and went with "buffering…". It is `inline-block` now, on the song page's status line, the player's own status box and the drum tutorial's "done" mark. FINDINGS: an icon in a line of text.
+
 ## [0.298.0] - 2026-12-08
 
 ### Added

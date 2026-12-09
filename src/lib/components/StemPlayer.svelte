@@ -585,7 +585,7 @@
 				{manifest.stems.length === 1 ? "stem" : "stems"}{#if engine.mode === "streamed"}, streamed
 					(a {Math.round(engine.estimatedBytes / manifest.stems.length / 1024 / 1024)} MB window a stem){#if engine.buffering},
 						buffering…{:else}
-						<span class="text-green-300 i-ph-check"></span>{/if}
+						<span class="i-ph-check ml-0.5 inline-block text-green-300 align-[-2px]"></span>{/if}
 					<button
 						class="link-dim ml-2"
 						type="button"
@@ -593,7 +593,7 @@
 						onclick={() => switchMode("buffered")}>play buffered</button
 					>
 				{:else}, {formatBytes(engine.decodedBytes)} decoded in memory
-					<span class="text-green-300 i-ph-check"></span>
+					<span class="i-ph-check ml-0.5 inline-block text-green-300 align-[-2px]"></span>
 					{#if typeof AudioDecoder !== "undefined"}
 						<button
 							class="link-dim ml-2"

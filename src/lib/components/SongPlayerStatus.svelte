@@ -21,9 +21,10 @@
 	let { engine, stemCount, keepProps, onmode, showStageNotice, onshowmixes }: Props = $props();
 </script>
 
+<!-- The check marks are inline-block: an icon class sets no display, and in a line of text an inline one has no width (it was unseen) while its line box, set 2 px down, made the line 2 px taller, so the rows under it stepped as it came and went with "buffering…". -->
 {#snippet streamed(engine: StemEngine)}
 	streamed{#if engine.buffering}, buffering…{:else}
-		<span class="i-ph-check text-green-300 align-[-2px]"></span>{/if}
+		<span class="i-ph-check ml-0.5 inline-block text-green-300 align-[-2px]"></span>{/if}
 	<button
 		class="link ml-1"
 		type="button"
@@ -34,7 +35,7 @@
 
 {#snippet buffered(engine: StemEngine)}
 	{formatBytes(engine.decodedBytes)} decoded
-	<span class="i-ph-check text-green-300 align-[-2px]"></span>
+	<span class="i-ph-check ml-0.5 inline-block text-green-300 align-[-2px]"></span>
 	{#if typeof AudioDecoder !== "undefined"}
 		<button
 			class="link ml-1"
