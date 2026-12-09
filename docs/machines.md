@@ -462,11 +462,17 @@ hosts'. Medians of five runs (desktop) and three (throttled phone):
 | Five seconds of listening, script, phone   | 650 ms     | 606 ms       |
 | Heap while listening, desktop              | 12.5 MB    | 8.6 MB       |
 
-One figure went the wrong way: the home page's press on the throttled
-profile, 91 → 205 ms, the median of three runs on another host. It is
-within the gate's 150 ms of the original's (86 to 127 ms) and was not
-looked into; measure it again on production after the ship before
-reading anything into it. The button answered within 6 ms there.
+One figure went the wrong way on the preview: the home page's press on
+the throttled profile, 91 → 205 ms, the median of three runs on another
+host. On production after the ship (v0.303.0 against v0.302.0, the same
+host, the same day) it is 91 → 98 ms: the preview's figure was the
+measure's own spread. Production's other figures, Foldkit to Effect UI:
+`/tuner`'s script 341.1 → 307.4 kB; a press in the first moment 42 → 16
+ms (desktop) and 985 → 685 ms (phone), fetching 78.5 kB where it fetched
+112.2; a settled press 19 → 19 ms (desktop) and 68 → 106 ms (phone, the
+one figure that rose, with the scrolled-to press on the same page at 67
+→ 78 ms); five seconds of listening 198 → 163 ms of script (desktop) and
+650 → 572 ms (phone); the heap 12.5 → 10.3 MB.
 
 The one comparison that exists is the playbook's, from its spike of
 2026-12-05: this bridge and this tuner rewritten on Effect UI in a
