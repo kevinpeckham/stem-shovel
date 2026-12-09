@@ -21,9 +21,13 @@
 	interface Props {
 		notes: SpelledNote[];
 		activeMidi?: number | null;
+		/** The notes are a guide, a chord to play, not what is sounding: drawn in the guide's color (the piano's chord finder). */
+		guide?: boolean;
 		class?: string;
 	}
-	let { notes, activeMidi = null, class: svgClass = "" }: Props = $props();
+	let { notes, activeMidi = null, guide = false, class: svgClass = "" }: Props = $props();
+	/** The heads' and accidentals' color. */
+	const ink = $derived(guide ? "fill-sky-300" : "fill-accent");
 
 	/** Half a line per step. */
 	const STEP = 2.4;
@@ -121,7 +125,7 @@
 			<circle class="fill-accent/35" cx={n.x} cy={n.cy} r="5" />
 		{/if}
 		<ellipse
-			class={n.lit ? "fill-white" : "fill-accent"}
+			class={n.lit ? "fill-white" : ink}
 			cx={n.x}
 			cy={n.cy}
 			rx="3.2"
@@ -142,7 +146,7 @@
 		{/if}
 		{#if n.accidental}
 			<text
-				class="fill-accent"
+				class={ink}
 				font-size="7"
 				text-anchor="end"
 				dominant-baseline="central"

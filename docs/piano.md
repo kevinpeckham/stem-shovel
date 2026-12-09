@@ -502,6 +502,37 @@ to C6" reads the board's own first and last key. The staff holds the low
 notes without growing (`8vb`, above). Not done: a fifth octave on a very
 wide screen.
 
+## Chord finder (2026-12-09)
+
+Two feature requests of October: a quick reference for how to play a
+given chord. A small field under the screen's chord name, "Find a chord",
+takes a name as a player types it; `utils/findChord.ts` reads it with
+barmark's chord parser and gives the keys: root position from the first
+root at or above the board's home C (the Octave buttons' C), each tone
+where the name puts it (a ninth a ninth up), a slash chord's bass under
+the chord, moved by whole octaves to stay on the board where it can.
+Lower case and ♯ ♭ are read as typed (`eb`, `c♯m7`), and so is every
+spelling barmark knows (`Cmin7`, `C-7`, `C+`, `Cø7`).
+
+While nothing sounds, the found chord is shown as a guide, in one color
+(sky): its keys lit on the board (`data-guide`), its notes on the staff
+(`StaffReadout`'s `guide`) and its name where the held chord's goes, over
+"play the lit keys". Played notes take the screen back, so pressing the
+lit keys shows the same name in the sounding color. Enter, or the play
+button beside the field, sounds the chord for a moment (the piano comes
+on if it was off); Escape clears the field. Text that is no chord shows
+barmark's reason where the name would be ("M" is one shifted letter from
+"m"; write maj). Typing in the field plays no notes: the computer
+keyboard's handler already leaves text entry alone.
+
+The screen's own words dim with the piano off, each by itself now, so the
+field and what it finds stay readable on a piano that has not been
+switched on. The field shows from the width the chord name does (the md
+container): not on a phone's upright keyboard, which has an octave and a
+half. Not done: inversions and other voicings, a chord that does not fit
+a two-octave board (its top note is left off the keys, though the staff
+has it), and saving or sharing what was found.
+
 ## Arpeggiator (built 2026-10-04)
 
 Kevin's ask: the chord player's arpeggiator on the piano. The arpeggiator

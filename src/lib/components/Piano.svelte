@@ -8,6 +8,7 @@
 	import { spellSounding } from "#lib/utils/spellSounding.js";
 	import { pianoOctaves } from "#lib/utils/pianoOctaves.js";
 	import { pianoKeyLayout } from "#lib/utils/pianoKeyLayout.js";
+	import { findChord } from "#lib/utils/findChord.js";
 	import { barmarkKeyOf } from "#lib/utils/barmarkKeyOf.js";
 	import ContextMenu from "#lib/components/ContextMenu.svelte";
 	import { piano } from "#lib/audio/piano.svelte.js";
@@ -193,10 +194,46 @@
 	const MODE_OPTIONS = SCALE_MODES.map((m) => ({ value: m.id, label: m.label }));
 	let inKey = $derived(piano.key ? scalePitchClasses(piano.key) : null);
 	let chord = $derived(nameChord(piano.sounding, piano.key));
-	/** The sounding notes on the screen's staff (docs/piano.md, "The staff"), spelled as the chord's name spells them, or as the key does where there is no chord. */
+	/**
+	 * The chord finder (docs/piano.md, "Chord finder"): a chord's name typed on the screen, read by barmark, its keys
+	 * lit on the board and its notes on the staff until something is played. The text is the page's alone, not saved.
+	 */
+	let finderText = $state("");
+	let find = $derived(findChord(finderText, piano.base, { low: bottom, high: top }));
+	let guide = $derived(new Set(find.found?.midis ?? []));
+	/** The screen shows what sounds; silent, it shows the chord the finder found, as a guide. */
+	let guiding = $derived(piano.sounding.length === 0 && !!find.found);
+	/** The notes on the screen's staff (docs/piano.md, "The staff"), spelled as the chord's name spells them, or as the key does where there is no chord. */
 	let staffNotes = $derived(
-		spellSounding(piano.sounding, chord?.pitches ?? [], barmarkKeyOf(piano.key)),
+		guiding
+			? spellSounding(find.found?.midis ?? [], find.found?.pitches ?? [], barmarkKeyOf(piano.key))
+			: spellSounding(piano.sounding, chord?.pitches ?? [], barmarkKeyOf(piano.key)),
 	);
+	/** The found chord sounding from its Play button: held a moment, then let go. */
+	let finderHeld: number[] = [];
+	let finderTimer: ReturnType<typeof setTimeout> | null = null;
+	function stopFound() {
+		if (finderTimer) clearTimeout(finderTimer);
+		finderTimer = null;
+		for (const n of finderHeld) piano.noteOff(n);
+		finderHeld = [];
+	}
+	/** Play the found chord: the piano comes on if it was off (the press is the gesture the audio needs). */
+	async function playFound() {
+		const notes = find.found?.midis;
+		if (!notes) return;
+		stopFound();
+		if (!piano.on) await piano.setOn(true);
+		finderHeld = notes;
+		for (const n of notes) piano.noteOn(n, 0.7);
+		finderTimer = setTimeout(stopFound, 1400);
+	}
+	function onfinderkey(e: KeyboardEvent) {
+		if (e.key === "Enter") void playFound();
+		else if (e.key === "Escape") finderText = "";
+	}
+	/** The screen's own words go dim with the piano off; the chord finder and what it shows stay readable. */
+	let dim = $derived(piano.on ? "" : "opacity-25");
 	/** The chord's name is long for the screen's large type past this many characters (a slash chord with tones, a list of notes): it goes a size down. */
 	const LONG_NAME = 9;
 	function setKeyRoot(root: number) {
@@ -592,14 +629,10 @@
 	<CQMeasuring />
 
 	<!-- the screen -->
-	<div
-		class="device-screen flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 transition-opacity {piano.on
-			? ''
-			: '[&>*]-(opacity-25)'}"
-	>
+	<div class="device-screen flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
 		<!-- The name and status take the room the staff and the chord leave (from 12rem), their line of status wrapping,
 		     so the screen stays one row from the width the staff shows at: as wide as its text, it pushed the staff to a row below. -->
-		<div class="min-w-0 grow shrink basis-48">
+		<div class="min-w-0 grow shrink basis-48 transition-opacity {dim}">
 			<div class="text-24px @xl-text-32px leading-none">{instrumentLabel(piano.instrument)}</div>
 			{#if presetLine}
 				<div
@@ -646,29 +679,70 @@
 			<!-- One height whatever is played (it marks a note outside C3 to C6 with 8va or 8vb), and its empty edges lie over the screen's
 			     own padding (-my-3): the screen is as tall as the staff needs and no taller. The name beside it is centered on it (items-center), so the two read as one row. -->
 			<StaffReadout
-				class="hidden @xl-block shrink-0 -my-3"
+				class="hidden @xl-block shrink-0 -my-3 transition-opacity {guiding ? '' : dim}"
 				notes={staffNotes}
+				guide={guiding}
 				activeMidi={piano.arpeggiator.on ? piano.arpeggiator.note : null}
 			/>
 			<!-- The chord (barmark's name for the sounding notes), then its numeral in the key: one width, so the staff beside it
 			     stays where it is as the name changes. -->
-			<div
-				class="hidden @md-block w-28 @2xl-w-36 shrink-0 text-center"
-				aria-live="polite"
-				data-chord-readout
-			>
-				{#if chord}
-					<div
-						class="leading-tight [overflow-wrap:anywhere] {chord.name.length > LONG_NAME
-							? 'text-15px'
-							: 'text-24px'}"
-					>
-						{chord.name}
-					</div>
-					{#if chord.numeral}<div class="mt-0.5 text-13px opacity-70">{chord.numeral}</div>{/if}
-				{:else}
-					<div class="text-13px opacity-50">silent</div>
-				{/if}
+			<div class="hidden @md-block w-28 @2xl-w-36 shrink-0 text-center" data-chord-readout>
+				<div aria-live="polite">
+					{#if chord}
+						<div
+							class="leading-tight [overflow-wrap:anywhere] transition-opacity {dim} {chord.name
+								.length > LONG_NAME
+								? 'text-15px'
+								: 'text-24px'}"
+						>
+							{chord.name}
+						</div>
+						{#if chord.numeral}<div class="mt-0.5 text-13px opacity-70">{chord.numeral}</div>{/if}
+					{:else if find.found}
+						<!-- Silent, with a chord found: its name in the guide's color, as the keys are lit. -->
+						<div
+							class="leading-tight text-sky-300 [overflow-wrap:anywhere] {find.found.name.length >
+							LONG_NAME
+								? 'text-15px'
+								: 'text-24px'}"
+						>
+							{find.found.name}
+						</div>
+						<div class="mt-0.5 text-12px opacity-70">play the lit keys</div>
+					{:else if find.hint}
+						<div class="text-12px leading-tight text-red-300">{find.hint}</div>
+					{:else}
+						<div class="text-13px opacity-50 transition-opacity {dim}">silent</div>
+					{/if}
+				</div>
+				<!-- The chord finder: a name typed here lights its keys (utils/findChord.ts). Enter or the button plays it, Escape clears it. -->
+				<div class="mt-1.5 flex items-center gap-1">
+					<input
+						class="h-6 w-full min-w-0 rounded border bg-transparent px-1.5 text-12px placeholder:opacity-60 {find.hint
+							? 'border-red-400/70'
+							: 'border-current/30'}"
+						type="text"
+						placeholder="Find a chord"
+						aria-label="Find a chord"
+						aria-invalid={find.hint ? "true" : undefined}
+						autocomplete="off"
+						autocapitalize="off"
+						spellcheck="false"
+						bind:value={finderText}
+						onkeydown={onfinderkey}
+					/>
+					{#if find.found}
+						<button
+							class="grid h-6 w-6 shrink-0 place-items-center rounded border border-current/30 text-sky-300 hover-bg-white/10"
+							type="button"
+							title="Play {find.found.name} (Enter)"
+							aria-label="Play {find.found.name}"
+							onclick={() => void playFound()}
+						>
+							<span class="i-ph-play-fill text-11px" aria-hidden="true"></span>
+						</button>
+					{/if}
+				</div>
 			</div>
 		</div>
 	</div>
@@ -997,6 +1071,7 @@
 	>
 		{#each keys as key (key.midi)}
 			{@const on = sounding.has(key.midi)}
+			{@const guided = guide.has(key.midi)}
 			{@const pc = key.midi % 12}
 			{@const outKey = piano.dots && !!inKey && !inKey.has(pc)}
 			{@const isRoot = !!piano.key && piano.key.root === pc}
@@ -1005,13 +1080,14 @@
 				class="absolute flex items-center border border-oxford-950/60 text-11px font-500 transition-colors duration-75 {vertical
 					? 'left-0 flex-row justify-end pr-3 gap-2'
 					: 'top-0 flex-col justify-end pb-2'} {key.black
-					? `z-10 ${vertical ? 'w-62% rounded-r' : 'h-60% rounded-b'} ${on ? 'bg-accent text-oxford' : outKey ? 'bg-slate-800 text-slate-500' : 'bg-slate-900 text-slate-300 hover-bg-slate-800'}`
-					: `${vertical ? 'w-full rounded-r-md' : 'h-full rounded-b-md'} ${on ? 'bg-accent text-oxford' : outKey ? 'bg-slate-300 text-slate-500' : 'bg-slate-100 text-slate-500 hover-bg-white'}`}"
+					? `z-10 ${vertical ? 'w-62% rounded-r' : 'h-60% rounded-b'} ${on ? 'bg-accent text-oxford' : guided ? 'bg-sky-500 text-oxford' : outKey ? 'bg-slate-800 text-slate-500' : 'bg-slate-900 text-slate-300 hover-bg-slate-800'}`
+					: `${vertical ? 'w-full rounded-r-md' : 'h-full rounded-b-md'} ${on ? 'bg-accent text-oxford' : guided ? 'bg-sky-300 text-oxford' : outKey ? 'bg-slate-300 text-slate-500' : 'bg-slate-100 text-slate-500 hover-bg-white'}`}"
 				style={vertical
 					? `top: ${100 - key.left - key.width}%; height: ${key.width}%`
 					: `left: ${key.left}%; width: ${key.width}%`}
 				type="button"
 				data-note={key.midi}
+				data-guide={guided ? "" : undefined}
 				aria-label={noteLabel(key.midi)}
 				aria-pressed={on}
 				tabindex="-1"

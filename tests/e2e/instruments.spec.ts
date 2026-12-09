@@ -33,3 +33,33 @@ test("the piano sounds a note and lets it go", async ({ page, errors }) => {
 	await until(page, ([w]) => !w.__piano.sounding.includes(60));
 	expect(errors).toEqual([]);
 });
+
+test("the piano's chord finder lights a chord's keys, plays it, and says why a name is no chord", async ({
+	page,
+	errors,
+}) => {
+	// docs/piano.md, "Chord finder": a name typed on the screen, read by barmark.
+	await open(page, "/piano", "__piano");
+	const finder = page.getByLabel("Find a chord");
+	const lit = () =>
+		page
+			.locator("[data-guide]")
+			.evaluateAll((keys) => keys.map((k) => Number((k as HTMLElement).dataset.note)));
+	// The test window is wide enough for four octaves: the home C is C3 (48).
+	await finder.fill("cm7");
+	expect(await lit()).toEqual([48, 51, 55, 58]);
+	await expect(page.locator("[data-chord-readout]")).toContainText("Cm7");
+	await expect(page.getByRole("img", { name: "On the staff: C E♭ G B♭" })).toBeVisible();
+	// Typed letters are letters: nothing sounds until it is asked to.
+	expect(await hooked(page, ([w]) => w.__piano.sounding.length)).toBe(0);
+	await finder.press("Enter");
+	await until(page, ([w]) => w.__piano.sounding.length === 4);
+	await until(page, ([w]) => w.__piano.sounding.length === 0, { ms: 5_000 });
+	await finder.fill("CM7");
+	expect(await lit()).toEqual([]);
+	await expect(page.locator("[data-chord-readout]")).toContainText("write maj");
+	await finder.press("Escape");
+	await expect(finder).toHaveValue("");
+	await hooked(page, ([w]) => w.__piano.setOn(false));
+	expect(errors).toEqual([]);
+});

@@ -4,6 +4,10 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Added
+
+- **A chord finder on the piano.** Type a chord's name in the Find a chord field on the piano's screen (Cm7, F♯maj9, B♭/D, G13) and its keys light up, its notes show on the staff, and Enter plays it. Play the lit keys and the screen names the chord back.
+
 ### Changed
 
 - **Clearer words on saving a song's mix.** Faders you move on a song's page are kept in your browser only. An info button beside Save as Default Mix now says so, and that saving makes your balance the song's mix for everyone, including the stems mix the project page plays.

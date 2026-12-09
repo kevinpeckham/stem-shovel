@@ -78,6 +78,12 @@ describe("StaffReadout", () => {
 		expect(staff.querySelectorAll("g line")).toHaveLength(5 + 1);
 		expect(staff).toHaveTextContent("♯");
 	});
+	test("a guide (a chord to play, from the piano's chord finder) is drawn in the guide's color, not the sounding one", () => {
+		render(StaffReadout, { props: { notes: spellChord([60, 63, 67], false), guide: true } });
+		const staff = screen.getByRole("img", { name: /On the staff/ });
+		expect(staff.querySelectorAll("ellipse.fill-sky-300")).toHaveLength(3);
+		expect(staff.querySelectorAll(".fill-accent")).toHaveLength(0);
+	});
 	test("lights the note an arpeggiator is on", () => {
 		render(StaffReadout, { props: { notes: spellChord([60, 64, 67], false), activeMidi: 64 } });
 		const staff = screen.getByRole("img", { name: /On the staff/ });
