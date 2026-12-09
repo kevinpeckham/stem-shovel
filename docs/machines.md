@@ -439,8 +439,34 @@ record. One measure has been made since the port to Effect UI of
 chunk graph walked from the machine's chunk): the machine adds 72.9 kB
 gzip (211.4 kB raw) to `/tuner` in four files the page does not
 otherwise load, where Foldkit's added 102.8 kB gzip (309.6 kB raw) in
-two. The load and press timings on production (`bun run perf:routes`)
-are to be added once it has shipped.
+two.
+
+The same day, `bun run perf:routes` on the `dev` branch's preview
+deployment (a production build, v0.302.0's tree with the port) against
+production as it stood that morning, on Foldkit. Two hosts, so the
+control matters: `/metronome`, which has no tuner, painted 36 ms later
+on the preview (240 → 276 ms), and a difference of that order is the
+hosts'. Medians of five runs (desktop) and three (throttled phone):
+
+| Measure                                    | On Foldkit | On Effect UI |
+| ------------------------------------------ | ---------- | ------------ |
+| `/tuner`, script on the wire               | 341.1 kB   | 307.1 kB     |
+| Fetched by a press in the first moment     | 112.2 kB   | 78.5 kB      |
+| `/tuner` press, first moment, desktop      | 42 ms      | 24 ms        |
+| `/tuner` press, first moment, phone        | 985 ms     | 673 ms       |
+| `/tuner` press, settled, desktop           | 19 ms      | 21 ms        |
+| `/tuner` press, settled, phone             | 68 ms      | 61 ms        |
+| Home page press, scrolled to, desktop      | 22 ms      | 20 ms        |
+| Home page press, scrolled to, phone        | 91 ms      | 205 ms       |
+| Five seconds of listening, script, desktop | 198 ms     | 165 ms       |
+| Five seconds of listening, script, phone   | 650 ms     | 606 ms       |
+| Heap while listening, desktop              | 12.5 MB    | 8.6 MB       |
+
+One figure went the wrong way: the home page's press on the throttled
+profile, 91 → 205 ms, the median of three runs on another host. It is
+within the gate's 150 ms of the original's (86 to 127 ms) and was not
+looked into; measure it again on production after the ship before
+reading anything into it. The button answered within 6 ms there.
 
 The one comparison that exists is the playbook's, from its spike of
 2026-12-05: this bridge and this tuner rewritten on Effect UI in a
