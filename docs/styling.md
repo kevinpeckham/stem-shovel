@@ -84,9 +84,12 @@ sort, filters); the search follows the Lightning Jar site's listing pages
   (`utils/pageQuery.ts`), so a reload, the Back button from a row's own
   page and a copied link keep it, and no load runs again. A sort or a
   value the list does not offer is ignored, so an old link still opens.
+  Kevin approved keeping the view in the address (2026-12-09).
 - **Nothing is fetched**: the filtering is in the browser over the rows
   the page already has. A list that loads only part of its table says so
-  (AI requests shows the last 50 calls and searches those).
+  (AI requests shows the last 50 calls and searches those; a search of
+  the full history on the server is not wanted for now: Kevin,
+  2026-12-09).
 - A table with sortable column headers (Songs, Sessions, Projects) keeps
   `SortHeader.svelte` and `utils/sortRows.ts`; `applyListView` sorts with
   the same function.
