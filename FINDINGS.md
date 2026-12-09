@@ -9,7 +9,7 @@ belong in CLAUDE.md or docs/, not here.
 
 ## Vercel Skew Protection can hold a browser on an old deployment through a reload (2026-12-09)
 
-- **Skew Protection is on for this project** (`skewProtectionMaxAge`
+- **Skew Protection was on for this project** (`skewProtectionMaxAge`
   43200, twelve hours; read with `vercel api /v9/projects/stem-shovel`).
   The Vercel adapter then adds a route that sets `__vdpl=<deployment id>`
   (`Path=/; HttpOnly`) on every document response, and Vercel sends a
@@ -36,6 +36,14 @@ belong in CLAUDE.md or docs/, not here.
   at the old deployment's request log for the browser's user agent.
 - **To release one browser:** delete the `__vdpl` cookie (DevTools,
   Application, Cookies) and reload.
+- **Switched off the same day** on Kevin's word:
+  `vercel api /v9/projects/stem-shovel -X PATCH -F skewProtectionMaxAge=0`.
+  It took effect at once, with no deploy: a request carrying an old
+  deployment's cookie got the current release within twenty seconds, on
+  production and staging. A build made after that sets no cookie. Leave
+  it off unless the pinning is understood: the app's own handling of a
+  new version (docs/environment.md, "Deploys and open tabs") does not
+  need it.
 
 ## SvelteKit 3: `replaceState` is deprecated, answers with a promise, and its replacement runs the navigation hooks (2026-12-08)
 
