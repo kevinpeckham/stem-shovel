@@ -445,6 +445,18 @@ end at the edge, an arpeggiator's note lit white with a halo), fed by
 G♭) spells in flats and anything else in sharps. The chord player's
 circle keeps its own embedded drawing (its geometry is the hole's).
 
+Larger since 2026-12-09 (a request of 2026-10-23: "the notes are hard to
+read on the Piano display, make the staff larger"). The picture is 1.75
+times the drawing's units (`SCALE`): 196 by 144 px where it was 112 by
+82, the lines 8.4 px apart (4.8) and a head 13 px wide (7.5). The clef is
+the staff's own height and stands on its lines, which run under it as on
+a printed staff; it was a 7 px mark beside them. It is still a character
+of whatever font the device has for it, so its exact place varies a
+little by system. The screen is 170 px tall with it (108), and its name
+and status give way (from 12rem, the status line wrapping) so the screen
+stays one row from the width the staff shows at; as wide as its text, the
+name block pushed the larger staff to a row of its own below 600 px.
+
 ## Arpeggiator (built 2026-10-04)
 
 Kevin's ask: the chord player's arpeggiator on the piano. The arpeggiator

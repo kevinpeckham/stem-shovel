@@ -631,7 +631,9 @@
 			? ''
 			: '[&>*]-(opacity-25)'}"
 	>
-		<div>
+		<!-- The name and status take the room the staff and the chord leave (from 12rem), their line of status wrapping,
+		     so the screen stays one row from the width the staff shows at: as wide as its text, it pushed the staff to a row below. -->
+		<div class="min-w-0 grow shrink basis-48">
 			<div class="text-24px @xl-text-32px leading-none">{instrumentLabel(piano.instrument)}</div>
 			{#if presetLine}
 				<div

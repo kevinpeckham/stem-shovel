@@ -89,7 +89,6 @@ Noticed while working and put to Kevin; he has not said yes to any.
 - **BandCamp Integration** (request `ITQ0FzBSooaZzyrENlrlC`, filed 2026-10-28, approved 2026-10-28): At minimum a link from an Artist profile page; would be nice to actually connect individual project songs to their final purchase location when they are available.
 - **Public Artist Profile page** (request `QpaCWqZbMF5Jq4Go-bpLz`, filed 2026-10-28, approved 2026-10-28): A page where the public can learn about a band.
 - **Name Chords on Piano** (request `V8KL9jopR9ej4ew3Xi3Uw`, filed 2026-10-23, approved 2026-10-28): When a chord is played on the piano, it should show the chord name.
-- **Make the staff larger on the Piano** (request `GegD1w6Hhnc05QRIb-UM_`, filed 2026-10-23, approved 2026-10-28): The notes are hard to read on the Piano display, make the staff larger.
 - **Chord Finder** (request `yjnB0XAr_ZgEYGrhIPG8N`, filed 2026-10-23, approved 2026-10-28): Add a chord finder experience to the app
 - **Convert PDF Engravings to MusicXML** (request `8Hi0BtviGbuqBSv3zVH08`, filed 2026-10-23, approved 2026-10-28): Be able to convert uploaded PDFs of musical notation to MusicXML format.
 - **Enable loop play for stem player** (request `45l9g4wfaR_TwAkg7BCep`, filed 2026-10-17, approved 2026-10-17): Support looping playback for song sections or custom highlighted sections in chord player

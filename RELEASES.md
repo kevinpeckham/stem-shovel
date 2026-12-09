@@ -4,6 +4,10 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Changed
+
+- **The staff on the piano is larger.** The notes you play show on a staff about one and three-quarter times the size it was, with a full-size clef, so they are easier to read.
+
 ## [0.299.0] - 2026-12-09
 
 ### Added

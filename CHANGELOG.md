@@ -8,6 +8,10 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Changed
+
+- **The piano's staff is larger** (feature request `GegD1w6Hhnc05QRIb-UM_`, 2026-10-23: "the notes are hard to read on the Piano display"). `StaffReadout` draws its picture at 1.75 times the drawing's units: 196 × 144 px where it was 112 × 82, the lines 8.4 px apart (4.8), a head 13 px wide (7.5). The clef is the staff's own height, centered on the middle line, with the lines running under it; it was a 7 px italic mark to their left. The piano's screen is 170 px tall with it (108). Its name and status now give way (`grow shrink basis-48`, the status line wrapping), so the screen stays one row at the 576 px container the staff first shows at; without that the larger staff dropped to a second row there (230 px). The component had no tests: five now. Seen with `.screenshots/piano-staff.mjs` at 1280, 700 and 640 px, and at 390 (no staff, as before). The clef is a font's character: seen in Chromium on Linux only. Record in docs/piano.md; the request leaves docs/backlog.md.
+
 ## [0.299.0] - 2026-12-09
 
 ### Added
