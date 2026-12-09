@@ -33,6 +33,14 @@ const at = (model: Model): Cursor => begin().given(model);
 const off: Model = begin().model;
 const hovering: Model = begin({ ...flags, startOnHover: true }).model;
 const host = (event: HostEvent) => Message.ReceivedHostEvent({ event });
+/** The input has opened: the default microphone by its name, unless told otherwise. */
+const opened = (source: "host" | "microphone" = "microphone", label = "Built-in Microphone") =>
+	Message.SucceededAcquireInput({ source, label });
+const builtIn = { id: "built-in", label: "Built-in Microphone" };
+const scarlett = { id: "interface-1", label: "Scarlett 2i2" };
+const listed = Message.ListedInputs({ inputs: [builtIn, scarlett] });
+const chose = (inputId: string | null) => host(HostEvent.ChoseInput({ inputId }));
+const offeredNow = (isOffered: boolean) => Message.ChangedOfferedInput({ isOffered });
 const heard = (frequency: number, level = 0.5) =>
 	Message.MeasuredInput({ level, maybeFrequency: Option.some(frequency) });
 const silence = (level = 0) => Message.MeasuredInput({ level, maybeFrequency: Option.none() });
@@ -55,9 +63,14 @@ const run = (from: Model, ...messages: Message[]): Model =>
 	messages.reduce((s, message) => settle(s.send(message)), at(from)).model;
 /** The cursor after one message from this Model: its `.model`, `.pending` and `.subscriptions`. */
 const after = (from: Model, message: Message): Cursor => at(from).send(message);
-const listening: Model = run(off, host(HostEvent.PressedPower()), Message.SucceededAcquireInput());
+const listening: Model = run(off, host(HostEvent.PressedPower()), opened());
+/** Listening to the host's own input (the Practice Amp's), on automatic. */
+const listeningToHost: Model = run(off, host(HostEvent.PressedPower()), opened("host", ""));
 /** Whether the Model asks for the input: its Subscription is running. */
-const holdsInput = (model: Model) => at(model).subscriptions.includes("input");
+const isInputKey = (key: string) => key.startsWith("input:");
+const holdsInput = (model: Model) => at(model).subscriptions.some(isInputKey);
+/** The key of the input's Subscription as it runs now: it carries the start's number and the input chosen. */
+const inputKey = (s: Cursor) => s.subscriptions.find(isInputKey) ?? "input";
 const starting = (attempt: number, isSlow = false) => TunerState.Starting({ attempt, isSlow });
 /** The pending Commands, by name and arguments. */
 const named = (s: Cursor) =>
@@ -76,7 +89,7 @@ describe("the tuner machine", () => {
 	describe("its first Model", () => {
 		test("draws what the server draws, with the saved tuning and A4", () => {
 			expect(toSnapshot(off)).toEqual(offSnapshot(DEFAULT_TUNER_PREFERENCES));
-			const saved = { tuningId: "banjo-open-g", a4: 442 };
+			const saved = { tuningId: "banjo-open-g", a4: 442, input: scarlett };
 			expect(toSnapshot(begin({ ...flags, ...saved }).model)).toEqual(offSnapshot(saved));
 		});
 
@@ -102,6 +115,9 @@ describe("the tuner machine", () => {
 				[{ _tag: "ChoseTuning", tuningId: "drop-d" }],
 				[{ _tag: "TypedA4", a4: 442 }, { _tag: "CommittedA4" }],
 				[{ _tag: "ChoseTuning", tuningId: "drop-d" }, press],
+				[{ _tag: "ChoseInput", inputId: "interface-1" }],
+				[{ _tag: "ChoseInput", inputId: null }, press],
+				[press, { _tag: "ChoseInput", inputId: "interface-1" }],
 			];
 			const first = toSnapshot(hovering);
 			for (const events of sequences) {
@@ -122,7 +138,7 @@ describe("the tuner machine", () => {
 			const keys = at(listening).send(
 				host(HostEvent.ChoseTuning({ tuningId: "bass-5" })),
 			).subscriptions;
-			expect(keys).toContain("input");
+			expect(keys.some(isInputKey)).toBe(true);
 			expect(keys.find((key) => key.startsWith("readings"))).not.toBe(
 				at(listening).subscriptions.find((key) => key.startsWith("readings")),
 			);
@@ -134,7 +150,7 @@ describe("the tuner machine", () => {
 			const autostarted = begin({ ...flags, autostart: true });
 			expect(autostarted.model.tuner).toEqual(starting(1));
 			expect(named(autostarted)).toEqual(timerFor(1));
-			expect(autostarted.subscriptions).toContain("input");
+			expect(autostarted.subscriptions).toEqual(["input:1,null"]);
 		});
 	});
 
@@ -143,13 +159,13 @@ describe("the tuner machine", () => {
 			story((s) => {
 				s.send(host(HostEvent.PressedPower()));
 				expect(toSnapshot(s.model)).toMatchObject({ starting: true, running: false });
-				expect(s.subscriptions).toEqual(["input"]);
+				expect(s.subscriptions).toEqual(["input:1,null"]);
 				s.expectExact(WaitBeforeSlowStartHint.make({ attempt: 1 }));
 				timerSetAside(s);
 				s.send(host(HostEvent.PressedPower()));
 				expect(s.model.tuner).toEqual(starting(1));
 				s.expectNone();
-				s.subscription("input", Message.SucceededAcquireInput());
+				s.subscription(inputKey(s), opened());
 				expect(toSnapshot(s.model)).toMatchObject({ starting: false, running: true });
 				s.send(host(HostEvent.PressedPower()));
 				expect(s.model.tuner).toEqual(TunerState.Off());
@@ -164,7 +180,7 @@ describe("the tuner machine", () => {
 				s.send(host(HostEvent.PressedPower()));
 				timerSetAside(s);
 				s.subscription(
-					"input",
+					inputKey(s),
 					Message.FailedAcquireInput({ reason: "Requested device not found" }),
 				);
 				expect(toSnapshot(s.model)).toMatchObject({
@@ -193,7 +209,7 @@ describe("the tuner machine", () => {
 			story((s) => {
 				s.send(host(HostEvent.RequestedStart()));
 				timerSetAside(s);
-				s.subscription("input", Message.SucceededAcquireInput());
+				s.subscription(inputKey(s), opened());
 				s.send(host(HostEvent.RequestedStop({ isManual: false })));
 				expect(s.model.tuner).toEqual(TunerState.Off());
 				expect(s.model.isManuallyOff).toBe(false);
@@ -216,8 +232,8 @@ describe("the tuner machine", () => {
 				expect(s.model.tuner).toEqual(TunerState.Off());
 				expect(s.subscriptions).toEqual([]);
 				// The Subscription has ended, so its message can only arrive late: it changes nothing.
-				expect(() => s.subscription("input", Message.SucceededAcquireInput())).toThrow();
-				s.send(Message.SucceededAcquireInput());
+				expect(() => s.subscription(inputKey(s), opened())).toThrow();
+				s.send(opened());
 				expect(toSnapshot(s.model).running).toBe(false);
 			});
 		});
@@ -240,7 +256,7 @@ describe("the tuner machine", () => {
 				s.send(host(HostEvent.EnteredPage()));
 				expect(s.model.tuner).toEqual(starting(1));
 				timerSetAside(s);
-				s.subscription("input", Message.SucceededAcquireInput());
+				s.subscription(inputKey(s), opened());
 				s.send(host(HostEvent.EnteredPage()));
 				expect(toSnapshot(s.model).running).toBe(true);
 				s.send(host(HostEvent.PressedPower()));
@@ -263,7 +279,7 @@ describe("the tuner machine", () => {
 		test("switches the tuner off with a sentence that says so, and lets the input go", () => {
 			story(
 				(s) => {
-					s.subscription("readings:40", Message.LostInput());
+					s.subscription("readings:40,true", Message.LostInput());
 					expect(toSnapshot(s.model)).toMatchObject({
 						running: false,
 						starting: false,
@@ -297,7 +313,7 @@ describe("the tuner machine", () => {
 				s.resolve(WaitBeforeSlowStartHint, waited(1));
 				expect(s.model.tuner).toEqual(starting(1, true));
 				expect(toSnapshot(s.model)).toMatchObject({ starting: true, waiting: true });
-				s.subscription("input", Message.SucceededAcquireInput());
+				s.subscription(inputKey(s), opened());
 				expect(toSnapshot(s.model)).toMatchObject({ running: true, waiting: false });
 			});
 			const slow = run(off, host(HostEvent.PressedPower()), waited(1));
@@ -314,7 +330,7 @@ describe("the tuner machine", () => {
 			const second = run(
 				off,
 				host(HostEvent.PressedPower()),
-				Message.SucceededAcquireInput(),
+				opened(),
 				host(HostEvent.PressedPower()),
 				host(HostEvent.PressedPower()),
 			);
@@ -335,13 +351,13 @@ describe("the tuner machine", () => {
 		test("the needle jumps to a new note and settles on the same one", () => {
 			story((s) => {
 				// 112 Hz is A2 +31 cents: more than 30 from a needle at rest, so it snaps.
-				s.subscription("readings:40", heard(112));
+				s.subscription("readings:40,true", heard(112));
 				expect(toSnapshot(s.model).needle).toBeCloseTo(31.2, 1);
 				// 111.5 Hz is A2 +23.4 cents, within 30 of the needle: it moves 35% of the way there.
-				s.subscription("readings:40", heard(111.5));
+				s.subscription("readings:40,true", heard(111.5));
 				expect(toSnapshot(s.model).needle).toBeCloseTo(28.5, 1);
 				// 110 Hz is A2 itself, 28.5 from the needle: still settling.
-				s.subscription("readings:40", heard(110));
+				s.subscription("readings:40,true", heard(110));
 				expect(toSnapshot(s.model).needle).toBeCloseTo(18.5, 1);
 			}, listening);
 		});
@@ -380,7 +396,7 @@ describe("the tuner machine", () => {
 				heard(112),
 				host(HostEvent.RequestedStop({ isManual: false })),
 				host(HostEvent.RequestedStart()),
-				Message.SucceededAcquireInput(),
+				opened(),
 			);
 			expect(toSnapshot(restarted)).toMatchObject({ frequency: null, needle: 0, level: 0 });
 		});
@@ -449,7 +465,7 @@ describe("the tuner machine", () => {
 			story((s) => {
 				s.send(host(HostEvent.ChoseTuning({ tuningId: "mandolin" })));
 				expect(toSnapshot(s.model).tuningId).toBe("mandolin");
-				s.expectExact(SavePreferences.make({ tuningId: "mandolin", a4: 440 }));
+				s.expectExact(SavePreferences.make({ tuningId: "mandolin", a4: 440, input: null }));
 				s.resolve(SavePreferences, Message.CompletedSavePreferences());
 			});
 		});
@@ -461,7 +477,7 @@ describe("the tuner machine", () => {
 				expect(toSnapshot(s.model).a4).toBe(442);
 				s.expectNone();
 				s.send(host(HostEvent.CommittedA4()));
-				s.expectExact(SavePreferences.make({ tuningId: "standard", a4: 442 }));
+				s.expectExact(SavePreferences.make({ tuningId: "standard", a4: 442, input: null }));
 				s.resolve(SavePreferences, Message.CompletedSavePreferences());
 			});
 		});
@@ -474,9 +490,171 @@ describe("the tuner machine", () => {
 				s.send(host(HostEvent.TypedA4({ a4: null })));
 				expect(toSnapshot(s.model).a4).toBe(443);
 				s.send(host(HostEvent.CommittedA4()));
-				s.expectExact(SavePreferences.make({ tuningId: "standard", a4: 443 }));
+				s.expectExact(SavePreferences.make({ tuningId: "standard", a4: 443, input: null }));
 				s.resolve(SavePreferences, Message.CompletedSavePreferences());
 			});
+		});
+	});
+
+	describe("the input", () => {
+		test("with none chosen by hand a start asks for automatic; with one chosen, for that device", () => {
+			expect(toSnapshot(off)).toMatchObject({ input: null, inputs: [], hearing: null });
+			expect(after(off, host(HostEvent.PressedPower())).subscriptions).toEqual(["input:1,null"]);
+			const saved = begin({ ...flags, input: scarlett });
+			expect(toSnapshot(saved.model).input).toEqual(scarlett);
+			expect(saved.send(host(HostEvent.PressedPower())).subscriptions).toEqual([
+				'input:1,"interface-1"',
+			]);
+		});
+
+		test("once open, the tuner says what it hears: a microphone by its name, or the host's own input", () => {
+			expect(toSnapshot(listening).hearing).toEqual({
+				source: "microphone",
+				label: "Built-in Microphone",
+			});
+			expect(toSnapshot(listeningToHost).hearing).toEqual({ source: "host", label: "" });
+			const stopped = run(listening, host(HostEvent.PressedPower()));
+			expect(toSnapshot(stopped).hearing).toBeNull();
+		});
+
+		test("the browser's inputs are listed while it listens, and the list is kept when it is switched off", () => {
+			expect(at(off).subscriptions).not.toContain("inputs");
+			expect(at(listening).subscriptions).toContain("inputs");
+			const withList = run(listening, listed);
+			expect(toSnapshot(withList).inputs).toEqual([builtIn, scarlett]);
+			const stopped = run(withList, host(HostEvent.PressedPower()));
+			expect(toSnapshot(stopped).inputs).toEqual([builtIn, scarlett]);
+			expect(at(stopped).subscriptions).toEqual([]);
+		});
+
+		test("choosing an input while listening saves it with its name and starts again on it", () => {
+			story(
+				(s) => {
+					s.send(chose("interface-1"));
+					expect(s.model.tuner).toEqual(starting(2));
+					expect(toSnapshot(s.model).input).toEqual(scarlett);
+					expect(s.subscriptions).toEqual(['input:2,"interface-1"']);
+					expect(named(s)).toEqual([
+						...timerFor(2),
+						{
+							name: "SavePreferences",
+							args: { tuningId: "standard", a4: 440, input: scarlett },
+						},
+					]);
+					s.resolve(SavePreferences, Message.CompletedSavePreferences());
+					timerSetAside(s);
+					s.subscription(inputKey(s), opened("microphone", "Scarlett 2i2"));
+					expect(toSnapshot(s.model).hearing).toEqual({
+						source: "microphone",
+						label: "Scarlett 2i2",
+					});
+				},
+				run(listening, listed),
+			);
+		});
+
+		test("choosing automatic again forgets the device and starts again on whatever automatic gives", () => {
+			const chosen = run(
+				listening,
+				listed,
+				chose("interface-1"),
+				opened("microphone", "Scarlett 2i2"),
+			);
+			const back = after(chosen, chose(null));
+			expect(toSnapshot(back.model).input).toBeNull();
+			expect(back.model.tuner).toEqual(starting(3));
+			expect(back.subscriptions).toEqual(["input:3,null"]);
+		});
+
+		test("choosing the input it already has changes nothing and starts nothing", () => {
+			expect(after(listening, chose(null)).model).toBe(listening);
+			const chosen = run(
+				listening,
+				listed,
+				chose("interface-1"),
+				opened("microphone", "Scarlett 2i2"),
+			);
+			expect(after(chosen, chose("interface-1")).model).toBe(chosen);
+		});
+
+		test("choosing an input while off only saves it: no microphone is opened by the choice", () => {
+			story(
+				(s) => {
+					s.send(chose("interface-1"));
+					expect(s.model.tuner).toEqual(TunerState.Off());
+					expect(s.subscriptions).toEqual([]);
+					s.expectExact(SavePreferences.make({ tuningId: "standard", a4: 440, input: scarlett }));
+					s.resolve(SavePreferences, Message.CompletedSavePreferences());
+				},
+				run(listening, listed, host(HostEvent.PressedPower())),
+			);
+		});
+
+		test("after a start that failed, choosing another input is the next try", () => {
+			const failed = run(
+				begin({ ...flags, input: scarlett }).model,
+				host(HostEvent.PressedPower()),
+				Message.FailedAcquireInput({ reason: "The chosen input is not connected." }),
+			);
+			const next = after(failed, chose(null));
+			expect(next.model.tuner).toEqual(starting(2));
+			expect(next.subscriptions).toEqual(["input:2,null"]);
+		});
+
+		test("an input the list does not have is kept by its id, with the name it was saved with or none", () => {
+			const saved = begin({ ...flags, input: scarlett }).model;
+			expect(toSnapshot(run(saved, chose("unlisted"))).input).toEqual({
+				id: "unlisted",
+				label: "",
+			});
+			// A list that no longer has the chosen input leaves the choice, and its name, alone.
+			expect(toSnapshot(run(saved, Message.ListedInputs({ inputs: [builtIn] }))).input).toEqual(
+				scarlett,
+			);
+		});
+
+		test("on automatic, the host offering its own input while a microphone is open moves the tuner to it", () => {
+			const moved = after(listening, offeredNow(true));
+			expect(moved.model.tuner).toEqual(starting(2));
+			expect(moved.subscriptions).toEqual(["input:2,null"]);
+			expect(named(moved)).toEqual(timerFor(2));
+			// Already on the host's input: nothing to move to.
+			expect(after(listeningToHost, offeredNow(true)).model).toBe(listeningToHost);
+		});
+
+		test("on automatic, the host withdrawing its input switches the tuner off, and not by hand: no microphone is opened unasked", () => {
+			const withdrawn = after(listeningToHost, offeredNow(false));
+			expect(withdrawn.model.tuner).toEqual(TunerState.Off());
+			expect(withdrawn.model.isManuallyOff).toBe(false);
+			expect(withdrawn.subscriptions).toEqual([]);
+			// Listening to a microphone, there was nothing of the host's to lose.
+			expect(after(listening, offeredNow(false)).model).toBe(listening);
+		});
+
+		test("with an input chosen by hand, or when not listening, what the host offers changes nothing", () => {
+			const chosen = run(
+				listening,
+				listed,
+				chose("interface-1"),
+				opened("microphone", "Scarlett 2i2"),
+			);
+			expect(after(chosen, offeredNow(true)).model).toBe(chosen);
+			expect(after(off, offeredNow(true)).model).toBe(off);
+			const startingNow = after(off, host(HostEvent.PressedPower())).model;
+			expect(run(startingNow, offeredNow(true))).toEqual(startingNow);
+		});
+
+		test("the readings watch what the host offers only on automatic: choosing a device starts them again without the watch", () => {
+			const readingsKey = (model: Model) =>
+				at(model).subscriptions.find((key) => key.startsWith("readings"));
+			expect(readingsKey(listening)).toBe("readings:40,true");
+			const chosen = run(
+				listening,
+				listed,
+				chose("interface-1"),
+				opened("microphone", "Scarlett 2i2"),
+			);
+			expect(readingsKey(chosen)).toBe("readings:40,false");
 		});
 	});
 
@@ -488,7 +666,7 @@ describe("the tuner machine", () => {
 				host(HostEvent.RequestedStop({ isManual: false })),
 				host(HostEvent.RequestedStop({ isManual: true })),
 				host(HostEvent.EnteredPage()),
-				Message.SucceededAcquireInput(),
+				opened(),
 				Message.FailedAcquireInput({ reason: "No." }),
 				Message.LostInput(),
 				heard(110),
@@ -498,8 +676,26 @@ describe("the tuner machine", () => {
 					WaitBeforeSlowStartHint,
 					{ success: ({ attempt }: { attempt: number }) => [waited(attempt)] },
 				],
+				[SavePreferences, { success: () => [Message.CompletedSavePreferences()] }],
 			],
 		} as const;
+		/** The same with the input's own moves: more of them, so explored less deep. */
+		const inputMoves = {
+			...moves,
+			messages: [
+				...moves.messages,
+				opened("host", ""),
+				listed,
+				chose("interface-1"),
+				chose(null),
+				offeredNow(true),
+				offeredNow(false),
+			],
+		} as const;
+		const explorations = [
+			{ ...moves, depth: 8 },
+			{ ...inputMoves, depth: 5 },
+		];
 		const starts: Flags[] = [
 			flags,
 			{ ...flags, startOnHover: true },
@@ -507,16 +703,16 @@ describe("the tuner machine", () => {
 		];
 
 		test("the input is wanted exactly while starting or listening", () => {
-			for (const from of starts) {
-				const explored = Story.explore(TunerLogic, from, {
-					...moves,
-					invariant: (current) =>
-						current.subscriptions().includes("input") ===
-						(current.model.tuner._tag === "Starting" || current.model.tuner._tag === "Listening"),
-					depth: 8,
-				});
-				expect(explored.states).toBeGreaterThan(300);
-			}
+			for (const from of starts)
+				for (const exploration of explorations) {
+					const explored = Story.explore(TunerLogic, from, {
+						...exploration,
+						invariant: (current) =>
+							current.subscriptions().some(isInputKey) ===
+							(current.model.tuner._tag === "Starting" || current.model.tuner._tag === "Listening"),
+					});
+					expect(explored.states).toBeGreaterThan(300);
+				}
 		});
 
 		test("only a press, start() or a permitted hover ever asks for the input", () => {
@@ -524,15 +720,16 @@ describe("the tuner machine", () => {
 				message._tag === "ReceivedHostEvent" &&
 				(message.event._tag === "PressedPower" ||
 					message.event._tag === "RequestedStart" ||
-					(message.event._tag === "EnteredPage" && before.startsOnHover && !before.isManuallyOff));
-			for (const from of starts) {
-				Story.explore(TunerLogic, from, {
-					...moves,
-					transition: ({ before, message, after }) =>
-						wantsInput(before) || !wantsInput(after) || asks(before, message),
-					depth: 8,
-				});
-			}
+					(message.event._tag === "EnteredPage" && before.startsOnHover && !before.isManuallyOff) ||
+					// Choosing another input is the way out of a start that failed on the one chosen.
+					(message.event._tag === "ChoseInput" && before.tuner._tag === "Failed"));
+			for (const from of starts)
+				for (const exploration of explorations)
+					Story.explore(TunerLogic, from, {
+						...exploration,
+						transition: ({ before, message, after }) =>
+							wantsInput(before) || !wantsInput(after) || asks(before, message),
+					});
 		});
 	});
 });

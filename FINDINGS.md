@@ -7,6 +7,36 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## Effect UI's `Story.explore` and a Model with an `Option` in it (2026-12-09)
+
+- **`Story.explore` merges only records of plain data.** An `Option`, a
+  `Date` or a class instance is opaque to it, and a record holding one
+  merges only with a record holding the same object. The tuner's Model
+  gained one `Schema.Option` at its top level (the input chosen by hand)
+  and the exploration that had passed at depth 8 ran out of its 10,000
+  states at depth 6: every state it reached counted as new. The error
+  only says the budget ran out; the rule is in the comment on
+  `Story.explore` in `effect/dist/ui/testing/Story.d.ts`. A value every
+  state carries is `Schema.NullOr`; an `Option` is fine for what only
+  some states hold (`machines/tuner/machine.ts`, `input`). Found adding
+  the tuner's Input menu.
+- **A wider set of messages wants its own, smaller depth.** Six more
+  messages at depth 6 took four seconds a run and timed out in a full
+  suite; the tuner's tests explore the original nine at depth 8 and the
+  fifteen at depth 5.
+
+## A `disabled` button drops the keyboard's focus (2026-12-09)
+
+- **Disabling the button that was just pressed loses the person's place.**
+  The tuner's switch was `disabled` while the tuner started: in most
+  browsers the focus then falls to the document, and the next Tab starts
+  from the top of the page. `aria-disabled="true"` says the same to a
+  screen reader and keeps the focus; the press must then be ignored by
+  the code (the tuner machine ignores one while it starts). jsdom keeps
+  the focus on a disabled button, so a component test must assert the
+  attribute, not `document.activeElement` alone
+  (`TunerMachine.svelte.test.ts`). From the tuner pilot's gate review.
+
 ## Foldkit became Effect UI, inside `effect` (2026-12-09)
 
 - **Effect UI is not a package of its own.** It ships inside `effect`

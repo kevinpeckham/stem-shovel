@@ -202,6 +202,10 @@ check and the tests without any secret.
   `src/lib/machines/` and drawn by the component (docs/machines.md);
   `Tuner.svelte`, the component it replaced, was kept unrendered until
   the pilot's gate was passed on 2026-12-09 and is removed.
+  Its settings choose the input, and beside a practice amp it follows
+  the amp's input (docs/machines.md, "The tuner's input");
+  `TunerPanel.svelte` is that tuner in a panel on the song page and in
+  Dawn.
 - `src/lib/audio/metronome.svelte.ts`, `Metronome.svelte`,
   `src/lib/audio/lookahead.ts` — the metronome: one engine per page (a
   lookahead scheduler on the Web Audio clock, shared with the drum

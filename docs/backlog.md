@@ -75,7 +75,6 @@ Noticed while working and put to Kevin; he has not said yes to any.
 - **Public Artist Profile page** (request `QpaCWqZbMF5Jq4Go-bpLz`, filed 2026-10-28, approved 2026-10-28): A page where the public can learn about a band.
 - **Convert PDF Engravings to MusicXML** (request `8Hi0BtviGbuqBSv3zVH08`, filed 2026-10-23, approved 2026-10-28): Be able to convert uploaded PDFs of musical notation to MusicXML format.
 - **Adjust gain at clip level** (request `vlwr9MrzkLpbgm0glCiwo`, filed 2026-10-16, approved 2026-10-16): Hold alt and drag a clip up and down to adjust gain.
-- **Control Input Source on Guitar Tuner** (request `luPSDSo446axV9aOxNMlW`, filed 2026-10-16, approved 2026-10-16): Be able to manually select input source for guitar tuner. Automatically set source to practice amp if practice amp is on especially on a pages like studio, stem player, and idea recorder where contex…
 - **Visual Clipping Flags** (request `bjqizD1DbVxKdyBBfTWmI`, filed 2026-09-29, approved 2026-10-01): When mass-exporting, particularly with something like a mix group, particularly when you're resetting levels to make the most robust stems rather than stems that sit at a mixed level, it's easy to cl…
 - **Project management** (request `jHP4gvsR-XsUGI4DzZdcA`, filed 2026-09-27, approved 2026-09-28): Deadlines, to-dos, important dates inside Projects
 - **DAW Synching** (request `02eHik5faDG6HTWKqHtQC`, filed 2026-09-27, approved 2026-09-28): DAW source file storage an synching

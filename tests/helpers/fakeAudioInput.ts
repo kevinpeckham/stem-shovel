@@ -6,7 +6,7 @@ import { vi } from "vite-plus/test";
  * a stream of one track, `AudioContext` makes analysers that read whatever
  * `play` sets (a sine) or `playRecording` and `seek` set (a recording, the
  * window that starts where `seek` put it), and every connect, disconnect,
- * track stop and context close is counted. `holdPrompt` keeps the permission prompt open until the test
+ * track stop and context close is counted; `setDevices` is what the browser lists. `holdPrompt` keeps the permission prompt open until the test
  * answers it. Call `restore` after each test.
  */
 type Signal = { frequency: number; amplitude: number };
@@ -24,6 +24,8 @@ export function fakeAudioInput() {
 		contextError: null as Error | null,
 		analyserError: null as Error | null,
 		heldPrompt: null as ((answer: "allow" | "deny") => void) | null,
+		devices: [] as { kind: string; deviceId: string; label: string }[],
+		deviceListeners: new Set<() => void>(),
 	};
 
 	function node() {
@@ -77,7 +79,10 @@ export function fakeAudioInput() {
 			stop: () => void state.stoppedTracks++,
 		};
 		tracks.push(track);
-		return { getTracks: () => [track] };
+		return {
+			getTracks: () => [track],
+			getAudioTracks: () => [{ ...track, label: "Fake microphone" }],
+		};
 	};
 	const getUserMedia = vi.fn(
 		() =>
@@ -92,7 +97,16 @@ export function fakeAudioInput() {
 
 	const define = (name: string, value: unknown) =>
 		Object.defineProperty(navigator, name, { configurable: true, value });
-	define("mediaDevices", { getUserMedia });
+	define("mediaDevices", {
+		getUserMedia,
+		enumerateDevices: () => Promise.resolve(state.devices),
+		addEventListener: (type: string, listener: () => void) => {
+			if (type === "devicechange") state.deviceListeners.add(listener);
+		},
+		removeEventListener: (_type: string, listener: () => void) => {
+			state.deviceListeners.delete(listener);
+		},
+	});
 	define("audioSession", state.session);
 	vi.stubGlobal("AudioContext", FakeAudioContext);
 
@@ -141,6 +155,18 @@ export function fakeAudioInput() {
 			getUserMedia.mockImplementation(() =>
 				Promise.reject(Object.assign(new Error(message), { name })),
 			),
+		/** What `enumerateDevices` answers from now on; `announce` tells the listeners of `devicechange`. */
+		setDevices: (
+			devices: { kind: string; deviceId: string; label: string }[],
+			announce = false,
+		) => {
+			state.devices = devices;
+			if (announce) state.deviceListeners.forEach((listener) => listener());
+		},
+		/** How many listeners of `devicechange` are attached now. */
+		get deviceListeners() {
+			return state.deviceListeners.size;
+		},
 		/** Every microphone track opened so far ends, as when the device is unplugged. */
 		unplug: () => tracks.forEach((track) => (track.readyState = "ended")),
 		audioContextThrows: (error: Error) => {

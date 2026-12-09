@@ -11,7 +11,7 @@
 // A press is measured three ways: "early" (the first moment the button works), "settled" (the
 // page left alone, then pressed) and "inview" (the tuner scrolled into view, three seconds as a
 // person takes to aim, then pressed). `pressToAck` is the click to the button answering at all
-// (disabled, reading "Starting…", or on); `pressToOn` the click to the tuner listening.
+// (busy, reading "Starting…", or on); `pressToOn` the click to the tuner listening.
 //
 // PERF_BASE (default production), PERF_RUNS (default 5; a throttled measure runs at most 3),
 // PERF_ROUTES (a comma list, to measure only some of the pages),

@@ -48,6 +48,11 @@
 		 * a docked panel given a height (`h-full`), whose body has to scroll; floating, the body scrolls as ever.
 		 */
 		scrollsWithPage?: boolean;
+		/**
+		 * Where the panel opens while no place is remembered for it: the top right (the default), or the top left for
+		 * one that opens beside another (a tuner beside the amp it listens to, which it would otherwise cover).
+		 */
+		startAt?: "right" | "left";
 	}
 	let {
 		open,
@@ -64,6 +69,7 @@
 		extraClass = "",
 		keep = false,
 		scrollsWithPage = false,
+		startAt = "right",
 	}: Props = $props();
 	/** Docked in the page's flow with no scrolling of its own: `clip` keeps the root's rounded corners without making a scroll container, as `hidden` would, and the body does not scroll. */
 	let overflow = $derived(
@@ -109,7 +115,7 @@
 		} else {
 			w = Math.min(width, window.innerWidth - 48);
 			h = Math.min(height, window.innerHeight - 120);
-			x = Math.max(8, window.innerWidth - w - 24);
+			x = startAt === "left" ? 24 : Math.max(8, window.innerWidth - w - 24);
 			y = 96;
 		}
 		x = Math.max(8, Math.min(window.innerWidth - 120, x));

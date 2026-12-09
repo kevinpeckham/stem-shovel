@@ -8,6 +8,7 @@
 	import IconDrumKit from "#lib/components/IconDrumKit.svelte";
 	import Piano from "#lib/components/Piano.svelte";
 	import PracticeAmp from "#lib/components/PracticeAmp.svelte";
+	import TunerPanel from "#lib/components/TunerPanel.svelte";
 	import { amp } from "#lib/audio/amp.svelte.js";
 	import FloatingPanel from "#lib/components/FloatingPanel.svelte";
 	import IdeaDocTabs from "#lib/components/IdeaDocTabs.svelte";
@@ -1324,8 +1325,11 @@
 	let metroOpen = $state(false);
 	/** The Practice Amp's panel (docs/practice-amp.md, "The band"): a track's input, as heard. */
 	let ampOpen = $state(false);
+	/** The tuner's panel, from the amp's Tuner button: it hears the amp's input while the amp is on, and goes away with the amp's panel. */
+	let tunerOpen = $state(false);
 	function toggleAmp(e?: Event) {
 		ampOpen = !ampOpen;
+		if (!ampOpen) tunerOpen = false;
 		(e?.currentTarget as HTMLElement | null)?.blur();
 	}
 	onMount(() => {
@@ -3594,6 +3598,12 @@
 	>
 		<Metronome />
 	</FloatingPanel>
+	<!-- The tuner, from the amp's Tuner button: before the amp in the page, so that docked it sits above it. -->
+	<TunerPanel
+		open={tunerOpen}
+		storageKey="stemshovel.studio.tuner-panel"
+		onclose={() => (tunerOpen = false)}
+	/>
 	<!-- The Practice Amp's panel (docs/practice-amp.md): hosted in the Studio's context, a track takes it as heard. -->
 	<FloatingPanel
 		open={ampOpen}
@@ -3611,6 +3621,8 @@
 				presetAdmin={data.presetAdmin}
 				metronomeOpen={metroOpen}
 				onmetronome={() => (metroOpen = !metroOpen)}
+				{tunerOpen}
+				ontuner={() => (tunerOpen = !tunerOpen)}
 			/>
 		</div>
 	</FloatingPanel>

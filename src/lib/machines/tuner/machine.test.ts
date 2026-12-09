@@ -22,7 +22,7 @@ function start(live?: TunerLive) {
 	const seen: Snapshot[] = [];
 	running = startTuner({
 		container,
-		flags: { autostart: false, startOnHover: false, tuningId: "standard", a4: 440 },
+		flags: { autostart: false, startOnHover: false, tuningId: "standard", a4: 440, input: null },
 		live,
 		reportCrash: (crash) => crashes.push(crash),
 	});
@@ -133,8 +133,107 @@ describe("the tuner machine, running", () => {
 		running?.send({ _tag: "CommittedA4" });
 		await expect
 			.poll(() => localStorage.getItem("stemshovel.tuner"))
-			.toBe('{"tuningId":"drop-d","a4":442}');
-		expect(loadTunerPreferences()).toEqual({ tuningId: "drop-d", a4: 442 });
+			.toBe('{"tuningId":"drop-d","a4":442,"input":null}');
+		expect(loadTunerPreferences()).toEqual({ tuningId: "drop-d", a4: 442, input: null });
+	});
+
+	test("says what it listens to, and lists the browser's inputs once one is open", async () => {
+		fake.setDevices([
+			{ kind: "audioinput", deviceId: "default", label: "Default - Built-in Microphone" },
+			{ kind: "audioinput", deviceId: "built-in", label: "Built-in Microphone" },
+			{ kind: "audioinput", deviceId: "interface-1", label: "Scarlett 2i2" },
+		]);
+		const { last } = start();
+		expect(last()?.inputs ?? []).toEqual([]);
+		running?.send({ _tag: "PressedPower" });
+		await expect
+			.poll(() => last()?.hearing)
+			.toEqual({ source: "microphone", label: "Fake microphone" });
+		await expect
+			.poll(() => last()?.inputs)
+			.toEqual([
+				{ id: "built-in", label: "Built-in Microphone" },
+				{ id: "interface-1", label: "Scarlett 2i2" },
+			]);
+		// An interface pulled out: the list follows.
+		fake.setDevices(
+			[{ kind: "audioinput", deviceId: "built-in", label: "Built-in Microphone" }],
+			true,
+		);
+		await expect
+			.poll(() => last()?.inputs)
+			.toEqual([{ id: "built-in", label: "Built-in Microphone" }]);
+	});
+
+	test("an input chosen while listening closes the microphone that was open, opens that device, and is saved with its name", async () => {
+		fake.setDevices([{ kind: "audioinput", deviceId: "interface-1", label: "Scarlett 2i2" }]);
+		const { last } = start();
+		running?.send({ _tag: "PressedPower" });
+		await expect.poll(() => last()?.inputs.length).toBe(1);
+		running?.send({ _tag: "ChoseInput", inputId: "interface-1" });
+		await expect.poll(() => fake.getUserMedia.mock.calls.length).toBe(2);
+		expect(fake.getUserMedia.mock.calls[1]).toEqual([
+			{ audio: expect.objectContaining({ deviceId: { exact: "interface-1" } }) },
+		]);
+		// The first microphone was closed before the second opened.
+		expect(fake.stoppedTracks).toBe(1);
+		await expect.poll(() => last()?.running).toBe(true);
+		expect(last()?.input).toEqual({ id: "interface-1", label: "Scarlett 2i2" });
+		expect(loadTunerPreferences().input).toEqual({ id: "interface-1", label: "Scarlett 2i2" });
+		running?.send({ _tag: "PressedPower" });
+		await expect.poll(() => fake.stoppedTracks).toBe(2);
+	});
+
+	test("a chosen input that has gone fails with its sentence, and choosing automatic is the next try", async () => {
+		const { last } = start();
+		running?.send({ _tag: "ChoseInput", inputId: "gone" });
+		fake.rejectWith("OverconstrainedError");
+		running?.send({ _tag: "PressedPower" });
+		await expect.poll(() => last()?.error).toMatch(/^The chosen input is not connected\./);
+		fake.getUserMedia.mockImplementation(() =>
+			Promise.resolve({
+				getTracks: () => [{ readyState: "live", stop: () => {} }],
+				getAudioTracks: () => [{ label: "Built-in" }],
+			}),
+		);
+		running?.send({ _tag: "ChoseInput", inputId: null });
+		await expect.poll(() => last()?.running).toBe(true);
+		expect(last()?.error).toBeNull();
+	});
+
+	test("on automatic, the amp switched on while the microphone is open: the tuner moves to the amp and closes the microphone", async () => {
+		let amp: ReturnType<typeof fake.tap> | null = null;
+		const { last } = start({ source: () => amp });
+		running?.send({ _tag: "PressedPower" });
+		await expect.poll(() => last()?.hearing?.source).toBe("microphone");
+		amp = fake.tap();
+		await expect.poll(() => last()?.hearing?.source).toBe("host");
+		expect(fake.stoppedTracks).toBe(1);
+		expect(fake.getUserMedia).toHaveBeenCalledTimes(1);
+	});
+
+	test("on automatic, the amp switched off while the tuner listens to it switches the tuner off, and no microphone is opened", async () => {
+		let amp: ReturnType<typeof fake.tap> | null = fake.tap();
+		const { last } = start({ source: () => amp });
+		running?.send({ _tag: "RequestedStart" });
+		await expect.poll(() => last()?.hearing?.source).toBe("host");
+		amp = null;
+		await expect.poll(() => last()?.running).toBe(false);
+		expect(last()?.error).toBeNull();
+		expect(fake.disconnected).toHaveLength(1);
+		expect(fake.getUserMedia).not.toHaveBeenCalled();
+	});
+
+	test("with an input chosen by hand, the amp switching on changes nothing", async () => {
+		let amp: ReturnType<typeof fake.tap> | null = null;
+		const { last } = start({ source: () => amp });
+		running?.send({ _tag: "ChoseInput", inputId: "interface-1" });
+		running?.send({ _tag: "PressedPower" });
+		await expect.poll(() => last()?.hearing?.source).toBe("microphone");
+		amp = fake.tap();
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		expect(last()?.hearing?.source).toBe("microphone");
+		expect(fake.stoppedTracks).toBe(0);
 	});
 
 	test("a crash while listening reports the Model, and the runtime closes the microphone", async () => {

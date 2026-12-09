@@ -4,6 +4,19 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Added
+
+- **Choose what the tuner listens to.** The tuner's settings menu has an Input row: the default microphone, or any input your browser lists, such as an audio interface. Turn the tuner on first so the browser can name them. The choice is remembered on this device, and between notes the tuner's screen says what it is listening to.
+- **A tuner beside the practice amp on a song's page and in Dawn.** The amp's Tuner button opens it.
+
+### Changed
+
+- **The tuner follows the practice amp.** Wherever a tuner sits beside the amp, it listens to the amp's input while the amp is on: switch the amp on and a tuner that was on the microphone moves to it; switch the amp off and the tuner switches off with it. That is Automatic in the tuner's Input menu; choose an input by hand there to keep it whatever the amp does.
+
+### Fixed
+
+- **The tuner's On / Off switch keeps the keyboard's place** while the tuner starts.
+
 ## [0.303.0] - 2026-12-09
 
 ### Added

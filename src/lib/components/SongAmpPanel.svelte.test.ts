@@ -1,13 +1,27 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { describe, expect, test, vi } from "vite-plus/test";
 import type { StemEngine } from "#lib/audio/engine.svelte.js";
 
 /**
  * The practice amp's panel on the song page: hidden until opened, and the
- * play-along transport in its header calling the SongAmp. The amp itself is
- * a stand-in; the panel is the real FloatingPanel.
+ * play-along transport in its header calling the SongAmp. The amp itself and
+ * the tuner's panel are stand-ins; the amp's panel is the real FloatingPanel.
  */
-vi.mock("#lib/components/PracticeAmp.svelte", () => ({ default: () => {} }));
+const stand = vi.hoisted(() => ({
+	amp: null as { tunerOpen?: boolean; ontuner?: () => void } | null,
+	tuners: 0,
+}));
+vi.mock("#lib/components/PracticeAmp.svelte", () => ({
+	default: (_anchor: unknown, props: NonNullable<typeof stand.amp>) => {
+		stand.amp = props;
+	},
+}));
+vi.mock("#lib/components/TunerPanel.svelte", () => ({
+	default: (_anchor: unknown, props: { open: boolean }) => {
+		if (props.open) stand.tuners++;
+	},
+}));
 vi.mock("#lib/audio/metronome.svelte.js", () => ({ metronome: {} }));
 
 const { default: SongAmpPanel } = await import("./SongAmpPanel.svelte");
@@ -52,5 +66,15 @@ describe("SongAmpPanel", () => {
 		expect(countIn.checked).toBe(true);
 		await fireEvent.click(countIn);
 		expect(amp.countIn).toBe(false);
+	});
+
+	test("the amp gets a Tuner button, which opens the tuner's panel beside it", async () => {
+		const { amp } = setup({ status: "ready", playing: false });
+		expect(stand.amp?.tunerOpen).toBe(false);
+		stand.tuners = 0;
+		stand.amp?.ontuner?.();
+		expect(amp.tunerOpen).toBe(true);
+		await tick();
+		expect(stand.amp?.tunerOpen).toBe(true);
 	});
 });

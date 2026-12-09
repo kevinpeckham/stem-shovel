@@ -3,6 +3,7 @@
 	import type { StemEngine } from "#lib/audio/engine.svelte.js";
 	import FloatingPanel from "#lib/components/FloatingPanel.svelte";
 	import PracticeAmp from "#lib/components/PracticeAmp.svelte";
+	import TunerPanel from "#lib/components/TunerPanel.svelte";
 	import type { SongAmp } from "#lib/state/songAmp.svelte.js";
 
 	type AmpProps = ComponentProps<typeof PracticeAmp>;
@@ -20,13 +21,20 @@
 </script>
 
 <div class="{amp.open ? '' : 'hidden'} max-w-full lg:contents">
+	<!-- The tuner, from the amp's Tuner button: it hears the amp's input while the amp is on. First in
+	     the page, so that docked (below lg) it sits above the amp, near the button that opens it. -->
+	<TunerPanel
+		open={amp.tunerOpen}
+		storageKey="stemshovel.song.tuner-panel"
+		onclose={() => amp.toggleTuner()}
+	/>
 	<FloatingPanel
 		open={amp.open}
 		title="Practice amp"
 		storageKey="stemshovel.song.amp-panel"
 		width={900}
 		height={600}
-		onminimise={() => (amp.open = false)}
+		onminimise={() => amp.close()}
 	>
 		{#snippet controls()}
 			<!-- The play-along transport: the stems, with a count-in from the metronome. -->
@@ -62,7 +70,14 @@
 			</div>
 		{/snippet}
 		<div class="p-2">
-			<PracticeAmp {sitePresets} {account} {presets} {presetAdmin} />
+			<PracticeAmp
+				{sitePresets}
+				{account}
+				{presets}
+				{presetAdmin}
+				tunerOpen={amp.tunerOpen}
+				ontuner={() => amp.toggleTuner()}
+			/>
 		</div>
 	</FloatingPanel>
 </div>

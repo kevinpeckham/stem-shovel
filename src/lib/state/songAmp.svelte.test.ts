@@ -38,6 +38,25 @@ describe("SongAmp", () => {
 		expect(amp.open).toBe(false);
 	});
 
+	test("the tuner's panel opens and closes with the amp's Tuner button, and is put away with the amp's panel", () => {
+		const { amp } = setup();
+		amp.toggle();
+		expect(amp.tunerOpen).toBe(false);
+		amp.toggleTuner();
+		expect(amp.tunerOpen).toBe(true);
+		amp.toggleTuner();
+		expect(amp.tunerOpen).toBe(false);
+		amp.toggleTuner();
+		amp.close();
+		expect(amp.open).toBe(false);
+		expect(amp.tunerOpen).toBe(false);
+		amp.toggle();
+		amp.toggleTuner();
+		amp.toggle();
+		expect(amp.open).toBe(false);
+		expect(amp.tunerOpen).toBe(false);
+	});
+
 	test("without the count-in, play starts the song at once", async () => {
 		const { amp, engine, metronome } = setup();
 		amp.countIn = false;

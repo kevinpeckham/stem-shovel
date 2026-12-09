@@ -44,7 +44,7 @@ afterEach(() => {
 
 /** Every reading of `recording` that names another note than `midi`, and how many loud frames gave none. */
 async function readingsOf(recording: Float32Array, midi: number, floorHz: number) {
-	const handle = await Effect.runPromise(makeInputs({ source: () => fake.tap() }).acquire());
+	const handle = await Effect.runPromise(makeInputs({ source: () => fake.tap() }).acquire(null));
 	const buffer = makeReadBuffer();
 	fake.playRecording(recording);
 	const wrong: string[] = [];
@@ -84,7 +84,7 @@ describe("the tuner's input, hearing a real bass", { timeout: 20_000 }, () => {
 	}
 
 	test("a five-string's low B reads within ten cents of where the recording sits", async () => {
-		const handle = await Effect.runPromise(makeInputs({ source: () => fake.tap() }).acquire());
+		const handle = await Effect.runPromise(makeInputs({ source: () => fake.tap() }).acquire(null));
 		const buffer = makeReadBuffer();
 		const tuning = TUNINGS.find((t) => t.id === "bass-5")!;
 		const lowB = bassString(23);
@@ -106,7 +106,9 @@ describe("the tuner's input, hearing a real bass", { timeout: 20_000 }, () => {
 		const tuning = TUNINGS.find((t) => t.id === "bass")!;
 		const harmonics: string[] = [];
 		for (let midi = LOWEST_SAMPLE; midi <= TOP_SAMPLE; midi++) {
-			const handle = await Effect.runPromise(makeInputs({ source: () => fake.tap() }).acquire());
+			const handle = await Effect.runPromise(
+				makeInputs({ source: () => fake.tap() }).acquire(null),
+			);
 			const buffer = makeReadBuffer();
 			const recording = bassString(midi);
 			fake.playRecording(recording);

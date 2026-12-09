@@ -27,6 +27,8 @@ interface SongAmpOptions {
 export class SongAmp {
 	/** The panel is open (the header's button toggles it). */
 	open = $state(false);
+	/** The tuner's panel beside it is open (the amp's Tuner button toggles it). */
+	tunerOpen = $state(false);
 	/** Play counts in with a bar of clicks first. */
 	countIn = $state(true);
 	/** The count-in bar is clicking; the song starts when it ends. */
@@ -42,7 +44,19 @@ export class SongAmp {
 
 	/** The header's button: open or close the panel. */
 	toggle() {
-		this.open = !this.open;
+		if (this.open) this.close();
+		else this.open = true;
+	}
+
+	/** Put the panel away, and the tuner's with it: its button is on the amp. */
+	close() {
+		this.open = false;
+		this.tunerOpen = false;
+	}
+
+	/** The amp's Tuner button, and the tuner panel's own close button. */
+	toggleTuner() {
+		this.tunerOpen = !this.tunerOpen;
 	}
 
 	/** Play (or pause, when playing and not from the start), from the top when `fromStart`, after the count-in when it is on. */

@@ -55,8 +55,8 @@ The built-in speakers work when the input is the line in or an interface. With t
 
 ## The tuner, the metronome and the drums
 
-All three open from the amp's toolbar. The tuner reads the amp's own input, so nothing else opens the microphone; the metronome clicks in the amp's audio, so the click and your playing arrive together; the drum machine plays a beat to practice to in the same audio. On the Looper and the Idea Recorder the tuner reads the amp's input too while the amp is on.
+All three open from the amp's toolbar. The tuner reads the amp's own input while the amp is on, so nothing else opens the microphone: switch the amp on and a tuner that was listening to the microphone moves to the amp, switch the amp off and the tuner switches off with it. That is **Automatic** in the Input menu of the tuner's settings, where you can choose one input by hand instead; the metronome clicks in the amp's audio, so the click and your playing arrive together; the drum machine plays a beat to practice to in the same audio. On the Looper, the Idea Recorder, a song's page and in Dawn the tuner beside the amp works the same way.
 
 ## Recording and playing along
 
-The amp is a source on the **Idea Recorder** and the **Looper**, and an input in **Dawn**, the multitrack recorder: choose Amp as the source and what you hear is what lands on the take, pedals and all. On a song's page, the amp panel plays along with the stems: its header has Play, From the top and a **Count in** switch, a bar of the metronome before the song starts so you come in together.
+The amp is a source on the **Idea Recorder** and the **Looper**, and an input in **Dawn**, the multitrack recorder: choose Amp as the source and what you hear is what lands on the take, pedals and all. On a song's page, the amp panel plays along with the stems: its header has Play, From the top and a **Count in** switch, a bar of the metronome before the song starts so you come in together, and its **Tuner** button opens the tuner beside it.

@@ -40,7 +40,13 @@ vi.mock("#lib/machines/tuner/machine.js", () => {
 });
 
 const { default: TunerMachine } = await import("./TunerMachine.svelte");
-const off = offSnapshot({ tuningId: "standard", a4: 440 });
+const off = offSnapshot({ tuningId: "standard", a4: 440, input: null });
+const builtIn = { id: "built-in", label: "Built-in Microphone" };
+const scarlett = { id: "interface-1", label: "Scarlett 2i2" };
+/** The Input menu: a native select inside the settings menu's popover. */
+const inputMenu = () =>
+	screen.getByRole<HTMLSelectElement>("combobox", { name: "Input", hidden: true });
+const optionsOf = (select: HTMLSelectElement) => [...select.options].map((option) => option.text);
 const listening: Snapshot = { ...off, running: true };
 const started = () => vi.waitFor(() => expect(stub.started).toHaveLength(1));
 const power = () => screen.getByRole("button", { name: /On \/ Off|Starting/ });
@@ -78,6 +84,7 @@ describe("TunerMachine", () => {
 			startOnHover: true,
 			tuningId: "drop-d",
 			a4: 442,
+			input: null,
 		});
 		expect(stub.started[0].container.id).not.toBe("-machine");
 	});
@@ -86,13 +93,14 @@ describe("TunerMachine", () => {
 		render(TunerMachine, { props: { loadOn: "first-event" } });
 		await userEvent.click(power());
 		// Nothing has started yet: the import is still on its way when the click returns.
-		expect(power()).toBeDisabled();
+		expect(power()).toHaveAttribute("aria-disabled", "true");
+		expect(power()).toHaveTextContent("Starting…");
 		expect(power()).toHaveAttribute("aria-pressed", "false");
 		await started();
 		expect(stub.sent).toEqual([{ _tag: "PressedPower" }]);
 		// From here the machine's own snapshot is what is drawn.
 		await show(listening);
-		expect(power()).toBeEnabled();
+		expect(power()).toHaveAttribute("aria-disabled", "false");
 		expect(power()).toHaveAttribute("aria-pressed", "true");
 	});
 
@@ -271,7 +279,6 @@ describe("TunerMachine", () => {
 		await started();
 		await show({ ...off, starting: true });
 		expect(power()).toHaveTextContent("Starting…");
-		expect(power()).toBeDisabled();
 		expect(power()).toHaveAttribute("aria-busy", "true");
 		await show({
 			...off,
@@ -279,6 +286,101 @@ describe("TunerMachine", () => {
 		});
 		expect(screen.getByRole("alert")).toHaveTextContent("Microphone access was refused.");
 		expect(power()).toBeEnabled();
+	});
+
+	test("while starting, the switch says it is unavailable but stays a control that can hold the focus", async () => {
+		// A disabled button drops the keyboard's focus, and the next Tab starts from the top of
+		// the page: the switch is aria-disabled instead, and the machine ignores a press while starting.
+		render(TunerMachine);
+		await started();
+		power().focus();
+		await show({ ...off, starting: true });
+		expect(power()).toBeEnabled();
+		expect(power()).toHaveAttribute("aria-disabled", "true");
+		expect(document.activeElement).toBe(power());
+		await show(listening);
+		expect(power()).toHaveAttribute("aria-disabled", "false");
+		expect(document.activeElement).toBe(power());
+	});
+
+	test("the Input menu offers the default microphone and each input the browser lists, and sends the choice", async () => {
+		render(TunerMachine);
+		await started();
+		expect(optionsOf(inputMenu())).toEqual(["Default microphone"]);
+		await show({ ...listening, inputs: [builtIn, scarlett] });
+		expect(optionsOf(inputMenu())).toEqual([
+			"Default microphone",
+			"Built-in Microphone",
+			"Scarlett 2i2",
+		]);
+		expect(inputMenu().value).toBe("");
+		await fireEvent.change(inputMenu(), { target: { value: "interface-1" } });
+		expect(stub.sent.at(-1)).toEqual({ _tag: "ChoseInput", inputId: "interface-1" });
+		await show({ ...listening, inputs: [builtIn, scarlett], input: scarlett });
+		expect(inputMenu().value).toBe("interface-1");
+		await fireEvent.change(inputMenu(), { target: { value: "" } });
+		expect(stub.sent.at(-1)).toEqual({ _tag: "ChoseInput", inputId: null });
+	});
+
+	test("a saved input is shown by its name before the browser has listed any, and one it gave no name is still an option", async () => {
+		localStorage.setItem(
+			"stemshovel.tuner",
+			JSON.stringify({ tuningId: "standard", a4: 440, input: scarlett }),
+		);
+		render(TunerMachine);
+		expect(optionsOf(inputMenu())).toEqual(["Default microphone", "Scarlett 2i2"]);
+		expect(inputMenu().value).toBe("interface-1");
+		await started();
+		await show({ ...off, input: { id: "unlisted", label: "" } });
+		expect(optionsOf(inputMenu())).toEqual(["Default microphone", "The chosen input"]);
+	});
+
+	test("beside a practice amp, the first choice is Automatic and the menu says what that means", async () => {
+		render(TunerMachine, { props: { source: () => null } });
+		expect(optionsOf(inputMenu())).toEqual(["Automatic"]);
+		expect(
+			screen.getByText(
+				"Automatic listens to the practice amp while it is on, and to the default microphone when it is off.",
+			),
+		).toBeInTheDocument();
+	});
+
+	test("with no practice amp beside it, the menu explains nothing about one", () => {
+		render(TunerMachine);
+		expect(screen.queryByText(/practice amp/i)).toBeNull();
+	});
+
+	test("while it listens and reads no note, the screen says what it listens to; a note takes the line back", async () => {
+		render(TunerMachine);
+		await started();
+		const line = () => document.querySelector("[data-tuner-hearing]");
+		expect(line()).toBeNull();
+		await show({ ...listening, hearing: { source: "host", label: "" } });
+		expect(line()).toHaveTextContent("Listening to the practice amp");
+		await show({ ...listening, hearing: { source: "microphone", label: "Scarlett 2i2" } });
+		expect(line()).toHaveTextContent("Listening to Scarlett 2i2");
+		await show({ ...listening, hearing: { source: "microphone", label: "" } });
+		expect(line()).toHaveTextContent("Listening to the microphone");
+		await show({
+			...listening,
+			hearing: { source: "microphone", label: "Scarlett 2i2" },
+			frequency: 110,
+		});
+		expect(line()).toBeNull();
+		expect(screen.getByText(/110\.0 Hz/)).toBeInTheDocument();
+	});
+
+	test("the settings open while it listens and after a failed start, so another input can be chosen; they are closed while off", async () => {
+		render(TunerMachine);
+		await started();
+		const settings = () => screen.getByRole("button", { name: "Tuner settings" });
+		expect(settings()).toBeDisabled();
+		await show(listening);
+		expect(settings()).toBeEnabled();
+		await show({ ...off, error: "The chosen input is not connected." });
+		expect(settings()).toBeEnabled();
+		await show({ ...off, starting: true });
+		expect(settings()).toBeDisabled();
 	});
 
 	test("sends what the person does and decides nothing itself", async () => {

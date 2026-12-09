@@ -20,6 +20,9 @@ export function offSnapshot(preferences: TunerPreferences): Snapshot {
 		a4: preferences.a4,
 		spoken: null,
 		waiting: false,
+		input: preferences.input,
+		inputs: [],
+		hearing: null,
 	};
 }
 

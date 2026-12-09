@@ -192,11 +192,20 @@ shape later.
 
 ### The tuner and the metronome on the amp page
 
-The tuner opens its own stream and context today. On the amp page it
-should read the amp's input node (a `source` prop on `Tuner.svelte`
-taking an AudioNode in place of opening a stream) so two streams never
-fight over one device, and mute the amp while tuning if the player
-wants. The metronome is hosted in the amp's context (`hostContext`) so
+The tuner reads the amp's input node while the amp is on (the `source`
+prop of `TunerMachine.svelte`, which every page with an amp gives as
+`() => (amp.on ? amp.inputTap() : null)`), so two streams never fight
+over one device. Since 2026-12-09 it follows the amp while it listens:
+on Automatic, the Input menu's first choice, a tuner on the microphone
+moves to the amp's input when the amp comes on (closing the microphone
+it opened), and a tuner on the amp's input switches off when the amp
+goes off, since it opens no microphone that nobody asked for. An input
+chosen by hand in that menu is kept whatever the amp does. The rules are
+the tuner machine's (`docs/machines.md`, "The tuner's input"). The song
+page and Dawn mount the tuner beside their amp through
+`TunerPanel.svelte`, opened by the amp's Tuner button; the Looper, the
+Idea Recorder and the amp's own page have panels of their own. Muting
+the amp while tuning is the player's to do. The metronome is hosted in the amp's context (`hostContext`) so
 the click and the guitar share one output and one latency. A drum beat
 from the drum machine the same way, later.
 

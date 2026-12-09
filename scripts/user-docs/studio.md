@@ -18,7 +18,7 @@ Press **A** in a track's header and a lane opens under its clips for the track's
 
 ## The Practice Amp
 
-A track can take the **Practice amp** as its input (see its own page in these docs): arming the track opens the amp's panel and turns the amp on, and the take is what you hear through it, pedals and all, shifted earlier by the input's latency like a microphone's.
+A track can take the **Practice amp** as its input (see its own page in these docs): arming the track opens the amp's panel and turns the amp on, and the take is what you hear through it, pedals and all, shifted earlier by the input's latency like a microphone's. The amp's **Tuner** button opens the tuner beside it, listening to the amp's input while the amp is on.
 
 ## Recording
 

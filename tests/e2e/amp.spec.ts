@@ -179,3 +179,58 @@ test("the song page's Practice amp button opens the amp panel and closes it", as
 	await expect(page.getByRole("button", { name: "Turn the amp on" })).toBeHidden();
 	expect(errors).toEqual([]);
 });
+
+/**
+ * The tuner beside the amp on the song page (docs/practice-amp.md, "The
+ * tuner"): the amp's Tuner button opens it in a panel of its own and it
+ * starts on the microphone; the amp switched on moves it to the amp's
+ * input and closes the microphone it opened; the amp switched off turns
+ * the tuner off, and putting the amp's panel away puts the tuner's away.
+ */
+test("the song page's amp has a tuner, which follows the amp on and off", async ({
+	page,
+	errors,
+}) => {
+	// Every microphone track the page opens, by state: the tuner's own must end when it moves to the amp.
+	await page.addInitScript(() => {
+		const opened: MediaStreamTrack[] = [];
+		Object.assign(window, { __opened: opened });
+		const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+		navigator.mediaDevices.getUserMedia = async (constraints) => {
+			const stream = await ask(constraints);
+			opened.push(...stream.getTracks());
+			return stream;
+		};
+	});
+	const states = () =>
+		page.evaluate(() =>
+			(window as unknown as { __opened: MediaStreamTrack[] }).__opened.map((t) => t.readyState),
+		);
+	await open(page, process.env.E2E_SONG ?? "/mmkk/projects/badverbs/eat-all-the-clocks");
+	await page.getByRole("button", { name: "Practice amp" }).click();
+	await page
+		.getByRole("toolbar", { name: "Practice amp companions" })
+		.getByRole("button", { name: "Tuner" })
+		.click();
+	const tuner = page.getByRole("group", { name: "Tuner" });
+	const power = tuner.locator("button[aria-pressed]").filter({ hasText: /On \/ Off|Starting/ });
+	await expect(power).toHaveAttribute("aria-pressed", "true");
+	expect(await states()).toEqual(["live"]);
+	// Beside an amp the Input menu's first choice is Automatic.
+	await expect(tuner.getByRole("combobox", { name: "Input", includeHidden: true })).toHaveValue("");
+	await expect(tuner.locator("select option").first()).toHaveText("Automatic");
+
+	await page.getByRole("button", { name: "Turn the amp on" }).click();
+	// The tuner's microphone ends and the amp's own input is the one left open; the tuner stays on.
+	await expect.poll(states).toEqual(["ended", "live"]);
+	await expect(power).toHaveAttribute("aria-pressed", "true");
+
+	await page.getByRole("button", { name: "Turn the amp off" }).click();
+	await expect(power).toHaveAttribute("aria-pressed", "false");
+	await expect.poll(states).toEqual(["ended", "ended"]);
+	await expect(tuner.getByRole("alert")).toHaveCount(0);
+
+	await page.getByRole("button", { name: "Close the practice amp" }).click();
+	await expect(tuner).toHaveCount(0);
+	expect(errors).toEqual([]);
+});

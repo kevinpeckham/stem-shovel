@@ -16,7 +16,8 @@
 	import ContextMenu from "#lib/components/ContextMenu.svelte";
 
 	/**
-	 * A chromatic tuner: listens to the microphone, reads the pitch twenty
+	 * A chromatic tuner: listens to the microphone (or an input chosen in its
+	 * settings, or the practice amp beside it), reads the pitch twenty
 	 * times a second and shows the nearest note, the cents off on a needle,
 	 * and which string of the chosen tuning it is. Tuner.svelte's markup and
 	 * props; every decision is the tuner machine's
@@ -42,7 +43,11 @@
 		 * Listen to a node in another context instead of opening the microphone
 		 * (the Practice Amp's input, docs/practice-amp.md) when it returns one:
 		 * nothing is opened or closed here, and On / Off only starts and stops
-		 * the reading. Null (the amp off) opens the microphone as usual.
+		 * the reading. Null (the amp off) opens the microphone as usual. Asked
+		 * at every start and, while the Input menu is on Automatic, at every
+		 * reading: the tuner moves to the amp when it comes on, and switches
+		 * off when the amp it listens to goes off. A page that gives one gets
+		 * "Automatic" as the menu's first choice, in place of "Default microphone".
 		 */
 		source?: () => Tap | null;
 		/**
@@ -110,6 +115,19 @@
 		return best;
 	});
 	let intonation = $derived(intonationOf(needle));
+	/** What is listened to now, in words for the screen. */
+	let hearing = $derived.by(() => {
+		if (!tuner.hearing) return null;
+		return tuner.hearing.source === "host"
+			? "the practice amp"
+			: tuner.hearing.label || "the microphone";
+	});
+	/** The Input menu's devices: what the browser lists, and the chosen one when the list does not have it (saved, or unplugged). */
+	let inputOptions = $derived.by(() => {
+		const chosen = tuner.input;
+		if (!chosen || tuner.inputs.some((input) => input.id === chosen.id)) return tuner.inputs;
+		return [...tuner.inputs, { id: chosen.id, label: chosen.label || "The chosen input" }];
+	});
 	let inTune = $derived(!!note && intonation === "in tune");
 
 	/** The A4 field as typed: null while it is empty. */
@@ -184,12 +202,15 @@
 						</div>
 
 						<!-- note details -->
-						<div class="text-13px font-mono tabular-nums opacity-85 h-20px">
+						<div class="text-13px font-mono tabular-nums opacity-85 h-20px max-w-full">
 							{#if reading && note}
 								{reading.frequency.toFixed(1)} Hz · {needle > 0 ? "+" : ""}{needle.toFixed(0)} cents ·
 								{intonation}
-							{:else if running}
-								&nbsp;
+							{:else if hearing}
+								<!-- Between notes: which input it has open (the amp, or a microphone by name). -->
+								<span class="block truncate opacity-70" data-tuner-hearing
+									>Listening to {hearing}</span
+								>
 							{:else}
 								&nbsp;
 							{/if}
@@ -306,13 +327,35 @@
 			</div>
 
 			{#snippet adjustA4()}
-				<div class="">
+				<div class="px-2 pt-1">
+					<!-- choose the input -->
+					<label
+						class="grid grid-cols-[3.5rem_1fr] gap-2 text-13px mb-2 place-content-start items-center w-full h-8"
+					>
+						<div class="text-nowrap w-auto h-full flex items-center leading-none">Input</div>
+						<select
+							class="block bg-blue-300/5 border rounded-md px-2 py-1 h-full w-full min-w-0 max-w-56 text-14px"
+							value={tuner.input?.id ?? ""}
+							onchange={(e) => send({ _tag: "ChoseInput", inputId: e.currentTarget.value || null })}
+						>
+							<option value="">{source ? "Automatic" : "Default microphone"}</option>
+							{#each inputOptions as input (input.id)}
+								<option value={input.id}>{input.label}</option>
+							{/each}
+						</select>
+					</label>
+					{#if source}
+						<p class="mb-3 max-w-72 text-12px leading-4 opacity-70">
+							Automatic listens to the practice amp while it is on, and to the default microphone
+							when it is off.
+						</p>
+					{/if}
 					<!-- adjust A4 -->
 					<div class="block w-full">
 						<h4 class="sr-only">Adjust A4</h4>
 
 						<label
-							class="grid grid-cols-[auto_1fr] gap-2 text-13px mb-2 place-content-start place-items-center w-full overflow-hidden h-8"
+							class="grid grid-cols-[3.5rem_1fr] gap-2 text-13px mb-2 place-content-start items-center w-full overflow-hidden h-8"
 						>
 							<div class="text-nowrap w-auto h-full flex items-center leading-none">A4 (Hz)</div>
 							<div class="flex w-full h-full items-center">
@@ -335,21 +378,22 @@
 			<div class="border border-1 border-blue-200/10 rounded-7px">
 				<ContextMenu
 					ariaLabel="Tuner settings"
-					disabled={!running}
+					disabled={starting || (!running && !error)}
 					buttonClasses="h-37.38px text-blue-100/80 !border-none"
 					items={[{ snippet: adjustA4 }]}
 				/>
 			</div>
 		</div>
 
-		<!-- on / off -->
+		<!-- on / off: aria-disabled while starting, never disabled, which would drop the keyboard's focus
+		     (the machine ignores a press while it starts) -->
 		<div class="mt-8 border border-1 border-blue-200/10 rounded-7px max-w-fit">
 			<button
 				class="{running
 					? 'text-blue-100/80'
 					: 'text-blue-100/70'} flex items-center gap-2 rounded-md px-3 py-2 bg-slate-800 text-shadow text-current text-15px shadow hover-bg-slate-900"
 				type="button"
-				disabled={starting}
+				aria-disabled={starting}
 				aria-busy={starting}
 				aria-pressed={running}
 				onclick={() => send({ _tag: "PressedPower" })}

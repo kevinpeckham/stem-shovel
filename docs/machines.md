@@ -270,6 +270,37 @@ waits for Kevin's word (above).
    out from the snapshot are fine as `$derived`. Swap it in by changing
    the import at each call site, and keep the old component one release.
 
+## The tuner's input (2026-12-09)
+
+What the tuner listens to is the machine's to decide, from three things:
+the input chosen by hand (`input` in the Model, saved with the tuning
+and A4), what the host offers (`live.source()`: the Practice Amp's input
+while the amp is on) and what the browser lists.
+
+- **Automatic** (no input chosen) opens the host's input when it offers
+  one, the browser's default microphone otherwise. **An input chosen by
+  hand** is opened as exactly that device, whatever the host offers.
+- **Every start is a new Subscription.** The input's key carries the
+  start's number and the device (`input:3,"<id>"`), so choosing another
+  input while listening is a new start: the runtime closes the first
+  microphone, then opens the second. A choice while off is only saved;
+  after a failed start it is the next try.
+- **On automatic the readings watch the host.** Each reading first asks
+  the service whether the host offers its input now. Offered while a
+  microphone is open: a new start, onto the host's input. Withdrawn
+  while it is the one open: the tuner goes off, not by hand. It never
+  opens a microphone that nobody asked for.
+- **The list of inputs is a Subscription of its own**, run only while an
+  input is open (a browser names its devices only once it has allowed
+  one): the list now, and again after each `devicechange`. The Model
+  keeps the last list when the tuner is switched off.
+- **The snapshot says what is open** (`hearing`: the host's input, or a
+  microphone and its name), which the component draws between notes.
+
+The Story tests hold each of these; the runtime tests
+(`machine.test.ts`) hold the opening and closing against a fake
+microphone; `tests/e2e/amp.spec.ts` holds the amp's side on the song page.
+
 ## The rules
 
 - A machine-backed component decides nothing and keeps no `$state` about
@@ -400,8 +431,18 @@ playbook" below is that document.
 - **A Subscription's Stream has no error channel.** A failure the
   person should read is an element of the Stream. A throw inside one
   (the tuner's analyser failing) crashes the machine.
-- **A Subscription with a dependency is keyed by it** (`readings:40`),
-  and a new value ends the old one and starts another.
+- **A Subscription with a dependency is keyed by it** (`readings:40,true`,
+  `input:2,null`), and a new value ends the old one, closing its Scope,
+  before another starts. The tuner's input is keyed by the number of the
+  start for that reason: every new start closes what the last one opened.
+- **`Story.explore` cannot merge two records that hold an `Option`.**
+  It merges records of plain data and treats an `Option`, a `Date` or a
+  class instance as opaque. One `Option` at the top of the tuner's Model
+  made every state it reached a new one: an exploration that had passed
+  at depth 8 ran out of its budget of 10,000 states at depth 6. A value
+  every state carries is `Schema.NullOr` (the tuner's `input`); an
+  `Option` is kept for what only some states hold (a reading's
+  frequency).
 - **The mount is run synchronously** (`Effect.runSyncExit`), so the
   machine takes events as soon as `start` returns; the bridge's own
   queue covers the time before the script has loaded. It also means a

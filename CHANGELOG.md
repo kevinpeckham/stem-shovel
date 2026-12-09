@@ -8,6 +8,28 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **The tuner's input can be chosen.** The tuner's settings menu has an Input row: the default microphone, or any audio input the browser lists (an interface, a second microphone). The browser's own aliases of the default are left out, and the list is read while the tuner listens and again on every `devicechange`, since a browser names its devices only once it has allowed one. The choice is saved with the tuning and A4 (`stemshovel.tuner`, with the device's name, so it shows before any list) and opened as exactly that device; one that is no longer connected fails with "The chosen input is not connected…", and choosing another is the next try. Request `luPSDSo446axV9aOxNMlW`.
+- **A tuner beside the practice amp on a song's page and in Dawn.** The amp's Tuner button opens it in a panel of its own (`TunerPanel.svelte`), at the left so that it does not cover the amp; docked below lg it sits above the amp and is scrolled into view (`utils/revealDocked`). It starts as it opens and is put away with the amp's panel.
+- **Between notes the tuner's screen says what it listens to**: the practice amp, or the microphone by the name the browser gives it.
+
+### Changed
+
+- **The tuner follows the practice amp while it listens.** Beside an amp the Input menu's first choice is Automatic. On it, a tuner listening to the microphone moves to the amp's input when the amp is switched on and closes the microphone it had opened; a tuner listening to the amp switches off when the amp does, and opens no microphone unasked. An input chosen by hand is kept whatever the amp does. Before, the tuner asked only at its own start.
+- **On the practice amp's page the tuner is offered the amp's input only while the amp is on**, as on the other pages; with the amp off it had gone on reading the amp's silent input once the amp had been on.
+- **The tuner's settings open after a failed start**, not only while it listens, so another input can be chosen.
+
+### Fixed
+
+- **The tuner's switch keeps the keyboard's focus through a start.** It was `disabled` while starting, which drops the focus in most browsers, so the next Tab began from the top of the page. It is `aria-disabled` now, and the machine ignores a press while it starts.
+
+### Technical
+
+- **The tuner machine's input rules** (`machines/tuner/machine.ts`: `chooseInput`, `followHost`; docs/machines.md, "The tuner's input"). The input's Subscription is keyed by the start's number and the device, so a new start closes what the last one opened; the readings carry whether to watch the host; a third Subscription lists the devices. Each rule has a Story test, the opening and closing have runtime tests against the fake microphone, and `tests/e2e/amp.spec.ts` holds the song page's tuner following the amp.
+- **The chosen input is `Schema.NullOr` in the Model, not an `Option`**: `Story.explore` cannot merge records that hold one (FINDINGS.md).
+- **`FloatingPanel` takes `startAt="left"`** for a panel that opens beside another while no place is remembered for it.
+
 ## [0.303.0] - 2026-12-09
 
 ### Changed

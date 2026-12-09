@@ -62,6 +62,13 @@ const Announcer = Schema.Struct({
 });
 type Announcer = typeof Announcer.Type;
 
+/** An audio input as the browser lists it (utils/tunerPreferences' TunerInputDevice). */
+const InputDevice = Schema.Struct({ id: Schema.String, label: Schema.String });
+type InputDevice = typeof InputDevice.Type;
+
+/** What an open input is: the host's own (the Practice Amp's), or a microphone. */
+const InputSource = Schema.Literals(["host", "microphone"]);
+
 const SILENT: Announcer = {
 	maybeSpoken: Option.none(),
 	maybeCandidate: Option.none(),
@@ -82,6 +89,9 @@ export const TunerState = UiSchema.TaggedEnum({
 		needle: Schema.Number,
 		quietReadings: Schema.Number,
 		announcer: Announcer,
+		/** What is open, and for a microphone the name the browser gives it. */
+		source: InputSource,
+		sourceLabel: Schema.String,
 	},
 	Failed: { reason: Schema.String },
 });
@@ -98,6 +108,15 @@ const Model = Schema.Struct({
 	startsOnHover: Schema.Boolean,
 	/** How many times the tuner has been started: the number of the latest attempt. */
 	startCount: Schema.Number,
+	/**
+	 * The input chosen by hand, with its name. None is automatic: the host's own input while
+	 * it offers one (the Practice Amp, on), the browser's default microphone otherwise. Null
+	 * and not an Option: Story.explore cannot merge two records that hold an Option, and one
+	 * in every Model made each state it reached a new one (FINDINGS.md).
+	 */
+	input: Schema.NullOr(InputDevice),
+	/** The audio inputs the browser has listed: none until it has allowed one, and kept when the tuner is switched off. */
+	inputs: Schema.Array(InputDevice),
 });
 export type Model = typeof Model.Type;
 
@@ -117,6 +136,12 @@ const Snapshot = Schema.Struct({
 	spoken: Schema.NullOr(Announcement),
 	/** A start that has lasted long enough to say what it waits for. */
 	waiting: Schema.Boolean,
+	/** The input chosen by hand; null for automatic. */
+	input: Schema.NullOr(InputDevice),
+	/** The inputs to choose from, as far as the browser has listed them. */
+	inputs: Schema.Array(InputDevice),
+	/** What is listened to now: the host's own input, or a microphone and its name; null when not listening. */
+	hearing: Schema.NullOr(Schema.Struct({ source: InputSource, label: Schema.String })),
 });
 export type Snapshot = typeof Snapshot.Type;
 
@@ -134,6 +159,8 @@ export const HostEvent = UiSchema.TaggedEnum({
 	TypedA4: { a4: Schema.NullOr(Schema.Number) },
 	/** The A4 field was committed (its `change` event). */
 	CommittedA4: {},
+	/** The Input menu: a device's id, or null for automatic. */
+	ChoseInput: { inputId: Schema.NullOr(Schema.String) },
 });
 export type HostEvent = typeof HostEvent.Type;
 
@@ -142,6 +169,8 @@ const Flags = Schema.Struct({
 	startOnHover: Schema.Boolean,
 	tuningId: Schema.String,
 	a4: Schema.Number,
+	/** The saved input chosen by hand, or null. */
+	input: Schema.NullOr(InputDevice),
 });
 export type Flags = typeof Flags.Type;
 
@@ -163,13 +192,21 @@ export const toSnapshot = (model: Model): Snapshot => ({
 		null,
 	),
 	waiting: model.tuner._tag === "Starting" && model.tuner.isSlow,
+	input: model.input,
+	inputs: model.inputs,
+	hearing: whenListening(
+		model.tuner,
+		(state) => ({ source: state.source, label: state.sourceLabel }),
+		null,
+	),
 });
 
 // MESSAGE
 
 export const Message = UiSchema.TaggedEnum({
 	ReceivedHostEvent: { event: HostEvent },
-	SucceededAcquireInput: {},
+	/** The input is open: which kind, and a microphone's name. */
+	SucceededAcquireInput: { source: InputSource, label: Schema.String },
 	FailedAcquireInput: { reason: Schema.String },
 	MeasuredInput: { level: Schema.Number, maybeFrequency: Schema.Option(Schema.Number) },
 	/** The open microphone's tracks have all ended: unplugged, or its permission taken back. */
@@ -177,6 +214,10 @@ export const Message = UiSchema.TaggedEnum({
 	CompletedSavePreferences: {},
 	/** The wait of start `attempt` is over. */
 	CompletedWaitBeforeSlowStartHint: { attempt: Schema.Number },
+	/** The browser's audio inputs, as listed now. */
+	ListedInputs: { inputs: Schema.Array(InputDevice) },
+	/** On automatic, what is open is no longer what automatic gives: the host began to offer its own input, or stopped. */
+	ChangedOfferedInput: { isOffered: Schema.Boolean },
 });
 export type Message = typeof Message.Type;
 
@@ -231,6 +272,8 @@ const firstModel = (flags: Flags): Model => ({
 	isManuallyOff: false,
 	startsOnHover: flags.startOnHover,
 	startCount: 0,
+	input: flags.input,
+	inputs: [],
 });
 
 const init = ($: Component.Init<Model, Message, never, Flags>) => {
@@ -242,7 +285,9 @@ const init = ($: Component.Init<Model, Message, never, Flags>) => {
 /** The same key and format as Tuner.svelte (src/lib/utils/tunerPreferences.ts). */
 export const SavePreferences = Command.make(
 	"SavePreferences",
-	{ args: { tuningId: Schema.String, a4: Schema.Number } },
+	{
+		args: { tuningId: Schema.String, a4: Schema.Number, input: Schema.NullOr(InputDevice) },
+	},
 	(preferences) =>
 		Effect.sync(() => saveTunerPreferences(preferences)).pipe(
 			Effect.as(Message.CompletedSavePreferences()),
@@ -286,16 +331,18 @@ const stepAnnouncer = (announcer: Announcer, maybeShown: Option.Option<Announcem
 		},
 	});
 
-/** A listening state after a reading, with the announcer stepped on what the screen then shows. */
+/** The same listening state after a reading, with the announcer stepped on what the screen then shows. */
 const listeningTo = (
-	announcer: Announcer,
+	listening: Listening,
 	a4: number,
-	reading: Omit<Listening, "_tag" | "announcer">,
+	reading: Pick<Listening, "level" | "maybeFrequency" | "needle" | "quietReadings">,
 ): TunerState =>
 	TunerState.Listening({
 		...reading,
+		source: listening.source,
+		sourceLabel: listening.sourceLabel,
 		announcer: stepAnnouncer(
-			announcer,
+			listening.announcer,
 			Option.map(reading.maybeFrequency, (frequency) => ({
 				midi: noteFromFrequency(frequency, a4).midi,
 				intonation: intonationOf(reading.needle),
@@ -313,7 +360,7 @@ const hear = (
 		onSome: (frequency) => {
 			const cents = noteFromFrequency(frequency, a4).cents;
 			const isNewNote = Math.abs(cents - listening.needle) > NEEDLE_SNAP_CENTS;
-			return listeningTo(listening.announcer, a4, {
+			return listeningTo(listening, a4, {
 				level,
 				maybeFrequency,
 				needle: isNewNote
@@ -325,7 +372,7 @@ const hear = (
 		onNone: () => {
 			const quietReadings = listening.quietReadings + 1;
 			const isCleared = quietReadings > QUIET_READINGS_HELD;
-			return listeningTo(listening.announcer, a4, {
+			return listeningTo(listening, a4, {
 				level,
 				maybeFrequency: isCleared ? Option.none() : listening.maybeFrequency,
 				needle: isCleared ? 0 : listening.needle,
@@ -341,6 +388,57 @@ const stop = (model: Model, isManual: boolean): Model => ({
 	isManuallyOff: model.isManuallyOff || isManual,
 });
 
+/** The save of what the Model now holds of the person's choices. */
+const save = (model: Model) =>
+	SavePreferences.make({
+		tuningId: model.tuningId,
+		a4: model.a4,
+		input: model.input,
+	});
+
+/** The device of this id: as listed, else as chosen before (a saved one, not listed yet), else by its id alone. */
+const deviceOf = (model: Model, inputId: string): InputDevice =>
+	model.inputs.find((input) => input.id === inputId) ??
+	(model.input?.id === inputId ? model.input : { id: inputId, label: "" });
+
+/**
+ * The Input menu. The choice is saved; a tuner that is on (or starting) starts again on it,
+ * and one whose start failed tries again with it: after "the chosen input is not connected",
+ * choosing another is the way on. An idle tuner stays off: a choice opens no microphone.
+ */
+const chooseInput = ($: Update, inputId: string | null): UpdateReturn => {
+	const model = $.model;
+	if (inputId === (model.input?.id ?? null)) {
+		return model;
+	}
+	const chosen: Model = {
+		...model,
+		input: inputId === null ? null : deviceOf(model, inputId),
+	};
+	if (model.tuner._tag === "Off") {
+		return $.set(chosen).run(save(chosen));
+	}
+	const started = startAttempt(chosen);
+	return $.set(started.model).run(started.timer, save(chosen));
+};
+
+/**
+ * What is open is not what automatic would open now. The host's input, newly offered,
+ * replaces the microphone (a new start, which closes it). The host's input withdrawn
+ * switches the tuner off: it opens no microphone that nobody asked for.
+ */
+const followHost = ($: Update, isOffered: boolean): UpdateReturn => {
+	const model = $.model;
+	if (model.tuner._tag !== "Listening" || model.input !== null) {
+		return model;
+	}
+	if (isOffered && model.tuner.source === "microphone") {
+		const started = startAttempt(model);
+		return $.set(started.model).run(started.timer);
+	}
+	return !isOffered && model.tuner.source === "host" ? withTuner(model, TunerState.Off()) : model;
+};
+
 const updateFromHost = ($: Update, event: HostEvent): UpdateReturn => {
 	const model = $.model;
 	return HostEvent.match(event, {
@@ -355,17 +453,16 @@ const updateFromHost = ($: Update, event: HostEvent): UpdateReturn => {
 		RequestedStart: () => start($),
 		RequestedStop: ({ isManual }) => stop(model, isManual),
 		EnteredPage: () => (model.startsOnHover && !model.isManuallyOff ? start($) : model),
-		ChoseTuning: ({ tuningId }) =>
-			$.set({ ...model, tuningId }).run(SavePreferences.make({ tuningId, a4: model.a4 })),
+		ChoseTuning: ({ tuningId }) => $.set({ ...model, tuningId }).run(save({ ...model, tuningId })),
 		TypedA4: ({ a4 }) => (a4 === null ? model : { ...model, a4 }),
-		CommittedA4: () =>
-			$.set(model).run(SavePreferences.make({ tuningId: model.tuningId, a4: model.a4 })),
+		CommittedA4: () => $.set(model).run(save(model)),
+		ChoseInput: ({ inputId }) => chooseInput($, inputId),
 	});
 };
 
 const update = Tuner.update({
 	ReceivedHostEvent: ($, { event }) => updateFromHost($, event),
-	SucceededAcquireInput: ($) =>
+	SucceededAcquireInput: ($, { source, label }) =>
 		$.model.tuner._tag === "Starting"
 			? withTuner(
 					$.model,
@@ -375,6 +472,8 @@ const update = Tuner.update({
 						needle: 0,
 						quietReadings: 0,
 						announcer: SILENT,
+						source,
+						sourceLabel: label,
 					}),
 				)
 			: $.model,
@@ -399,6 +498,8 @@ const update = Tuner.update({
 		$.model.tuner._tag === "Starting" && $.model.tuner.attempt === attempt
 			? withTuner($.model, TunerState.Starting({ attempt, isSlow: true }))
 			: $.model,
+	ListedInputs: ($, { inputs }) => ({ ...$.model, inputs }),
+	ChangedOfferedInput: ($, { isOffered }) => followHost($, isOffered),
 });
 
 // SUBSCRIPTION
@@ -415,19 +516,32 @@ export const floorOf = (model: Model): number =>
  * The input, open for as long as this Subscription runs: its first and only element says it is
  * open (or why it could not be). A Subscription's Stream cannot fail, so a failed start is an element.
  */
-const holdInput: Stream.Stream<Message, never, TunerInput> = Stream.unwrap(
-	Effect.gen(function* () {
-		const input = yield* TunerInput;
-		yield* input.open;
-		return Stream.concat(Stream.succeed<Message>(Message.SucceededAcquireInput()), Stream.never);
-	}).pipe(
-		Effect.catchTag("InputError", ({ reason }) =>
-			Effect.succeed(Stream.succeed<Message>(Message.FailedAcquireInput({ reason }))),
+const holdInput = (inputId: string | null): Stream.Stream<Message, never, TunerInput> =>
+	Stream.unwrap(
+		Effect.gen(function* () {
+			const input = yield* TunerInput;
+			const handle = yield* input.open(inputId);
+			const opened = Message.SucceededAcquireInput({
+				source: handle.kind === "tap" ? "host" : "microphone",
+				label: handle.label,
+			});
+			return Stream.concat(Stream.succeed<Message>(opened), Stream.never);
+		}).pipe(
+			Effect.catchTag("InputError", ({ reason }) =>
+				Effect.succeed(Stream.succeed<Message>(Message.FailedAcquireInput({ reason }))),
+			),
 		),
-	),
-);
+	);
 
-const readings = (floorHz: number): Stream.Stream<Message, never, TunerInput> =>
+/**
+ * One reading of the open input every READING_INTERVAL. On automatic (`followsHost`) each
+ * first asks whether what is open is still what automatic would open: the host's input
+ * switched on or off (the Practice Amp) is told to `update` in place of a reading.
+ */
+const readings = (
+	floorHz: number,
+	followsHost: boolean,
+): Stream.Stream<Message, never, TunerInput> =>
 	Stream.unwrap(
 		Effect.gen(function* () {
 			const input = yield* TunerInput;
@@ -440,6 +554,10 @@ const readings = (floorHz: number): Stream.Stream<Message, never, TunerInput> =>
 					if (hasEnded(handle)) {
 						return Message.LostInput();
 					}
+					const isOffered = input.offered();
+					if (followsHost && isOffered !== (handle.kind === "tap")) {
+						return Message.ChangedOfferedInput({ isOffered });
+					}
 					const { level, frequency } = readInput(handle, buffer, floorHz);
 					return Message.MeasuredInput({ level, maybeFrequency: Option.fromNullishOr(frequency) });
 				}),
@@ -447,10 +565,32 @@ const readings = (floorHz: number): Stream.Stream<Message, never, TunerInput> =>
 		}),
 	);
 
-/** The detector's floor follows the tuning (and A4): the readings start again when it changes, the input stays open. */
+/** The browser's inputs, now and as they change, for the Input menu. */
+const listings: Stream.Stream<Message, never, TunerInput> = Stream.unwrap(
+	Effect.map(TunerInput, (input) =>
+		Stream.map(input.devices, (inputs) => Message.ListedInputs({ inputs })),
+	),
+);
+
+/**
+ * The input is keyed by the start and by the device chosen: every new start closes what
+ * the last one opened before it opens its own (a choice of input, the host's input
+ * arriving). The detector's floor follows the tuning (and A4): the readings start again
+ * when it changes, and the input stays open. The list of inputs is read only while one is
+ * open, since a browser names its devices only once it has allowed one.
+ */
 const subscriptions = ({ model }: { readonly model: Model }) => [
-	wantsInput(model) && Subscription.make("input", holdInput),
-	model.tuner._tag === "Listening" && Subscription.make("readings", floorOf(model), readings),
+	wantsInput(model) &&
+		Subscription.make("input", [model.startCount, model.input?.id ?? null], ([, inputId]) =>
+			holdInput(inputId),
+		),
+	model.tuner._tag === "Listening" &&
+		Subscription.make(
+			"readings",
+			[floorOf(model), model.input === null],
+			([floorHz, followsHost]) => readings(floorHz, followsHost),
+		),
+	model.tuner._tag === "Listening" && Subscription.make("inputs", listings),
 ];
 
 // PROGRAM

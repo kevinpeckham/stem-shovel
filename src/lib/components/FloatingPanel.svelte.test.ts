@@ -79,6 +79,22 @@ describe("FloatingPanel", () => {
 		expect(placeOf(panel)).toEqual({ x: "496px", y: "96px", w: "760px", h: "600px" });
 	});
 
+	test('startAt="left" puts a panel with no remembered place at the top left, clear of one at the right; a remembered place still wins', () => {
+		const { unmount } = render(FloatingPanel, {
+			props: { ...base, open: true, width: 640, height: 520, startAt: "left" },
+		});
+		expect(placeOf(screen.getByRole("dialog"))).toEqual({
+			x: "24px",
+			y: "96px",
+			w: "640px",
+			h: "520px",
+		});
+		unmount();
+		localStorage.setItem("fp-test", JSON.stringify({ x: 300, y: 200, w: 640, h: 520 }));
+		render(FloatingPanel, { props: { ...base, open: true, startAt: "left" } });
+		expect(placeOf(screen.getByRole("dialog"))).toMatchObject({ x: "300px", y: "200px" });
+	});
+
 	test("a remembered place is read from localStorage and clamped into the viewport", () => {
 		// Off screen on every side, and sized both under the minimum and past the viewport.
 		localStorage.setItem("fp-test", JSON.stringify({ x: 5000, y: -20, w: 100, h: 10000 }));

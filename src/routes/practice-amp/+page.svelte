@@ -90,7 +90,7 @@
 		onminimise={() => void toggleTuner()}
 	>
 		<div class="p-3">
-			<Tuner bind:this={tuner} source={() => amp.inputTap()} />
+			<Tuner bind:this={tuner} source={() => (amp.on ? amp.inputTap() : null)} />
 		</div>
 	</FloatingPanel>
 	<FloatingPanel
