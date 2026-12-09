@@ -37,6 +37,7 @@ const {
 	recordingsWantingPlayback,
 	renameIdea,
 	renameRecording,
+	setRecordingFavorite,
 	replaceRecordingSource,
 	setIdeaChart,
 	setIdeaInstruments,
@@ -587,6 +588,21 @@ describe("copyRecordingStemsToSong", () => {
 		expect(await copyRecordingStemsToSong("a1", "u1", "r2", "sg1")).toBe("none");
 		expect(await copyRecordingStemsToSong("a1", "u1", "r1", "sg1")).toBe("full");
 		expect(callsTo("insert", "stem")).toEqual([]);
+	});
+});
+
+describe("setRecordingFavorite", () => {
+	test("marks the account's own take a favorite, and takes the mark off again", async () => {
+		reset({ recording: [take("r1", 1), take("r2", 1, { accountId: "a2" })] });
+		expect(await setRecordingFavorite("a1", "r1", true)).toBe(true);
+		expect(row("recording", "r1")?.favorite).toBe(true);
+		expect(await setRecordingFavorite("a1", "r1", false)).toBe(true);
+		expect(row("recording", "r1")?.favorite).toBe(false);
+	});
+	test("another account's take is not found, and is left as it was", async () => {
+		reset({ recording: [take("r2", 1, { accountId: "a2" })] });
+		expect(await setRecordingFavorite("a1", "r2", true)).toBe(false);
+		expect(row("recording", "r2")?.favorite ?? false).toBe(false);
 	});
 });
 

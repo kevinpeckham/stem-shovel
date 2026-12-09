@@ -30,6 +30,8 @@ export const recording = table(
 		takeNumber: t.integer("take_number").notNull().default(1),
 		/** The take's own name, optional ("Take 3" otherwise). */
 		title: t.text("title").notNull(),
+		/** Marked a favorite by the idea's maker (the star on a take, migration 0129); ideas are the user's own, so the mark is one per take. */
+		favorite: t.integer("favorite", { mode: "boolean" }).notNull().default(false),
 		/** Superseded by idea.notes (migration 0041 moved them); kept empty until a later release drops it. */
 		notes: t.text("notes").notNull().default(""),
 		status: t.text("status").$type<StemStatus>().notNull().default("uploading"),

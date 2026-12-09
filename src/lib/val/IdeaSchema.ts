@@ -74,6 +74,12 @@ export const TakeNameSchema = v.object({
 	title: v.pipe(v.string(), v.trim(), v.maxLength(120, "Keep it under 120 characters.")),
 });
 
+/** Argument of the setTakeFavorite command: a take, and whether its star is on. */
+export const TakeFavoriteSchema = v.object({
+	id: NanoIdSchema,
+	favorite: v.boolean(),
+});
+
 export type IdeaCreate = v.InferOutput<typeof IdeaCreateSchema>;
 export type IdeaRename = v.InferOutput<typeof IdeaRenameSchema>;
 export type IdeaNotes = v.InferOutput<typeof IdeaNotesSchema>;

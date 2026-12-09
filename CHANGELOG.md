@@ -8,6 +8,14 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **Favorite takes** (feature request `JToZf97uweO3WS1SclOq5`, 2026-09-24). Each take in the Idea Recorder's Recordings panel has a star between its length and its menu (`TakeStar.svelte`, a toggle button with `aria-pressed`); an idea with a starred take shows a star on its own row, and the recorder's take picker writes ★ before a favorite. `setTakeFavorite` (recordings.remote.ts, the maker's alone as a take's name is) saves it through `setRecordingFavorite`; the page holds the star while it saves and refreshes. Tests at each layer (the schema, the data function scoped by account, the command's 401, 404 and success, the component), and the recorder's browser test now stars its take, reloads, reads the star back and takes it off. Not done: a favorites filter in the panel's search, and the looper's Load menu. Record in docs/demo-recording.md, "Favorite takes"; the request leaves docs/backlog.md.
+
+### Technical
+
+- **Migration 0129** adds `recording.favorite` (integer, not null, default false). Applied to the dev database; staging and production need it before this ships.
+
 ### Fixed
 
 - **A new section row can be saved as it comes** (feature request `sZ9T_woQnb7sWWtv83-Zw`, 2026-09-28: "Intro" is filled in as the section name, but it's default text). Add row in the song settings' Sections tab made a row with an empty name over a grey hint that read "Intro"; it looked named, and Save answered "Give the section a name." The row now starts with a name of its own (`utils/nextSectionName.ts`: "Intro" for a song's first, then its place, "Section 2", "Section 3", past any number taken), the cursor goes to it with the name selected so typing replaces it (an attachment on the row `SongSections.add` marks `fresh`), and the field's hint is "Section name", which cannot be taken for one. Tests in the util, the state (a first row saved untouched) and the tab (value, focus, selection, hint); seen on dev's Sections tab, nothing saved. The request leaves docs/backlog.md.

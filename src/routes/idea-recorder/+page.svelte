@@ -37,7 +37,8 @@
 		saveIdeaInstruments,
 		saveIdeaNotes,
 	} from "#lib/remote/ideas.remote.js";
-	import { deleteTake, setTakeName } from "#lib/remote/recordings.remote.js";
+	import { deleteTake, setTakeFavorite, setTakeName } from "#lib/remote/recordings.remote.js";
+	import TakeStar from "#lib/components/TakeStar.svelte";
 	import { notify } from "#lib/state/notifications.svelte.js";
 	import { errorMessage } from "#lib/utils/errorMessage.js";
 	import { formatDate } from "#lib/utils/formatDate.js";
@@ -517,6 +518,7 @@
 			id: u.localId,
 			takeNumber,
 			title: u.name,
+			favorite: false,
 			url: "",
 			playbackUrl: null,
 			codec: null,
@@ -591,6 +593,20 @@
 			await refreshAll();
 		} catch (e) {
 			notify(`Take name not saved: ${errorMessage(e)}`, { kind: "error" });
+		}
+	}
+	/** The take whose star is being saved: its button waits, so a second press cannot cross the first. */
+	let starring = $state<string | null>(null);
+	/** A take's star, on or off (docs/demo-recording.md, "Favorite takes"). */
+	async function takeStarred(t: { id: string }, favorite: boolean) {
+		starring = t.id;
+		try {
+			await setTakeFavorite({ id: t.id, favorite });
+			await refreshAll();
+		} catch (e) {
+			notify(`Favorite not saved: ${errorMessage(e)}`, { kind: "error" });
+		} finally {
+			starring = null;
 		}
 	}
 	/** The trash button: empties the shown document, saved on the idea when there is one. */
@@ -1672,7 +1688,12 @@
 										></span>{/if}{i.title}</span
 								>
 								<span class="text-14px tabular-nums opacity-90 h-full inline-flex items-center"
-									>{i.takes.length}
+									>{#if i.takes.some((t) => t.favorite)}<span
+											class="i-ph-star-fill mr-1.5 inline-block text-amber-600"
+											title="Has a favorite take"
+											aria-label="Has a favorite take"
+											role="img"
+										></span>{/if}{i.takes.length}
 									{i.takes.length === 1 ? "take" : "takes"} | {formatDate(i.createdAt)}</span
 								>
 							</summary>
@@ -1681,8 +1702,9 @@
 									class="divide-y divide-dark/10 bg-blue-100/40 border-t border-t-dark/30 text-oxford"
 								>
 									{#each i.takes as t (t.id)}
+										<!-- The take, its star, its menu. -->
 										<li
-											class="grid grid-cols-[1fr_auto] items-center gap-2 pr-2 shadow-inner {t.id ===
+											class="grid grid-cols-[1fr_auto_auto] items-center gap-1 pr-2 shadow-inner {t.id ===
 											takeId
 												? 'bg-blue-300/15'
 												: ''}"
@@ -1719,6 +1741,12 @@
 												</span>
 											</button>
 											{#if !t.pending}
+												<TakeStar
+													favorite={t.favorite}
+													label={takeLabel(t)}
+													disabled={starring === t.id}
+													onchange={(on) => takeStarred(t, on)}
+												/>
 												<ContextMenu
 													buttonClasses="text-oxford bg-slate-800/5 hover-bg-slate-800/20"
 													popoverClasses="text-blue-100"

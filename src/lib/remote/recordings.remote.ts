@@ -16,6 +16,7 @@ import {
 	deleteRecording as removeRecording,
 	projectSlugs,
 	renameRecording as rename,
+	setRecordingFavorite,
 	songSlugs,
 	userOwnsRecording,
 } from "#lib/server/data.js";
@@ -28,10 +29,10 @@ import {
 	RecordingToNewSongSchema,
 	RecordingToSongSchema,
 } from "#lib/val/RecordingSchema.js";
-import { TakeNameSchema } from "#lib/val/IdeaSchema.js";
+import { TakeFavoriteSchema, TakeNameSchema } from "#lib/val/IdeaSchema.js";
 import { error } from "@sveltejs/kit";
 
-/** Takes of an idea (docs/demo-recording.md): name, delete, and add to a song as a demo. Each is the caller's own. */
+/** Takes of an idea (docs/demo-recording.md): name, favorite, delete, and add to a song as a demo. Each is the caller's own. */
 
 /** The caller's own take (its idea is theirs), else 404: ideas are the user's own, whichever account holds their files. */
 async function ownTake(id: string) {
@@ -54,6 +55,13 @@ export const setTakeName = command(TakeNameSchema, async ({ id, title }) => {
 	const { accountId } = await ownTake(id);
 	if (!(await rename(accountId, id, title))) error(404, "Recording not found");
 	return { title };
+});
+
+/** A take's star: the maker marks the takes worth coming back to. */
+export const setTakeFavorite = command(TakeFavoriteSchema, async ({ id, favorite }) => {
+	const { accountId } = await ownTake(id);
+	if (!(await setRecordingFavorite(accountId, id, favorite))) error(404, "Recording not found");
+	return { favorite };
 });
 
 /** Delete a take from the recorder's menu. */

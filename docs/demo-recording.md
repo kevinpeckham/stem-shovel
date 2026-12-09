@@ -672,6 +672,21 @@ the way it was. Below sm the toolbar button opens the same list in the
 full-screen `#idea-search` sheet, which a chosen take closes. The old
 search-only sheet and its `filtered` list are gone.
 
+## Favorite takes (2026-12-09)
+
+A feature request of 2026-09-24: mark which takes of an idea are the
+favorites. Each take in the Recordings panel has a star between its
+length and its menu (`TakeStar.svelte`, a toggle button, pressed and
+filled on a favorite); an idea with a starred take shows a star on its
+own row, so a favorite can be found with the ideas closed; and the
+recorder's take picker writes ★ before a favorite's name. The mark is
+`recording.favorite` (migration 0129), one per take: ideas are their
+maker's own, so there is no per-member mark to keep. `setTakeFavorite`
+(recordings.remote.ts) is the maker's alone, as a take's name is, through
+`setRecordingFavorite` in data.ts. A take still uploading has no star.
+Not done: a filter for favorites in the panel's search, and a star in the
+looper's Load menu.
+
 ## Later, if wanted
 
 - **Count-in and click** from the song's tempo and meter (Web Audio

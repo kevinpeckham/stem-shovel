@@ -7,6 +7,7 @@ import {
 	IdeaInstrumentsDataSchema,
 	IdeaNotesSchema,
 	LooperSettingsSchema,
+	TakeFavoriteSchema,
 	TakeNameSchema,
 } from "./IdeaSchema";
 
@@ -27,6 +28,16 @@ describe("IdeaCreateSchema, IdeaNotesSchema, IdeaChartSchema and TakeNameSchema"
 		expect(ok(IdeaChartSchema, { id, markdown: "x".repeat(50_001) })).toBe(false);
 		expect(v.parse(TakeNameSchema, { id, title: "  " }).title).toBe("");
 		expect(ok(TakeNameSchema, { id, title: "x".repeat(121) })).toBe(false);
+	});
+});
+
+describe("TakeFavoriteSchema", () => {
+	it("takes a take and whether it is a favorite, and nothing looser than a boolean", () => {
+		expect(v.parse(TakeFavoriteSchema, { id, favorite: true })).toEqual({ id, favorite: true });
+		expect(ok(TakeFavoriteSchema, { id, favorite: false })).toBe(true);
+		expect(ok(TakeFavoriteSchema, { id, favorite: "yes" })).toBe(false);
+		expect(ok(TakeFavoriteSchema, { id })).toBe(false);
+		expect(ok(TakeFavoriteSchema, { id: "not an id!", favorite: true })).toBe(false);
 	});
 });
 

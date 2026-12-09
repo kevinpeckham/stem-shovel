@@ -8418,6 +8418,20 @@ export async function renameRecording(accountId: string, recordingId: string, ti
 	return !!row;
 }
 
+/** A take's star, on or off (docs/demo-recording.md, "Favorite takes"); false when the account has no such take. */
+export async function setRecordingFavorite(
+	accountId: string,
+	recordingId: string,
+	favorite: boolean,
+) {
+	const [row] = await db
+		.update(recording)
+		.set({ favorite })
+		.where(and(eq(recording.accountId, accountId), eq(recording.id, recordingId)))
+		.returning({ id: recording.id });
+	return !!row;
+}
+
 export async function deleteRecording(accountId: string, recordingId: string) {
 	const sources = await db
 		.delete(recordingStem)

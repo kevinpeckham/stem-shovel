@@ -4,6 +4,10 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Added
+
+- **Favorite takes.** In the Idea Recorder, press the star beside a take to mark it as a favorite. A favorite shows a filled star, its idea shows a star too, and the take list marks it with ★.
+
 ### Fixed
 
 - **A new section starts with a real name.** In song settings, Add row on the Sections tab used to show "Intro" as a grey hint that looked filled in but saved as empty. A new row now has a name of its own (Intro for the first, then Section 2, Section 3), selected so you can type over it.

@@ -117,6 +117,8 @@ export const load: PageServerLoad = async ({ locals, cookies, url }) => {
 				id: t.id,
 				takeNumber: t.takeNumber,
 				title: t.title,
+				// The maker's star on the take (docs/demo-recording.md, "Favorite takes").
+				favorite: t.favorite,
 				url: t.url,
 				playbackUrl: t.playbackUrl,
 				codec: t.codec,

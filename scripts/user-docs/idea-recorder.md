@@ -6,7 +6,7 @@
 
 An **idea** is a title, a note board and one or more numbered **takes**. Hitting **Record** starts a take; **Stop** saves it at once as the next number, so you can go again without waiting. The take stays loaded for playback until the next one starts. **New idea** (the header button, or the recorder's ⋯ menu) starts a fresh idea called "Untitled Idea N" with an empty note board; rename it in the title field at the top of the recorder. The screen draws the sound as you record it, and once a take is in, its whole waveform with a playhead: click or drag on it to move around the take.
 
-A take can carry a name: type it in the field beside "Take N" before you record, while you record, or after. When an idea has more than one take, the "Take N" label opens a list of them for a quick jump.
+A take can carry a name: type it in the field beside "Take N" before you record, while you record, or after. When an idea has more than one take, the "Take N" label opens a list of them for a quick jump. To mark the takes worth coming back to, press the **star** beside a take in the Recordings panel: a favorite shows a filled star there, a star on its idea's row, and ★ before its name in the take list. Press the star again to take it off.
 
 An idea only exists once it has a take or some notes. One that ends up with neither, because its last take or its notes were deleted, is removed on its own.
 

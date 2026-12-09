@@ -105,7 +105,6 @@ Noticed while working and put to Kevin; he has not said yes to any.
 - **Project management** (request `jHP4gvsR-XsUGI4DzZdcA`, filed 2026-09-27, approved 2026-09-28): Deadlines, to-dos, important dates inside Projects
 - **DAW Synching** (request `02eHik5faDG6HTWKqHtQC`, filed 2026-09-27, approved 2026-09-28): DAW source file storage an synching
 - **Speech to Text** (request `oV13iA4t1RinZRW_uqWmc`, filed 2026-09-25, approved 2026-09-26): Speech to text for notes
-- **Ability to Favorite Takes** (request `JToZf97uweO3WS1SclOq5`, filed 2026-09-24, approved 2026-09-26): Be able to indicate which takes are your favorite with stars or other symbol in ideas.
 - **Stems Extractor** (request `SZRZctSmYdTk5sfyYSeoz`, filed 2026-09-19, approved 2026-09-19): Split a stereo or mono recording into a set of stems. Optionally quantize first.
 - **Demo Quantizer** (request `XDQy9c00r36fV1rfBMoAC`, filed 2026-09-19, approved 2026-09-19): Quantize a demo so it can easily be placed in a DAW with a fixed BPM.
 - **Public Song Search** (request `959ad1ljr6FVxRJ5LqwfR`, filed 2026-09-19, approved 2026-09-19): For public songs, provide a page for searching / browsing them. Should be able to play MP3 mixes from them on the page. Support the search experience with tagging for public songs and projects.

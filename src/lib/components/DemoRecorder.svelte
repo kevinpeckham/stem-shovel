@@ -75,6 +75,8 @@
 		takeNumber: number;
 		/** The take's own name; "" shows as "Take N". */
 		title: string;
+		/** The maker's star on the take: a ★ before its name in the take picker. */
+		favorite?: boolean;
 		/** The original as recorded (a blob: URL for a take just made). */
 		url: string;
 		/** The MP3 rendition once the jobs function has made it. */
@@ -368,7 +370,7 @@
 	let takeOptions: ComboBoxOption[] = $derived(
 		takes.map((t) => ({
 			value: t.id,
-			label: `Take ${t.takeNumber}${t.title ? ` · ${t.title}` : ""}`,
+			label: `${t.favorite ? "★ " : ""}Take ${t.takeNumber}${t.title ? ` · ${t.title}` : ""}`,
 			description: t.durationSeconds !== null ? formatTime(t.durationSeconds, 0) : undefined,
 		})),
 	);

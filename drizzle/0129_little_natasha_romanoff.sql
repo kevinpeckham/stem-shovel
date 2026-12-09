@@ -1,0 +1,1 @@
+ALTER TABLE `recording` ADD `favorite` integer DEFAULT false NOT NULL;

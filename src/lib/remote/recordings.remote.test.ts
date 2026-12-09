@@ -46,7 +46,7 @@ function asTakeOwnerWithRoleInOtherAccount(role: string | null) {
 
 beforeEach(resetRemoteMocks);
 
-describe("setTakeName and deleteTake (the take's own)", () => {
+describe("setTakeName, setTakeFavorite and deleteTake (the take's own)", () => {
 	const cases = [
 		{
 			name: "setTakeName",
@@ -56,6 +56,15 @@ describe("setTakeName and deleteTake (the take's own)", () => {
 			args: [ACCOUNT, TAKE, "Verse"],
 			result: true,
 			answer: { title: "Verse" },
+		},
+		{
+			name: "setTakeFavorite",
+			fn: recordings.setTakeFavorite,
+			input: { id: TAKE, favorite: true },
+			dataFn: "setRecordingFavorite",
+			args: [ACCOUNT, TAKE, true],
+			result: true,
+			answer: { favorite: true },
 		},
 		{
 			name: "deleteTake",
