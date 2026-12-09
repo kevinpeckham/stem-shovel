@@ -25,6 +25,15 @@ Everything else is added by hand.
   unrendered, with a `fallow-ignore-file unused-file`, so the swap can be
   undone by one import per call site until then; if the gate says no,
   the swap is reverted instead (`docs/machines.md`).
+- **Played bar numbers on a phone** (waiting on barmark, issue
+  kevinpeckham/barmark#439, filed 2026-12-09). With Bar numbers on As
+  played, the song page's default, the chart's number gutter is as wide
+  as its longest label on every row: 87 px of a phone's 282 px chart
+  where written numbers take 33, and a row with a longer label puts its
+  numbers above its bars, out of line with the rest. The layout is
+  `@barmark/render`'s; nothing to do here but take the release that
+  changes it and look at a chart at 390 px afterwards
+  (`.screenshots/chart-phone.mjs`).
 - **A stem splitter** (Kevin, 2026-11-13). A tool that takes a stereo or
   mono recording and makes a set of stems from it. Nothing in the app
   separates sources today. A natural home is a tool page beside Convert
