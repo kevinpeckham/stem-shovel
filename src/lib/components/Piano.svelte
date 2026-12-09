@@ -7,6 +7,7 @@
 	import StaffReadout from "#lib/components/StaffReadout.svelte";
 	import { spellSounding } from "#lib/utils/spellSounding.js";
 	import { pianoOctaves } from "#lib/utils/pianoOctaves.js";
+	import { pianoKeyLayout } from "#lib/utils/pianoKeyLayout.js";
 	import { barmarkKeyOf } from "#lib/utils/barmarkKeyOf.js";
 	import ContextMenu from "#lib/components/ContextMenu.svelte";
 	import { piano } from "#lib/audio/piano.svelte.js";
@@ -14,10 +15,8 @@
 	import { BPM_MAX, BPM_MIN } from "#lib/utils/tapTempo.js";
 	import { noteLabel } from "#lib/audio/pitch.js";
 	import {
-		BLACK_KEYS,
 		PIANO_INSTRUMENTS,
 		PIANO_KEY_CODES,
-		PIANO_KEY_LABELS,
 		PIANO_OCTAVE_MAX,
 		PIANO_OCTAVE_MIN,
 		type PianoInstrumentId,
@@ -166,30 +165,11 @@
 			? Math.max(7, Math.min(15, Math.floor((height || MIN_KEY * 10) / MIN_KEY)))
 			: 7 * octaves + 1,
 	);
-	/** White key index within an octave per semitone (black keys sit after the white before them). */
-	const WHITE_INDEX = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
-	let keys = $derived.by(() => {
-		const base = piano.base;
-		const out: { midi: number; black: boolean; left: number; width: number; label: string }[] = [];
-		const w = 100 / whites;
-		for (let s = 0; s < 12 * 8; s++) {
-			const octave = Math.floor(s / 12);
-			const semitone = s % 12;
-			const black = BLACK_KEYS.has(semitone);
-			const whiteIndex = octave * 7 + WHITE_INDEX[semitone]!;
-			if (whiteIndex >= whites) break;
-			// A black key needs the white on each side of it.
-			if (black && whiteIndex + 1 >= whites) continue;
-			out.push({
-				midi: base + s,
-				black,
-				left: black ? (whiteIndex + 0.7) * w : whiteIndex * w,
-				width: black ? w * 0.6 : w,
-				label: PIANO_KEY_LABELS[s] ?? "",
-			});
-		}
-		return out;
-	});
+	/** The board's fourth octave is the one below the base (Kevin, 2026-12-09): C2 to C6 from C3, the computer's keys where they were. */
+	let below = $derived(!vertical && octaves >= 4 ? 12 : 0);
+	let keys = $derived(pianoKeyLayout(piano.base, whites, below));
+	/** The lowest note on the board, for the screen. */
+	let bottom = $derived(keys.length ? keys[0]!.midi : piano.base);
 	/** The highest note on the board, for the screen. */
 	let top = $derived(keys.length ? keys[keys.length - 1]!.midi : piano.base);
 	let sounding = $derived(new Set(piano.sounding));
@@ -631,7 +611,7 @@
 				</div>
 			{/if}
 			<div class="mt-2 text-12px opacity-70 flex flex-wrap gap-x-2">
-				<span>{noteLabel(piano.base)} to {noteLabel(top)}</span>
+				<span>{noteLabel(bottom)} to {noteLabel(top)}</span>
 				<span>· {piano.sustain ? "sustain" : "no sustain"}</span>
 				{#if piano.instrument === "grand" && piano.samples === "loading"}
 					<span>· loading the piano…</span>

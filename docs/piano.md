@@ -486,16 +486,21 @@ sharps, whatever the chord.
 
 Kevin's ask: another whole octave of keys on a larger screen.
 `utils/pianoOctaves.ts` gives the keyboard's octaves for its board's
-width: two under 720 px, three from there, four from 1160 px, where a
-white key is still 40 px wide (29 of them in four octaves and the C
-above); a 1366 px window is the first to get it, with keys of 42 px. The
-keyboard still starts at the octave the Octave buttons choose, so the
-fourth octave is the one above (C3 to C7 by default) and the computer
-keyboard's Z is the same C as before; the keys past its two rows carry
-no letter. The staff holds the higher notes without growing (`8va`,
-above). Not done: a fifth octave on a very wide screen, and the choice
-of adding the octave below instead (C2 to C6, a 49-key controller's
-range), which would move what Z plays.
+width: two under 720 px, three from there, four from 1280 px (a 1440 px
+window is the first to get it, with white keys of 45 px). The first cut
+added it from 1160 px, a 1366 px window, which Kevin found too soon.
+
+The fourth octave is the one below (Kevin; the first cut added the one
+above): C2 to C6 where the Octave buttons say C3, a 49-key controller's
+range. `utils/pianoKeyLayout.ts` lays the keys out and starts the board
+an octave under the base for it, and that is all that moves: the base is
+still the C the Octave buttons choose and name and the computer
+keyboard's Z, so the letters stay on the notes they were on (they start
+at the board's second octave) and what a key plays does not change with
+the window's size. The low octave carries no letters. The screen's "C2
+to C6" reads the board's own first and last key. The staff holds the low
+notes without growing (`8vb`, above). Not done: a fifth octave on a very
+wide screen.
 
 ## Arpeggiator (built 2026-10-04)
 
