@@ -686,7 +686,17 @@ hidden`. With `scrollsWithPage` a docked panel's body is no scroll
 container and its root clips with `overflow: clip`, which keeps the
 rounded corners without making one (FINDINGS.md). Popped out, the
 panel's body scrolls and the transport sticks to the top of the panel
-instead. A phone's transport is 176 px tall and is left in the flow.
+instead. A phone's transport is 176 px tall, too much of the screen to
+hold, and is left in the flow; below md the song page brings up a
+compact one in its place (`MiniTransport.svelte`, 2026-12-09): Go to
+beginning, Play, Loop and the position in one 58 px line fixed to the
+top of the screen, shown once the full transport has left by the top of
+the window (`utils/scrolledPast.ts`, an IntersectionObserver attachment)
+and while any of the stem rows shows (`visibleShare`), so it leaves with
+the player as the floating one does. It is rendered only then, so there
+is one Play button to a screen reader the rest of the time. The tempo,
+key and time signature, the click and the master stay on the full
+transport, which also keeps the keys (Space, Home, L).
 
 The rows are put in order by a grip: a drag (pointer events, so a
 finger works) or the arrow keys, saved once the move is done

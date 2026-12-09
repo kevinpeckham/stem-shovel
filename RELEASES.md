@@ -4,6 +4,10 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Added
+
+- **Play stays within reach on a phone.** On a song's page, once the transport has scrolled off the top of a phone's screen, a small bar with Go to beginning, Play, Loop and the position stays at the top while the stems are on screen.
+
 ### Fixed
 
 - **The stem rows no longer jump down when the playhead first leaves bar 1.** In some window sizes the transport grew a line as the bar number gained a digit, pushing every stem row down under the pointer.

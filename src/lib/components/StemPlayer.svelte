@@ -19,6 +19,9 @@
 	import { stemMixerModel } from "#lib/audio/mixerModel.js";
 	import { StemClick } from "#lib/audio/stemClick.svelte.js";
 	import Transport from "#lib/components/Transport.svelte";
+	import MiniTransport from "#lib/components/MiniTransport.svelte";
+	import { scrolledPast } from "#lib/utils/scrolledPast.js";
+	import { visibleShare } from "#lib/utils/visibleShare.js";
 	import KeepOnDevice from "#lib/components/KeepOnDevice.svelte";
 	import { formatBytes } from "#lib/utils/formatBytes.js";
 	import { stemMemoryBudget } from "#lib/utils/stemMemoryBudget.js";
@@ -343,6 +346,20 @@
 	}
 	/** Hears a reach for the player where the song waits for one; nothing otherwise. */
 	let reaching = $derived(loadOn === "intent" ? reachedFor(reach) : undefined);
+
+	/**
+	 * A phone's compact transport (MiniTransport), on the song page: up once the full transport has left by the top of
+	 * the window, and while any of the stem rows shows, so it leaves with the player as the floating one does from md up
+	 * (where the full transport stays in view itself, and this never shows).
+	 */
+	let transportPast = $state(false);
+	let rowsInView = $state(false);
+	let watchTransport = $derived(
+		floatTransport ? scrolledPast((past) => (transportPast = past)) : undefined,
+	);
+	let watchRows = $derived(
+		floatTransport ? visibleShare((share) => (rowsInView = share > 0)) : undefined,
+	);
 	/** The status line before anything is loading. */
 	let idleNote = $derived(
 		engine.lazy ? "The song loads when you press Play." : "Loading the stems…",
@@ -454,6 +471,9 @@
 				this device may have free. If the page goes blank or reloads while loading, try it on a computer.
 			</p>
 		{/if}
+		{#if floatTransport && transportPast && rowsInView}
+			<MiniTransport {engine} {grid} {fps} />
+		{/if}
 		<!-- Floating (the song page): from md up it stays at the top of the window while the rows run under it, as the actions row
 		     stays at the foot (SongActionsMenu), and leaves with the player. Opaque then, since rows pass under it. -->
 		<div
@@ -461,6 +481,7 @@
 				? 'bg-oxford-800 md:sticky md:top-2 md:z-20 md:shadow-lg md:shadow-black/40'
 				: 'bg-blue/5'}"
 			data-transport
+			{@attach watchTransport}
 		>
 			<Transport {engine} {changes} {grid} {endAt} {fps} {keyboard} {click} editor={changeEditor} />
 			{#if onaddsection}
@@ -491,6 +512,7 @@
 			bind:this={rowsEl}
 			onwheel={onrowswheel}
 			{@attach laneSwipe(() => laneView, time)}
+			{@attach watchRows}
 		>
 			<!-- Tracks or the Stage (docs/visual-mixer.md): the same engine either way, so switching changes no sound. The zoom beside it, for the tracks. -->
 			<div class="flex justify-end items-center gap-2 -mt-1 mb-1">
