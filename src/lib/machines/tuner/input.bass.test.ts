@@ -64,7 +64,9 @@ async function readingsOf(recording: Float32Array, midi: number, floorHz: number
 	return { wrong, loud, unread };
 }
 
-describe("the tuner's input, hearing a real bass", () => {
+// Twenty seconds a test: each reads seconds of real audio through the detector (2 to 4 s alone), and one ran past the
+// default five in a full run on a busy machine (2026-12-09). A wrong reading still fails at once.
+describe("the tuner's input, hearing a real bass", { timeout: 20_000 }, () => {
 	for (const id of ["bass-5", "bass"] as const) {
 		const tuning = TUNINGS.find((t) => t.id === id)!;
 		test(`${tuning.label}: every open string reads as itself from the pluck through three seconds of ringing`, async () => {

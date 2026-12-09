@@ -8,9 +8,15 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.303.0] - 2026-12-09
+
 ### Changed
 
 - **The tuner's machine runs on Effect UI; Foldkit is gone** (Kevin, 2026-12-09, with the pilot's gate passed the same day: `docs/foldkit-machines-design-2026-12-02.md`, "The gate, read early" and "Decided"). Foldkit is retired and its successor ships inside `effect` from 4.2.0 as `effect/ui`. `effect` goes from 4.1.0 to exactly 4.2.0 (4.2.1 is three days old); `foldkit`, `@foldkit/vite-plugin`, `@foldkit/oxlint-plugin` and `@effect/platform-browser` are removed with their wiring in `vite.config.ts`. The bridge's machine half (`machines/defineMachine.ts`) mounts a machine's logic (`Component.define(...).logic(...)`) on a host that draws nothing, in a Scope of its own: host events are decoded against their Schema before they are sent, the snapshot goes out after each flush when it differs, and a crash comes through the mount's fallback with the Model and Message from a trace around `update`. The tuner's microphone is a scoped service its Subscription opens, so the runtime closes it on a stop, a dispose and a crash. Everything above the bridge is as it was: `createMachine.svelte.ts`, `TunerMachine.svelte`, their tests, every call site. Brought over from the spike of 2026-12-05 (`spike/machines-on-effect-ui`, two commits by another session), which applied to today's `dev` without a change. The machine adds 72.9 kB gzip to `/tuner` in four files where it added 102.8 on Foldkit. 94 tests over the machines; seen on dev with a fake microphone on `/tuner`, the home page and `/practice-amp`: on, a reading, off, and no track left open after Off or after leaving the page. Every `effect/ui` module is marked unstable: an `effect` bump runs the machines' tests, and the bridge is where a break is absorbed. Lost with Foldkit: its lint rules over `src/lib/machines/`, a Model kept across a hot edit, and its devtools.
+
+### Technical
+
+- **The tests that read a real bass through the tuner's input have twenty seconds each** (`input.bass.test.ts`). Each runs seconds of recorded audio through the detector, 2 to 4 s alone, and one timed out at the default five in a full run on a busy machine; a wrong reading still fails at once.
 
 ### Removed
 
