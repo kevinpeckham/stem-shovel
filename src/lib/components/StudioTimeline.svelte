@@ -1483,7 +1483,7 @@
 								clearButtonBaseClasses={true}
 								buttonClasses="device-fader-menu-button-sm"
 								position="bottom left"
-								popoverClasses="min-w-72 max-w-sm !max-h-[calc(100vh-2rem)] overflow-y-auto"
+								popoverClasses="min-w-72 max-w-sm !max-h-[calc(100%-0.5rem)] overflow-y-auto"
 								items={[
 									{ id: "fx-heading", kind: "heading", label: `${track.name} inserts` },
 									{ id: "fx", kind: "snippet", snippet: insertsMenu },

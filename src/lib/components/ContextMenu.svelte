@@ -211,12 +211,15 @@
 		{#if label}<span class={labelClasses}>{label}</span>{/if}
 	</button>
 
-	<!-- popover -->
+	<!-- popover: at most 400 px tall and never more than the room on its side of the button (100% is the anchor
+	     area's height; 0.5rem is the gap and a little kept at the window's edge), so a long menu in a short
+	     window scrolls where it ran off the window's foot. A caller that wants a taller menu passes
+	     `!max-h-[calc(100%-0.5rem)]`, never a share of the window (`vh`), which the room does not hold. -->
 	<div
 		id={popoverId}
 		bind:this={popoverEl}
 		popover="auto"
-		class="{placementClasses} h-auto overflow-hidden fixed bg-oxford rounded-md mt-1 text-current px-0 pt-3 pb-4 border border-current/0 text-0.9em max-h-400px {popoverClasses}"
+		class="{placementClasses} h-auto overflow-x-hidden overflow-y-auto fixed bg-oxford rounded-md mt-1 text-current px-0 pt-3 pb-4 border border-current/0 text-0.9em max-h-[min(400px,calc(100%-0.5rem))] {popoverClasses}"
 		onbeforetoggle={onBeforeToggle}
 		ontoggle={onToggle}
 		onfocusout={onFocusOut}

@@ -116,7 +116,7 @@
 		buttonClasses="device-fader-menu-button-sm"
 		iconClass="i-ph-dots-three-bold"
 		position="bottom right"
-		popoverClasses="!max-h-[calc(100vh-2rem)] overflow-y-auto"
+		popoverClasses="!max-h-[calc(100%-0.5rem)] overflow-y-auto"
 		items={[{ id: "stem", kind: "snippet", snippet: stemMenuBody }]}
 	/>
 	<!-- The notes' panel (StemNotesPanel): outside the menu, opened by script once the menu has closed. -->

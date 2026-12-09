@@ -7,6 +7,28 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A popover's `max-height` in percent is the room beside its anchor (2026-12-09)
+
+- **With `position-area`, a percentage resolves against the anchor
+  area**, the cell of the grid the anchor cuts the viewport into, so
+  `max-height: calc(100% - 0.5rem)` is "the room on this side of the
+  button" with no script, and it follows a scroll or a resize. `vh` is
+  the window's height, which the room is not: a menu allowed
+  `calc(100vh - 2rem)` in a 200 px area overflowed it, off the window's
+  foot below its button, or (above it) pushed down over the button by
+  the browser, which will not let it leave the top. In a browser without
+  anchor positioning the popover is `fixed` with no area, and 100% is
+  the window: a looser cap, still a cap.
+- **A popover held short measures as fitting.** Choosing its side from
+  `getBoundingClientRect()` then keeps it on the cramped side for good:
+  100 px below, 500 above, and the menu sits below at 100 px, scrolling.
+  Choose by `scrollHeight` (plus the borders, `box.height -
+  clientHeight`). `watchPopoverSides` in `utils/anchorFallback.ts`.
+- **An `!important` class beats an inline style without it.** A first
+  attempt wrote the room as an inline `max-height`; the stem menu's
+  `!max-h-[…]` won, silently. Read the computed style, not the attribute
+  (`.screenshots/menu-styles.mjs`).
+
 ## An icon in a line of text has no width, and a readout as wide as its text moves its neighbors (2026-12-09)
 
 - **An icon class sets no `display`.** `presetIcons` here has no

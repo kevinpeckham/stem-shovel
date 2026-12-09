@@ -78,7 +78,7 @@
 		clearButtonBaseClasses={true}
 		buttonClasses="flex w-full items-center justify-center gap-1 h-6 rounded border border-white/15 bg-oxford-800 text-11px data-[active=true]:text-accent"
 		position="bottom left"
-		popoverClasses="min-w-72 max-w-sm !max-h-[calc(100vh-2rem)] overflow-y-auto"
+		popoverClasses="min-w-72 max-w-sm !max-h-[calc(100%-0.5rem)] overflow-y-auto"
 		items={[
 			{ id: "h", kind: "heading", label: `${label} inserts` },
 			{ id: "p", kind: "snippet", snippet: insertsBody },

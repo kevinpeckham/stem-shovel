@@ -7,6 +7,7 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 ### Fixed
 
 - **The stem rows no longer jump down when the playhead first leaves bar 1.** In some window sizes the transport grew a line as the bar number gained a digit, pushing every stem row down under the pointer.
+- **A long menu in a short window stays inside the window.** A stem's menu opened in a small browser window could run off the bottom of it, or cover its own button; it now opens on the side with more room and scrolls.
 - **A green check now shows beside "streamed" once the song has buffered**, and the rows no longer shift slightly while it buffers.
 
 ## [0.298.0] - 2026-12-08

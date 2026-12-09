@@ -57,6 +57,11 @@ export function placePopover(
  * background while one was in effect (FINDINGS.md, 2026-12-06). The
  * popover has to be showing, so it can be measured. Returns a function
  * that stops watching (call it when the popover closes).
+ *
+ * The side is chosen by the popover's whole height, its content's: a
+ * popover is held to the room on its side by its own `max-height` (a
+ * share of the anchor area, as ContextMenu's), and one held short below
+ * its trigger must not count as fitting there when it would fit above.
  */
 export function watchPopoverSides(
 	popover: HTMLElement,
@@ -67,9 +72,11 @@ export function watchPopoverSides(
 	let last = "";
 	const pick = () => {
 		const box = popover.getBoundingClientRect();
+		// The content's height plus the borders: what the popover would be if nothing held it.
+		const whole = Math.max(box.height, popover.scrollHeight + box.height - popover.clientHeight);
 		const sides = popoverSides(
 			trigger.getBoundingClientRect(),
-			{ width: box.width, height: box.height },
+			{ width: box.width, height: whole },
 			{ width: window.innerWidth, height: window.innerHeight },
 			want,
 		);
