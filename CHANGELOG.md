@@ -8,13 +8,15 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.301.0] - 2026-12-09
+
 ### Added
 
 - **Favorite takes** (feature request `JToZf97uweO3WS1SclOq5`, 2026-09-24). Each take in the Idea Recorder's Recordings panel has a star between its length and its menu (`TakeStar.svelte`, a toggle button with `aria-pressed`); an idea with a starred take shows a star on its own row, and the recorder's take picker writes ★ before a favorite. `setTakeFavorite` (recordings.remote.ts, the maker's alone as a take's name is) saves it through `setRecordingFavorite`; the page holds the star while it saves and refreshes. Tests at each layer (the schema, the data function scoped by account, the command's 401, 404 and success, the component), and the recorder's browser test now stars its take, reloads, reads the star back and takes it off. Not done: a favorites filter in the panel's search, and the looper's Load menu. Record in docs/demo-recording.md, "Favorite takes"; the request leaves docs/backlog.md.
 
 ### Technical
 
-- **Migration 0129** adds `recording.favorite` (integer, not null, default false). Applied to the dev database; staging and production need it before this ships.
+- **Migration 0129** adds `recording.favorite` (integer, not null, default false). Additive: applied to each stage's database before its deploy (production's from Kevin's machine).
 
 ### Fixed
 

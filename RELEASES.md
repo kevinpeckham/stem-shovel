@@ -4,6 +4,8 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.301.0] - 2026-12-09
+
 ### Added
 
 - **Favorite takes.** In the Idea Recorder, press the star beside a take to mark it as a favorite. A favorite shows a filled star, its idea shows a star too, and the take list marks it with ★.
