@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.304.0] - 2026-12-10
+
 ### Added
 
 - **The tuner's input can be chosen.** The tuner's settings menu has an Input row: the default microphone, or any audio input the browser lists (an interface, a second microphone). The browser's own aliases of the default are left out, and the list is read while the tuner listens and again on every `devicechange`, since a browser names its devices only once it has allowed one. The choice is saved with the tuning and A4 (`stemshovel.tuner`, with the device's name, so it shows before any list) and opened as exactly that device; one that is no longer connected fails with "The chosen input is not connected…", and choosing another is the next try. Request `luPSDSo446axV9aOxNMlW`.

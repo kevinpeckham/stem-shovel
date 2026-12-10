@@ -4,6 +4,8 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.304.0] - 2026-12-10
+
 ### Added
 
 - **Choose what the tuner listens to.** The tuner's settings menu has an Input row: the default microphone, or any input your browser lists, such as an audio interface. Turn the tuner on first so the browser can name them. The choice is remembered on this device, and between notes the tuner's screen says what it is listening to.
