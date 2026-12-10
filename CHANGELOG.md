@@ -15,7 +15,7 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ### Fixed
 
-- **A chord played on the piano no longer moves the chord finder.** The Roman numeral's line under the chord's name is held whenever a key is set (C major by default), where it appeared with each chord in the key and pushed the field down 8 px.
+- **A chord played on the piano no longer moves the chord finder.** The chord's Roman numeral in the key was a line under the name that appeared with each chord and pushed the field down 8 px. It sits small over the name now, out of the flow, in the room the panel has there, and a found chord shows its numeral before it is played, in the guide's color.
 
 ## [0.304.1] - 2026-12-10
 

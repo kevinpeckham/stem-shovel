@@ -212,6 +212,14 @@
 			? chordReading(find.found.symbol, piano.key)
 			: nameChord(piano.sounding, piano.key),
 	);
+	/** The numeral over the name: the sounding chord's in the key, or, silent, the found chord's. */
+	let numeral = $derived(
+		chord
+			? chord.numeral
+			: find.found
+				? (chordReading(find.found.symbol, piano.key)?.numeral ?? null)
+				: null,
+	);
 	/** New text is a new chord, in root position. */
 	function setFinderText(text: string) {
 		finderText = text;
@@ -701,8 +709,9 @@
 			</div>
 		</div>
 		<!-- The staff and the chord finder share one shaded panel (Kevin, 2026-12-10), a rule between them where both show.
-		     Gone below @md, where it holds nothing; without the staff (below @xl) it pads the finder itself, top and bottom. -->
-		<div class="hidden @md-flex items-center gap-4 rounded-sm bg-white/10 px-2 py-2 @xl-py-0">
+		     Gone below @md, where it holds nothing; without the staff (below @xl) it pads the finder itself, top and bottom,
+		     by enough for the numeral that sits over the chord's name. -->
+		<div class="hidden @md-flex items-center gap-4 rounded-sm bg-white/10 px-2 py-4 @xl-py-0">
 			<!-- The notes on a staff (Kevin): what is sounding, as the chord player's readout shows it; from the medium width. -->
 			<!-- One height whatever is played (it marks a note outside C3 to C6 with 8va or 8vb), and its empty edges lie over the screen's
 			     own padding (-my-3): the screen is as tall as the staff needs and no taller. The name beside it is centered on it (items-center), so the two read as one row. -->
@@ -719,7 +728,21 @@
 				class="hidden @md-block w-35 @xl-w-39 @2xl-w-47 shrink-0 text-center border-white/10 @xl-border-l @xl-pl-4"
 				data-chord-readout
 			>
-				<div aria-live="polite">
+				<div class="relative" aria-live="polite">
+					<!-- The chord's numeral in the key sits over the name, out of the flow (Kevin, 2026-12-10): as a line of its
+					     own under the name it came and went with each chord and moved the field, and held open it stood empty and
+					     pushed the name up. The panel has the room above the name: beside the staff by its height, without it by
+					     its padding. A found chord has its numeral too, in the guide's color, so Play changes nothing. -->
+					{#if numeral}
+						<div
+							class="pointer-events-none absolute inset-x-0 bottom-full text-12px leading-none {chord
+								? `opacity-70 transition-opacity ${dim}`
+								: 'text-sky-300/80'}"
+							data-chord-numeral
+						>
+							{numeral}
+						</div>
+					{/if}
 					<!-- The name's room is held whatever is in it, silent too (Kevin, 2026-12-10): the field and the button under it
 					     stay where they are between silence and a chord. -->
 					<div class="grid min-h-30px place-items-center" data-chord-name>
@@ -746,13 +769,6 @@
 							<div class="text-12px leading-tight text-red-300">{find.hint}</div>
 						{/if}
 					</div>
-					<!-- The numeral's line is held while a key is set (Kevin, 2026-12-10): it came and went with each chord
-					     played, moving the field under it. Without a key there is no numeral and no line. -->
-					{#if piano.key}
-						<div class="mt-0.5 h-4 text-13px leading-4 opacity-70" data-chord-numeral>
-							{chord?.numeral ?? ""}
-						</div>
-					{/if}
 					<!-- What the empty room or the blue name means, said to a screen reader; the eye has the keys and the color. -->
 					{#if !chord && find.found}
 						<div class="sr-only">play the lit keys</div>

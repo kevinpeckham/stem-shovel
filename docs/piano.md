@@ -560,9 +560,15 @@ over E♭ is E♭6 by its notes, and the screen had just called it
 `Cm7/E♭`. `nameChord` reads every other sounding through the same
 `chordReading`, once barmark has named the notes.
 
-The numeral's line under the name is held while a key is set (there is
-one by default, C major): it came and went with each chord played,
-moving the field 8 px. Without a key there is no numeral and no line. Text that is no chord shows
+The chord's numeral in the key (there is a key by default, C major)
+sits over the name, small, out of the flow (`data-chord-numeral`,
+absolute, in the room the panel has above the name: the staff's height
+beside it, the panel's own padding without it). As a line of its own
+under the name it came and went with each chord played and moved the
+field 8 px; held open, it stood empty whenever nothing sounded and
+pushed the name up (both tried and dropped the same day, Kevin). A
+found chord shows its numeral too, in the guide's color, so Play
+changes nothing on the screen but the color. Text that is no chord shows
 barmark's reason where the name would be ("M" is one shifted letter from
 "m"; write maj). Typing in the field plays no notes: the computer
 keyboard's handler already leaves text entry alone.

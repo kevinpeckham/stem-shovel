@@ -10,7 +10,7 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ### Fixed
 
-- **The piano's chord finder stays still when a chord plays.** The Roman numeral under the chord's name has its own held line, and a chord found by name keeps that name while it sounds.
+- **The piano's chord finder stays still when a chord plays.** The chord's Roman numeral now sits small above its name instead of opening a line under it, a found chord shows its numeral before you play it, and a chord found by name keeps that name while it sounds.
 
 ## [0.304.1] - 2026-12-10
 

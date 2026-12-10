@@ -54,7 +54,13 @@ test("the piano's chord finder lights a chord's keys, plays it, and says why a n
 	await expect(play).toBeDisabled();
 	await expect(invert).toBeDisabled();
 	await expect(readout.getByText("silent")).toHaveClass(/sr-only/);
-	const silent = { name: await name.boundingBox(), finder: await finder.boundingBox() };
+	const numeral = readout.locator("[data-chord-numeral]");
+	await expect(numeral).toHaveCount(0);
+	const silent = {
+		name: await name.boundingBox(),
+		finder: await finder.boundingBox(),
+		readout: await readout.boundingBox(),
+	};
 	expect(silent.name?.height).toBeGreaterThan(20);
 	// The test window is wide enough for four octaves: the home C is C3 (48).
 	await finder.fill("cm7");
@@ -65,6 +71,12 @@ test("the piano's chord finder lights a chord's keys, plays it, and says why a n
 	await expect(readout.getByText("play the lit keys")).toHaveClass(/sr-only/);
 	expect(await name.boundingBox()).toEqual(silent.name);
 	expect(await finder.boundingBox()).toEqual(silent.finder);
+	// The found chord's numeral in the key (C major unless changed) sits over the name and takes no room of its
+	// own: the widget is the size it was with nothing typed.
+	await expect(numeral).toHaveText("i7");
+	const over = await numeral.boundingBox();
+	expect(over!.y + over!.height).toBeLessThanOrEqual(silent.name!.y + 1);
+	expect(await readout.boundingBox()).toEqual(silent.readout);
 	// Inversions (docs/piano.md, "Chord finder: inversions"): the up arrow in the field, or the button, puts the next
 	// chord tone in the bass, and the name says which; the down arrow goes back; new text is root position again.
 	await finder.press("ArrowUp");
@@ -90,9 +102,9 @@ test("the piano's chord finder lights a chord's keys, plays it, and says why a n
 	expect(await hooked(page, ([w]) => w.__piano.sounding.length)).toBe(0);
 	await finder.press("Enter");
 	await until(page, ([w]) => w.__piano.sounding.length === 4);
-	// Sounding, the chord has its numeral in the key (C major unless changed), on a line whose room was held:
-	// the field has not moved from where it was with nothing typed.
-	await expect(readout.locator("[data-chord-numeral]")).toHaveText("i7");
+	// Sounding, the chord has the same numeral where it was, and nothing has moved from where it was with nothing typed.
+	await expect(numeral).toHaveText("i7");
+	expect(await name.boundingBox()).toEqual(silent.name);
 	expect(await finder.boundingBox()).toEqual(silent.finder);
 	await until(page, ([w]) => w.__piano.sounding.length === 0, { ms: 5_000 });
 	await finder.fill("CM7");
