@@ -45,10 +45,24 @@ test("the piano's chord finder lights a chord's keys, plays it, and says why a n
 		page
 			.locator("[data-guide]")
 			.evaluateAll((keys) => keys.map((k) => Number((k as HTMLElement).dataset.note)));
+	// Silent, the widget already has its shape: the name's room is held empty, the play button is there but
+	// disabled, and "silent" is for a screen reader only.
+	const readout = page.locator("[data-chord-readout]");
+	const name = readout.locator("[data-chord-name]");
+	const play = readout.getByRole("button", { name: /^Play/ });
+	await expect(play).toBeDisabled();
+	await expect(readout.getByText("silent")).toHaveClass(/sr-only/);
+	const silent = { name: await name.boundingBox(), finder: await finder.boundingBox() };
+	expect(silent.name?.height).toBeGreaterThan(20);
 	// The test window is wide enough for four octaves: the home C is C3 (48).
 	await finder.fill("cm7");
 	expect(await lit()).toEqual([48, 51, 55, 58]);
-	await expect(page.locator("[data-chord-readout]")).toContainText("Cm7");
+	await expect(readout).toContainText("Cm7");
+	// A chord found moves nothing: the name fills the room that was held, and the field and button stay put.
+	await expect(play).toBeEnabled();
+	await expect(readout.getByText("play the lit keys")).toHaveClass(/sr-only/);
+	expect(await name.boundingBox()).toEqual(silent.name);
+	expect(await finder.boundingBox()).toEqual(silent.finder);
 	await expect(page.getByRole("img", { name: "On the staff: C E♭ G B♭" })).toBeVisible();
 	// Typed letters are letters: nothing sounds until it is asked to.
 	expect(await hooked(page, ([w]) => w.__piano.sounding.length)).toBe(0);

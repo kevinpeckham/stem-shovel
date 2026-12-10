@@ -516,11 +516,21 @@ spelling barmark knows (`Cmin7`, `C-7`, `C+`, `Cø7`).
 
 While nothing sounds, the found chord is shown as a guide, in one color
 (sky): its keys lit on the board (`data-guide`), its notes on the staff
-(`StaffReadout`'s `guide`) and its name where the held chord's goes, over
-"play the lit keys". Played notes take the screen back, so pressing the
-lit keys shows the same name in the sounding color. Enter, or the play
-button beside the field, sounds the chord for a moment (the piano comes
-on if it was off); Escape clears the field. Text that is no chord shows
+(`StaffReadout`'s `guide`) and its name where the held chord's goes.
+Played notes take the screen back, so pressing the lit keys shows the
+same name in the sounding color. Enter, or the play button beside the
+field, sounds the chord for a moment (the piano comes on if it was off);
+Escape clears the field.
+
+The widget keeps its shape (2026-12-10): the name's room is held while
+nothing sounds and nothing is found (`data-chord-name`, a minimum
+height), and the play button is always there, faint and disabled until
+a chord is found, so the field and the button do not move between
+silence and a chord. "silent" and "play the lit keys" are said to a
+screen reader only (`sr-only`, inside the live region). The staff and
+the finder sit in one shaded panel with a rule between them; the rule
+comes with the staff (`@xl`), and below `@md`, where the panel would
+hold nothing, it is not drawn. Text that is no chord shows
 barmark's reason where the name would be ("M" is one shifted letter from
 "m"; write maj). Typing in the field plays no notes: the computer
 keyboard's handler already leaves text entry alone.

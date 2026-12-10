@@ -8,6 +8,10 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Changed
+
+- **The piano's staff and chord finder sit in one shaded panel**, with a rule between them, and the chord finder keeps its shape: the chord name's room is held while nothing sounds, and the play button is always there, faint and disabled until a chord is found, so nothing moves between silence and a chord. "silent" and "play the lit keys" are for a screen reader only now. `tests/e2e/instruments.spec.ts` holds the name's room, the field and the button to one place.
+
 ## [0.304.0] - 2026-12-10
 
 ### Added

@@ -674,7 +674,9 @@
 				{/if}
 			</div>
 		</div>
-		<div class="flex items-center gap-4">
+		<!-- The staff and the chord finder share one shaded panel (Kevin, 2026-12-10), a rule between them where both show.
+		     Gone below @md, where it holds nothing; without the staff (below @xl) it pads the finder itself, top and bottom. -->
+		<div class="hidden @md-flex items-center gap-4 rounded-sm bg-white/10 px-2 py-2 @xl-py-0">
 			<!-- The notes on a staff (Kevin): what is sounding, as the chord player's readout shows it; from the medium width. -->
 			<!-- One height whatever is played (it marks a note outside C3 to C6 with 8va or 8vb), and its empty edges lie over the screen's
 			     own padding (-my-3): the screen is as tall as the staff needs and no taller. The name beside it is centered on it (items-center), so the two read as one row. -->
@@ -685,34 +687,46 @@
 				activeMidi={piano.arpeggiator.on ? piano.arpeggiator.note : null}
 			/>
 			<!-- The chord (barmark's name for the sounding notes), then its numeral in the key: one width, so the staff beside it
-			     stays where it is as the name changes. -->
-			<div class="hidden @md-block w-28 @2xl-w-36 shrink-0 text-center" data-chord-readout>
+			     stays where it is as the name changes. The rule and its padding come with the staff (@xl), and the width grows by
+			     the padding so the name keeps its room. -->
+			<div
+				class="hidden @md-block w-28 @xl-w-32 @2xl-w-40 shrink-0 text-center border-white/10 @xl-border-l @xl-pl-4"
+				data-chord-readout
+			>
 				<div aria-live="polite">
+					<!-- The name's room is held whatever is in it, silent too (Kevin, 2026-12-10): the field and the button under it
+					     stay where they are between silence and a chord. -->
+					<div class="grid min-h-30px place-items-center" data-chord-name>
+						{#if chord}
+							<div
+								class="leading-tight [overflow-wrap:anywhere] transition-opacity {dim} {chord.name
+									.length > LONG_NAME
+									? 'text-15px'
+									: 'text-24px'}"
+							>
+								{chord.name}
+							</div>
+						{:else if find.found}
+							<!-- Silent, with a chord found: its name in the guide's color, as the keys are lit. -->
+							<div
+								class="leading-tight text-sky-300 [overflow-wrap:anywhere] {find.found.name.length >
+								LONG_NAME
+									? 'text-15px'
+									: 'text-24px'}"
+							>
+								{find.found.name}
+							</div>
+						{:else if find.hint}
+							<div class="text-12px leading-tight text-red-300">{find.hint}</div>
+						{/if}
+					</div>
+					<!-- What the empty room or the blue name means, said to a screen reader; the eye has the keys and the color. -->
 					{#if chord}
-						<div
-							class="leading-tight [overflow-wrap:anywhere] transition-opacity {dim} {chord.name
-								.length > LONG_NAME
-								? 'text-15px'
-								: 'text-24px'}"
-						>
-							{chord.name}
-						</div>
 						{#if chord.numeral}<div class="mt-0.5 text-13px opacity-70">{chord.numeral}</div>{/if}
 					{:else if find.found}
-						<!-- Silent, with a chord found: its name in the guide's color, as the keys are lit. -->
-						<div
-							class="leading-tight text-sky-300 [overflow-wrap:anywhere] {find.found.name.length >
-							LONG_NAME
-								? 'text-15px'
-								: 'text-24px'}"
-						>
-							{find.found.name}
-						</div>
-						<div class="mt-0.5 text-12px opacity-70">play the lit keys</div>
-					{:else if find.hint}
-						<div class="text-12px leading-tight text-red-300">{find.hint}</div>
-					{:else}
-						<div class="text-13px opacity-50 transition-opacity {dim}">silent</div>
+						<div class="sr-only">play the lit keys</div>
+					{:else if !find.hint}
+						<div class="sr-only">silent</div>
 					{/if}
 				</div>
 				<!-- The chord finder: a name typed here lights its keys (utils/findChord.ts). Enter or the button plays it, Escape clears it. -->
@@ -731,17 +745,19 @@
 						bind:value={finderText}
 						onkeydown={onfinderkey}
 					/>
-					{#if find.found}
-						<button
-							class="grid h-6 w-6 shrink-0 place-items-center rounded border border-current/30 text-sky-300 hover-bg-white/10"
-							type="button"
-							title="Play {find.found.name} (Enter)"
-							aria-label="Play {find.found.name}"
-							onclick={() => void playFound()}
-						>
-							<span class="i-ph-play-fill text-11px" aria-hidden="true"></span>
-						</button>
-					{/if}
+					<!-- Always there, so the field keeps its width: faint and disabled until a chord is found. -->
+					<button
+						class="grid h-6 w-6 shrink-0 place-items-center rounded border border-current/30 text-sky-300 enabled:hover:bg-white/10 disabled:opacity-20"
+						type="button"
+						disabled={!find.found}
+						title={find.found
+							? `Play ${find.found.name} (Enter)`
+							: "Type a chord's name to play it"}
+						aria-label={find.found ? `Play ${find.found.name}` : "Play the chord"}
+						onclick={() => void playFound()}
+					>
+						<span class="i-ph-play-fill text-11px" aria-hidden="true"></span>
+					</button>
 				</div>
 			</div>
 		</div>

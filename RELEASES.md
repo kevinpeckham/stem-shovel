@@ -4,6 +4,10 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Changed
+
+- **The piano's screen is steadier.** The staff and the chord finder share one shaded panel, and the chord finder no longer shifts when a chord appears: the name keeps its place, and the play button stays where it is, faint until there is a chord to play.
+
 ## [0.304.0] - 2026-12-10
 
 ### Added
