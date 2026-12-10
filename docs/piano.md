@@ -551,7 +551,18 @@ two-handed shape, and stepping inverts the chord above that bass under
 the name as typed (Kevin's call, 2026-12-10; the alternative, reading a
 typed `C/E` as the first inversion, would have changed what the finder
 showed). New text, and Escape, go back to root position; nothing is
-saved. Dragging, the chord player's gesture, has nothing to hold here. Text that is no chord shows
+saved. Dragging, the chord player's gesture, has nothing to hold here.
+
+While the found chord's own keys are what sounds (its Play, or the lit
+keys pressed: `utils/sameNotes`), the screen reads the chord by the
+symbol it was found by (`utils/chordReading`), not by its notes: Cm7
+over E♭ is E♭6 by its notes, and the screen had just called it
+`Cm7/E♭`. `nameChord` reads every other sounding through the same
+`chordReading`, once barmark has named the notes.
+
+The numeral's line under the name is held while a key is set (there is
+one by default, C major): it came and went with each chord played,
+moving the field 8 px. Without a key there is no numeral and no line. Text that is no chord shows
 barmark's reason where the name would be ("M" is one shifted letter from
 "m"; write maj). Typing in the field plays no notes: the computer
 keyboard's handler already leaves text entry alone.

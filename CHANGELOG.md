@@ -10,7 +10,12 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ### Added
 
+- **A found chord keeps its name while it sounds.** While the keys sounding are exactly the finder's chord (its Play, or the lit keys pressed), the piano's screen reads the chord by the symbol it was found by, with its numeral in the key: `Cm7/E♭` stays `Cm7/E♭`, where its notes alone read as E♭6. `utils/chordReading` (a symbol as the screen reads it, split out of `nameChord`, which uses it) and `utils/sameNotes`.
 - **Inversions in the piano's chord finder.** With a chord found, the up and down arrows in the field, or the new button between the field and Play, step through its positions: the next chord tone goes to the bass in the order the name lists them (third, fifth, seventh, ninth), the rest close above it, and round again. The name gains the bass (`Cm7/E♭`), and the lit keys, the staff and Play follow. A typed bass (`C/E`) stays under the chord, which inverts above it. `findChord` takes the position as a fourth argument and returns `inversion` and `positions`; the widget is 28 px wider so the field keeps its width (docs/piano.md, "Chord finder: inversions").
+
+### Fixed
+
+- **A chord played on the piano no longer moves the chord finder.** The Roman numeral's line under the chord's name is held whenever a key is set (C major by default), where it appeared with each chord in the key and pushed the field down 8 px.
 
 ## [0.304.1] - 2026-12-10
 

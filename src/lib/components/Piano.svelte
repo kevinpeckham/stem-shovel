@@ -25,6 +25,8 @@
 	import { isTextEntry } from "#lib/utils/isTextEntry.js";
 	import { PITCH_CLASS_NAMES, SCALE_MODES, type ScaleModeId } from "#lib/constants/scales.js";
 	import { nameChord } from "#lib/utils/chordName.js";
+	import { chordReading } from "#lib/utils/chordReading.js";
+	import { sameNotes } from "#lib/utils/sameNotes.js";
 	import { degreeOf, scalePitchClasses } from "#lib/utils/scaleDegrees.js";
 	import { PIANO_TIER_BYTES } from "#lib/audio/pianoSamples.js";
 	import { notify } from "#lib/state/notifications.svelte.js";
@@ -193,7 +195,6 @@
 	const ROOT_OPTIONS = PITCH_CLASS_NAMES.map((n, i) => ({ value: String(i), label: n }));
 	const MODE_OPTIONS = SCALE_MODES.map((m) => ({ value: m.id, label: m.label }));
 	let inKey = $derived(piano.key ? scalePitchClasses(piano.key) : null);
-	let chord = $derived(nameChord(piano.sounding, piano.key));
 	/**
 	 * The chord finder (docs/piano.md, "Chord finder"): a chord's name typed on the screen, read by barmark, its keys
 	 * lit on the board and its notes on the staff until something is played. The text is the page's alone, not saved.
@@ -202,6 +203,15 @@
 	/** Which of the found chord's positions is shown (docs/piano.md, "Chord finder: inversions"): 0 is root position. */
 	let inversion = $state(0);
 	let find = $derived(findChord(finderText, piano.base, { low: bottom, high: top }, inversion));
+	/**
+	 * The finder's chord is what sounds, key for key (its Play, or the lit keys pressed): the screen keeps the name
+	 * it was found by, where the notes alone could read as another chord (Cm7/E♭ is E♭6 by its notes).
+	 */
+	let chord = $derived(
+		find.found && sameNotes(piano.sounding, find.found.midis)
+			? chordReading(find.found.symbol, piano.key)
+			: nameChord(piano.sounding, piano.key),
+	);
 	/** New text is a new chord, in root position. */
 	function setFinderText(text: string) {
 		finderText = text;
@@ -736,12 +746,17 @@
 							<div class="text-12px leading-tight text-red-300">{find.hint}</div>
 						{/if}
 					</div>
+					<!-- The numeral's line is held while a key is set (Kevin, 2026-12-10): it came and went with each chord
+					     played, moving the field under it. Without a key there is no numeral and no line. -->
+					{#if piano.key}
+						<div class="mt-0.5 h-4 text-13px leading-4 opacity-70" data-chord-numeral>
+							{chord?.numeral ?? ""}
+						</div>
+					{/if}
 					<!-- What the empty room or the blue name means, said to a screen reader; the eye has the keys and the color. -->
-					{#if chord}
-						{#if chord.numeral}<div class="mt-0.5 text-13px opacity-70">{chord.numeral}</div>{/if}
-					{:else if find.found}
+					{#if !chord && find.found}
 						<div class="sr-only">play the lit keys</div>
-					{:else if !find.hint}
+					{:else if !chord && !find.hint}
 						<div class="sr-only">silent</div>
 					{/if}
 				</div>

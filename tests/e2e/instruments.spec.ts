@@ -76,6 +76,11 @@ test("the piano's chord finder lights a chord's keys, plays it, and says why a n
 	await expect(readout).toContainText("Cm7/G");
 	await finder.press("ArrowDown");
 	expect(await lit()).toEqual([51, 55, 58, 60]);
+	// Played from the finder, the chord keeps the name it was found by: those four notes alone would read as E♭6.
+	await finder.press("Enter");
+	await until(page, ([w]) => w.__piano.sounding.length === 4);
+	await expect(name).toHaveText("Cm7/E♭");
+	await until(page, ([w]) => w.__piano.sounding.length === 0, { ms: 5_000 });
 	await finder.fill("c");
 	expect(await lit()).toEqual([48, 52, 55]);
 	await finder.fill("cm7");
@@ -85,6 +90,10 @@ test("the piano's chord finder lights a chord's keys, plays it, and says why a n
 	expect(await hooked(page, ([w]) => w.__piano.sounding.length)).toBe(0);
 	await finder.press("Enter");
 	await until(page, ([w]) => w.__piano.sounding.length === 4);
+	// Sounding, the chord has its numeral in the key (C major unless changed), on a line whose room was held:
+	// the field has not moved from where it was with nothing typed.
+	await expect(readout.locator("[data-chord-numeral]")).toHaveText("i7");
+	expect(await finder.boundingBox()).toEqual(silent.finder);
 	await until(page, ([w]) => w.__piano.sounding.length === 0, { ms: 5_000 });
 	await finder.fill("CM7");
 	expect(await lit()).toEqual([]);
