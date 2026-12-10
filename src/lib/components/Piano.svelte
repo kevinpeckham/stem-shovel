@@ -199,7 +199,18 @@
 	 * lit on the board and its notes on the staff until something is played. The text is the page's alone, not saved.
 	 */
 	let finderText = $state("");
-	let find = $derived(findChord(finderText, piano.base, { low: bottom, high: top }));
+	/** Which of the found chord's positions is shown (docs/piano.md, "Chord finder: inversions"): 0 is root position. */
+	let inversion = $state(0);
+	let find = $derived(findChord(finderText, piano.base, { low: bottom, high: top }, inversion));
+	/** New text is a new chord, in root position. */
+	function setFinderText(text: string) {
+		finderText = text;
+		inversion = 0;
+	}
+	/** The next position (or the one before): `findChord` takes it round, so the count stays its own. */
+	function stepInversion(by: 1 | -1) {
+		if (find.found) inversion = find.found.inversion + by;
+	}
 	let guide = $derived(new Set(find.found?.midis ?? []));
 	/** The screen shows what sounds; silent, it shows the chord the finder found, as a guide. */
 	let guiding = $derived(piano.sounding.length === 0 && !!find.found);
@@ -230,7 +241,12 @@
 	}
 	function onfinderkey(e: KeyboardEvent) {
 		if (e.key === "Enter") void playFound();
-		else if (e.key === "Escape") finderText = "";
+		else if (e.key === "Escape") setFinderText("");
+		else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+			// In a one-line field the arrows only move the caret to an end: here they step the inversion.
+			e.preventDefault();
+			stepInversion(e.key === "ArrowUp" ? 1 : -1);
+		}
 	}
 	/** The screen's own words go dim with the piano off; the chord finder and what it shows stay readable. */
 	let dim = $derived(piano.on ? "" : "opacity-25");
@@ -688,9 +704,9 @@
 			/>
 			<!-- The chord (barmark's name for the sounding notes), then its numeral in the key: one width, so the staff beside it
 			     stays where it is as the name changes. The rule and its padding come with the staff (@xl), and the width grows by
-			     the padding so the name keeps its room. -->
+			     the padding so the name keeps its room. (28 px wider since the inversion button, 2026-12-10: the field keeps its own.) -->
 			<div
-				class="hidden @md-block w-28 @xl-w-32 @2xl-w-40 shrink-0 text-center border-white/10 @xl-border-l @xl-pl-4"
+				class="hidden @md-block w-35 @xl-w-39 @2xl-w-47 shrink-0 text-center border-white/10 @xl-border-l @xl-pl-4"
 				data-chord-readout
 			>
 				<div aria-live="polite">
@@ -729,7 +745,8 @@
 						<div class="sr-only">silent</div>
 					{/if}
 				</div>
-				<!-- The chord finder: a name typed here lights its keys (utils/findChord.ts). Enter or the button plays it, Escape clears it. -->
+				<!-- The chord finder: a name typed here lights its keys (utils/findChord.ts). Enter or the button plays it, Escape clears it;
+				     the up and down arrows, or the button between, step through its inversions. -->
 				<div class="mt-1.5 flex items-center gap-1">
 					<input
 						class="h-6 w-full min-w-0 rounded border bg-transparent px-1.5 text-12px placeholder:opacity-60 {find.hint
@@ -742,10 +759,22 @@
 						autocomplete="off"
 						autocapitalize="off"
 						spellcheck="false"
-						bind:value={finderText}
+						bind:value={() => finderText, setFinderText}
 						onkeydown={onfinderkey}
 					/>
-					<!-- Always there, so the field keeps its width: faint and disabled until a chord is found. -->
+					<!-- Both buttons are always there, so the field keeps its width: faint and disabled until a chord is found. -->
+					<button
+						class="grid h-6 w-6 shrink-0 place-items-center rounded border border-current/30 text-sky-300 enabled:hover:bg-white/10 disabled:opacity-20"
+						type="button"
+						disabled={!find.found}
+						title={find.found
+							? `Next inversion (${find.found.inversion + 1} of ${find.found.positions}; ↑ and ↓ in the field)`
+							: "Type a chord's name to step through its inversions"}
+						aria-label="Next inversion"
+						onclick={() => stepInversion(1)}
+					>
+						<span class="i-ph-arrows-down-up text-12px" aria-hidden="true"></span>
+					</button>
 					<button
 						class="grid h-6 w-6 shrink-0 place-items-center rounded border border-current/30 text-sky-300 enabled:hover:bg-white/10 disabled:opacity-20"
 						type="button"

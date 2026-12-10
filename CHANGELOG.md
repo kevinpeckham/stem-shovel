@@ -8,6 +8,10 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **Inversions in the piano's chord finder.** With a chord found, the up and down arrows in the field, or the new button between the field and Play, step through its positions: the next chord tone goes to the bass in the order the name lists them (third, fifth, seventh, ninth), the rest close above it, and round again. The name gains the bass (`Cm7/E♭`), and the lit keys, the staff and Play follow. A typed bass (`C/E`) stays under the chord, which inverts above it. `findChord` takes the position as a fourth argument and returns `inversion` and `positions`; the widget is 28 px wider so the field keeps its width (docs/piano.md, "Chord finder: inversions").
+
 ## [0.304.1] - 2026-12-10
 
 ### Changed

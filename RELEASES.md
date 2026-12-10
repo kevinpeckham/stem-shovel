@@ -4,6 +4,10 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Added
+
+- **Inversions in the piano's chord finder.** Find a chord, then press the up or down arrow in the field, or the new button beside Play, to step through its inversions. The keys, the staff and the name follow (`Cm7/E♭`), and Play sounds the one shown.
+
 ## [0.304.1] - 2026-12-10
 
 ### Changed

@@ -50,7 +50,9 @@ test("the piano's chord finder lights a chord's keys, plays it, and says why a n
 	const readout = page.locator("[data-chord-readout]");
 	const name = readout.locator("[data-chord-name]");
 	const play = readout.getByRole("button", { name: /^Play/ });
+	const invert = readout.getByRole("button", { name: "Next inversion" });
 	await expect(play).toBeDisabled();
+	await expect(invert).toBeDisabled();
 	await expect(readout.getByText("silent")).toHaveClass(/sr-only/);
 	const silent = { name: await name.boundingBox(), finder: await finder.boundingBox() };
 	expect(silent.name?.height).toBeGreaterThan(20);
@@ -63,6 +65,21 @@ test("the piano's chord finder lights a chord's keys, plays it, and says why a n
 	await expect(readout.getByText("play the lit keys")).toHaveClass(/sr-only/);
 	expect(await name.boundingBox()).toEqual(silent.name);
 	expect(await finder.boundingBox()).toEqual(silent.finder);
+	// Inversions (docs/piano.md, "Chord finder: inversions"): the up arrow in the field, or the button, puts the next
+	// chord tone in the bass, and the name says which; the down arrow goes back; new text is root position again.
+	await finder.press("ArrowUp");
+	expect(await lit()).toEqual([51, 55, 58, 60]);
+	await expect(readout).toContainText("Cm7/E♭");
+	await expect(page.getByRole("img", { name: "On the staff: E♭ G B♭ C" })).toBeVisible();
+	await invert.click();
+	expect(await lit()).toEqual([55, 58, 60, 63]);
+	await expect(readout).toContainText("Cm7/G");
+	await finder.press("ArrowDown");
+	expect(await lit()).toEqual([51, 55, 58, 60]);
+	await finder.fill("c");
+	expect(await lit()).toEqual([48, 52, 55]);
+	await finder.fill("cm7");
+	expect(await lit()).toEqual([48, 51, 55, 58]);
 	await expect(page.getByRole("img", { name: "On the staff: C E♭ G B♭" })).toBeVisible();
 	// Typed letters are letters: nothing sounds until it is asked to.
 	expect(await hooked(page, ([w]) => w.__piano.sounding.length)).toBe(0);

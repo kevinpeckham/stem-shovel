@@ -530,7 +530,28 @@ silence and a chord. "silent" and "play the lit keys" are said to a
 screen reader only (`sr-only`, inside the live region). The staff and
 the finder sit in one shaded panel with a rule between them; the rule
 comes with the staff (`@xl`), and below `@md`, where the panel would
-hold nothing, it is not drawn. Text that is no chord shows
+hold nothing, it is not drawn.
+
+### Chord finder: inversions (2026-12-10)
+
+A found chord can be stepped through its positions: the up and down
+arrows in the field, or the button between the field and Play (forward
+only, and round). `findChord` takes the position as a fourth argument
+and takes it round itself, so the component keeps one number and never
+the count. Position 1 puts the name's next tone in the bass (the third),
+2 the one after, in the order the name lists its tones: a ninth chord's
+fourth inversion has the ninth in the bass, not its second. The other
+tones sit in the octave above the bass (close position); root position
+alone lays extensions out where the name puts them. The name gains the
+bass (`Cm7/E♭`), as the chord player's inversions do, and the lit keys,
+the staff and Play follow.
+
+A typed bass is left alone: `C/E` is still an E under a C chord, the
+two-handed shape, and stepping inverts the chord above that bass under
+the name as typed (Kevin's call, 2026-12-10; the alternative, reading a
+typed `C/E` as the first inversion, would have changed what the finder
+showed). New text, and Escape, go back to root position; nothing is
+saved. Dragging, the chord player's gesture, has nothing to hold here. Text that is no chord shows
 barmark's reason where the name would be ("M" is one shifted letter from
 "m"; write maj). Typing in the field plays no notes: the computer
 keyboard's handler already leaves text entry alone.
