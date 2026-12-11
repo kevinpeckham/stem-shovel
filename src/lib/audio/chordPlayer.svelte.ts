@@ -10,6 +10,7 @@ import {
 	DEGREE_KEY_CODES,
 	DEGREE_KEY_LABELS,
 	NOTE_KEYS,
+	NOTE_READOUTS,
 	STRUMS,
 	type ChordKeyMap,
 	type ChordQuality,
@@ -44,13 +45,15 @@ export type ChordAccent = "none" | "top" | "bottom";
 export { ARP_PATTERNS, ARP_RATES, type ArpPattern, type ArpRate } from "./arpeggiator.svelte";
 
 /** Under the chord name in the readout: its notes written, on a staff, both (the staff above the names), the chord as a guitar shape, its keys on a piano, or nothing. */
-export type NoteReadout = "names" | "staff" | "both" | "guitar" | "piano" | "off";
+export type NoteReadout = (typeof NOTE_READOUTS)[number]["value"];
 import type { Shape } from "@barmark/fretboard";
 import { closeKeys } from "#lib/utils/closeKeys.js";
 import { displayChord } from "#lib/utils/displayChord.js";
 import { keyCenterBySemitones } from "#lib/utils/keyCenterBySemitones.js";
 import { noteOffsetFromKey } from "#lib/utils/noteOffsetFromKey.js";
+import { guitarNote } from "#lib/utils/guitarNote.js";
 import { pianoShape } from "#lib/utils/pianoShape.js";
+import { stepThrough } from "#lib/utils/stepThrough.js";
 import { styledChord, styledChordName } from "#lib/utils/styledChord.js";
 
 /**
@@ -134,6 +137,9 @@ class ChordPlayerEngine {
 	keyMap = $state<ChordKeyMap>("degree");
 	/** What is sounding, by who holds it, for the screen. */
 	sounding = $state<SoundingChord[]>([]);
+	/** The silent look at a view of the middle just stepped to (`stepNoteReadout`): its name and the key's own chord or note. */
+	#preview = $state.raw<{ view: string; chord: SoundingChord } | null>(null);
+	#previewTimer: ReturnType<typeof setTimeout> | null = null;
 	/** The notes under the chord name in the readout: written, on a staff, or not at all (the UI menu). */
 	noteReadout = $state<NoteReadout>("both");
 	/** Roman numerals on every wedge relative to the key (the device's numerals toggle), and the chords outside the key dimmed (the Circle menu). */
@@ -268,16 +274,8 @@ class ChordPlayerEngine {
 		metronome.load();
 		this.swing = metronome.swing;
 		metronome.listen(() => (this.swing = metronome.swing));
-		const readout = read("note-readout");
-		if (
-			readout === "names" ||
-			readout === "staff" ||
-			readout === "both" ||
-			readout === "guitar" ||
-			readout === "piano" ||
-			readout === "off"
-		)
-			this.setNoteReadout(readout);
+		const readout = NOTE_READOUTS.find((r) => r.value === read("note-readout"));
+		if (readout) this.setNoteReadout(readout.value);
 		this.showNumerals = read("numerals") === "1";
 		this.highlightKey = read("highlight") !== "0";
 		chordPiano.load();
@@ -315,22 +313,9 @@ class ChordPlayerEngine {
 	/** A wedge pressed: the chord (or note) sounds until `release(by)`. */
 	press(drawnIndex: number, quality: ChordQuality, by: string, seventh = false, inversion = 0) {
 		this.release(by);
+		this.#endPreview();
 		chordPiano.warm();
-		let notes: number[];
-		let name: string;
-		let wedge: string;
-		if (this.mode === "notes") {
-			// The key's own note in the octave set, the others by their place along the row: up to the right, down to the left.
-			// The inner wedge (the minors' in chords, and their row of keys) is the same note an octave lower (Kevin).
-			const position = (drawnIndex - this.keyIndex + 12) % 12;
-			const low = quality === "minor";
-			const midi = this.#keyNote + noteOffsetFromKey(position, this.layout) - (low ? 12 : 0);
-			notes = [midi];
-			name = `${this.notes[drawnIndex].label}${Math.floor(midi / 12) - 1}`;
-			wedge = low ? `note:${drawnIndex}:low` : `note:${drawnIndex}`;
-		} else {
-			({ wedge, notes, label: name } = this.chordAt(drawnIndex, quality, seventh, inversion));
-		}
+		const { wedge, name, notes } = this.#wedgeAt(drawnIndex, quality, seventh, inversion);
 		if (inversion > 0) this.#inversions.set(by, inversion);
 		else this.#inversions.delete(by);
 		// More notes, each a little softer, so a rich voicing sums to about a triad's level (the limiter after the effects catches the rest).
@@ -344,6 +329,28 @@ class ChordPlayerEngine {
 		}
 		this.sounding = [...this.sounding, { by, wedge, name, notes }];
 		this.listener?.down(by, { label: name, wedge, notes });
+	}
+	/** What a press on a wedge sounds, in either mode: the lit wedge's id, the name for the readout and the notes. */
+	#wedgeAt(
+		drawnIndex: number,
+		quality: ChordQuality,
+		seventh = false,
+		inversion = 0,
+	): Omit<SoundingChord, "by"> {
+		if (this.mode === "notes") {
+			// The key's own note in the octave set, the others by their place along the row: up to the right, down to the left.
+			// The inner wedge (the minors' in chords, and their row of keys) is the same note an octave lower (Kevin).
+			const position = (drawnIndex - this.keyIndex + 12) % 12;
+			const low = quality === "minor";
+			const midi = this.#keyNote + noteOffsetFromKey(position, this.layout) - (low ? 12 : 0);
+			return {
+				wedge: low ? `note:${drawnIndex}:low` : `note:${drawnIndex}`,
+				name: `${this.notes[drawnIndex].label}${Math.floor(midi / 12) - 1}`,
+				notes: [midi],
+			};
+		}
+		const { wedge, notes, label } = this.chordAt(drawnIndex, quality, seventh, inversion);
+		return { wedge, name: label, notes };
 	}
 	/** What a wedge would play: its id, its name in the style (with the bass note after a slash when turned over) and its notes. */
 	chordAt(
@@ -829,6 +836,39 @@ class ChordPlayerEngine {
 		// A preset saved before the lock was kept, or without it, means not locked (Kevin).
 		this.setSustainLock(s.sustainLock ?? false);
 	}
+	/**
+	 * The next view of the middle, or the one before, round the list (the arrows in the middle of the circle), and a
+	 * look at it (docs/chord-player.md, "The middle's view arrows"): for 2.5 seconds the readout shows the key's own
+	 * chord (its own note in notes mode) in the new view, silently, with the view's name. A press ends it.
+	 */
+	stepNoteReadout(by: 1 | -1) {
+		this.setNoteReadout(
+			stepThrough(
+				NOTE_READOUTS.map((r) => r.value),
+				this.noteReadout,
+				by,
+			),
+		);
+		this.#endPreview();
+		this.#preview = {
+			view: NOTE_READOUTS.find((r) => r.value === this.noteReadout)?.view ?? "",
+			chord: { by: "preview", ...this.#wedgeAt(this.keyIndex, "major") },
+		};
+		this.#previewTimer = setTimeout(() => this.#endPreview(), 2500);
+	}
+	#endPreview() {
+		if (this.#previewTimer) clearTimeout(this.#previewTimer);
+		this.#previewTimer = null;
+		this.#preview = null;
+	}
+	/**
+	 * The look at a view just stepped to, while nothing sounds: the view's name ("Guitar Chord") and the name of what
+	 * the readout draws for it (the key's own chord or note, or the latched chord when one is held). Null otherwise.
+	 */
+	get readoutPreview(): { view: string; name: string } | null {
+		if (!this.#preview || this.sounding.length) return null;
+		return { view: this.#preview.view, name: (this.latchedChord ?? this.#preview.chord).name };
+	}
 	setNoteReadout(mode: NoteReadout) {
 		this.noteReadout = mode;
 		write("note-readout", mode);
@@ -851,13 +891,18 @@ class ChordPlayerEngine {
 	}
 	/**
 	 * The one chord sounding (or latched) as a guitar shape, for the guitar readout (docs/chord-player.md, "The readout
-	 * as a guitar chord"): by its name, so the shape is the chord's and not the voicing's. None for single notes, for
-	 * two chords held at once, and for a chord no hand can hold.
+	 * as a guitar chord"): by its name, so the shape is the chord's and not the voicing's. A single note (notes mode) is
+	 * the one string and fret that play it (`guitarNote`). None for two chords or notes held at once, for a chord no
+	 * hand can hold and for a note off the guitar.
 	 */
 	get soundingShape(): Shape | null {
-		if (this.noteReadout !== "guitar" || !this.#shapeOf) return null;
+		if (this.noteReadout !== "guitar") return null;
+		const chords = this.#readoutChords;
+		const [note] = chords;
+		if (chords.length === 1 && note && note.wedge.startsWith("note:"))
+			return guitarNote(note.notes[0]!);
 		const only = this.#oneChord;
-		return only ? this.#shapeOf(only.name) : null;
+		return only && this.#shapeOf ? this.#shapeOf(only.name) : null;
 	}
 	/**
 	 * The keys the piano readout lights (docs/chord-player.md, "The readout as a piano chord"), in semitones up from a
@@ -881,10 +926,11 @@ class ChordPlayerEngine {
 		const only = this.#oneChord;
 		return (only && pianoShape(only.name)) || closeKeys(midis);
 	}
-	/** What the readout shows: the chords sounding, else the latched one. */
+	/** What the readout shows: the chords sounding, else the latched one, else the look at a view just stepped to. */
 	get #readoutChords(): SoundingChord[] {
 		if (this.sounding.length) return this.sounding;
-		return this.latchedChord ? [this.latchedChord] : [];
+		if (this.latchedChord) return [this.latchedChord];
+		return this.#preview ? [this.#preview.chord] : [];
 	}
 	/** The readout's chord when it is exactly one, and a chord (not a single note). */
 	get #oneChord(): SoundingChord | null {

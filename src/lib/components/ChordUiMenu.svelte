@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { chordPlayer, type NoteReadout } from "#lib/audio/chordPlayer.svelte.js";
-	import { KEY_CENTER_OPTIONS, type ChordKeyMap } from "#lib/constants/circleOfFifths.js";
+	import {
+		KEY_CENTER_OPTIONS,
+		NOTE_READOUTS,
+		type ChordKeyMap,
+	} from "#lib/constants/circleOfFifths.js";
 	import ComboBox from "#lib/components/ComboBox.svelte";
 	import InfoTip from "#lib/components/InfoTip.svelte";
 
@@ -71,21 +75,14 @@
 		<div class="flex items-center justify-between">
 			<span class="block mb-2">Notes in the Readout</span>
 			<InfoTip
-				text="Under the chord's name in the middle: its notes written out, on a small treble staff, both, the chord as a guitar chord diagram or as lit keys on a small piano, or nothing."
+				text="Under the chord's name in the middle: its notes written out, on a small treble staff, both, the chord as a guitar chord diagram or as lit keys on a small piano, or nothing. The two small arrows in the middle of the circle step through these."
 			/>
 		</div>
 		<ComboBox
 			ariaLabel="Notes in the readout"
 			value={chordPlayer.noteReadout}
 			onchange={(v) => chordPlayer.setNoteReadout(v as NoteReadout)}
-			options={[
-				{ value: "names", label: "Written" },
-				{ value: "staff", label: "On a staff" },
-				{ value: "both", label: "Both" },
-				{ value: "guitar", label: "As a guitar chord" },
-				{ value: "piano", label: "As a piano chord" },
-				{ value: "off", label: "Off" },
-			]}
+			options={NOTE_READOUTS.map(({ value, label }) => ({ value, label }))}
 		/>
 	</label>
 

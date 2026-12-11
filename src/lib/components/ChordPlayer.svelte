@@ -267,6 +267,7 @@
 	const centre = $derived(
 		chordPlayer.sounding.map((s) => s.name).join(" + ") ||
 			chordPlayer.latchedChord?.name ||
+			chordPlayer.readoutPreview?.name ||
 			flash ||
 			(learnTarget ? `Next: ${learnTarget.label}` : ""),
 	);
@@ -807,6 +808,8 @@
 			onpress={press}
 			onrelease={release}
 			oninvert={invert}
+			viewLabel={chordPlayer.readoutPreview?.view ?? null}
+			onstepreadout={(by) => chordPlayer.stepNoteReadout(by)}
 		/>
 	</div>
 	<!-- The keyboard's shortcuts under the circle: Space, Shift and Esc always from @xl (Kevin), the rows with the key labels. -->

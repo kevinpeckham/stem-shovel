@@ -6,6 +6,8 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ### Added
 
+- **Single notes on the guitar diagram.** In Notes mode the Palette's guitar view now shows where the note is played: one dot on its string and fret.
+- **Arrows in the middle of the Palette.** Two small arrows at the foot of the circle's center switch what it shows (note names, the staff, a guitar chord, piano keys and so on). Each press shows the key's own chord in the new view for a moment, without a sound, with the view's name on a small label above it.
 - **Two octaves of single notes in the Palette.** In Notes mode each note now has two wedges, like a chord's two rings: the outer plays the note and the inner plays it an octave lower. The number keys play the outer ring and the row below them (Q to ]) the inner.
 - **Piano chords in the Palette.** The middle of the circle can also show the chord you are holding as lit keys on a small piano keyboard: choose **As a piano chord** under Notes in the Readout in the UI menu.
 

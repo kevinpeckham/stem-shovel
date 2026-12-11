@@ -380,3 +380,95 @@ test("in the Palette's notes mode each note is a semitone above the one before, 
 	});
 	expect(errors).toEqual([]);
 });
+
+/**
+ * The arrows in the middle of the Palette's circle (docs/chord-player.md,
+ * "The middle's view arrows"): each press moves to the next view of the
+ * middle and shows it at once, silently, on the key's root chord (the root
+ * note in notes mode), with the view's name small at the very top. A chord
+ * that sounds takes the middle, and the preview goes by itself.
+ */
+test("the Palette's middle arrows step through its views and show each on the key's root chord", async ({
+	page,
+	errors,
+}) => {
+	await open(page, "/chord-player", "__chords");
+	await hooked(page, ([w]) => {
+		w.__chords.setKeyCenter(0);
+		w.__chords.setNoteReadout("both");
+	});
+	const circle = page.locator('svg[aria-label="Circle of fifths"]').first();
+	const next = circle.getByRole("button", { name: "Next view of the middle" });
+	const previous = circle.getByRole("button", { name: "Previous view of the middle" });
+	const readout = () => hooked(page, ([w]) => w.__chords.noteReadout as string);
+	const label = circle.locator("[data-view-label]");
+	const name = circle.locator("[data-readout-name]");
+	const silent = () => hooked(page, ([w]) => w.__chords.sounding.length === 0);
+
+	await next.click();
+	expect(await readout()).toBe("guitar");
+	await expect(label).toHaveText("Guitar Chord");
+	// The key's root chord in the new view, with nothing sounding.
+	await expect(name).toHaveText("C");
+	await expect(circle.getByRole("img", { name: "C as a guitar chord: x32010" })).toBeVisible();
+	expect(await silent()).toBe(true);
+	await next.click();
+	expect(await readout()).toBe("piano");
+	await expect(label).toHaveText("Piano Keys");
+	await expect(circle.getByRole("img", { name: "C on a piano keyboard: C E G" })).toBeVisible();
+	await previous.click();
+	await previous.click();
+	expect(await readout()).toBe("both");
+	await expect(label).toHaveText("Staff & Names");
+	await expect(circle.locator("[data-readout-staff]")).toHaveCount(1);
+	// The notes a press of C would sound, written out (the voicing doubles the root).
+	await expect(circle.locator("[data-readout-names]")).toHaveText(/^C E G/);
+
+	// A chord that sounds takes the middle, and the preview does not come back when it is let go.
+	await hooked(page, ([w]) => {
+		const c = w.__chords;
+		c.press(
+			c.positions.findIndex((p: { major: { id: string } }) => p.major.id === "G"),
+			"major",
+			"test",
+		);
+	});
+	await expect(label).toHaveCount(0);
+	await expect(name).toHaveText("G");
+	await hooked(page, ([w]) => w.__chords.release("test"));
+	await expect(name).toHaveText("");
+	await expect(circle.locator("[data-readout-staff]")).toHaveCount(0);
+
+	// The preview goes by itself.
+	await next.click();
+	await expect(label).toHaveText("Guitar Chord");
+	await expect(label).toHaveCount(0, { timeout: 5000 });
+	await expect(circle.locator("[data-chord-diagram]")).toHaveCount(0);
+
+	// Notes mode: the key's own note.
+	await hooked(page, ([w]) => {
+		w.__chords.setKeyCenter(2);
+		w.__chords.setOctave(4);
+		w.__chords.setMode("notes");
+	});
+	// The guitar view has the note too: D4 is the B string's third fret, one dot (it drew nothing for a note before).
+	await hooked(page, ([w]) => w.__chords.setNoteReadout("both"));
+	await next.click();
+	await expect(label).toHaveText("Guitar Chord");
+	await expect(name).toHaveText("D4");
+	const onGuitar = circle.getByRole("img", { name: "D4 on the guitar: xxxx3x" });
+	await expect(onGuitar).toBeVisible();
+	await expect(onGuitar.locator("[data-dot]")).toHaveCount(1);
+	expect(await silent()).toBe(true);
+	await next.click();
+	await expect(label).toHaveText("Piano Keys");
+	await expect(name).toHaveText("D4");
+	await expect(circle.locator("[data-piano-diagram] [data-lit]")).toHaveCount(1);
+	expect(await silent()).toBe(true);
+	await hooked(page, ([w]) => {
+		w.__chords.setMode("chords");
+		w.__chords.setKeyCenter(0);
+		w.__chords.setNoteReadout("both");
+	});
+	expect(errors).toEqual([]);
+});

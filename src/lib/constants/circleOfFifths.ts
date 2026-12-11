@@ -212,3 +212,19 @@ export const NOTE_KEYS = {
 	arch: noteKeys([7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 6]),
 	circle: noteKeys([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
 };
+
+/**
+ * The views of the readout in the middle of the circle, under the chord's
+ * name (docs/chord-player.md, "The readout"): in the order the UI menu
+ * lists them and the middle's arrows step through them. `label` is the
+ * menu's word, `view` the name shown small at the top of the middle for a
+ * moment after a step, in title case ("The middle's view arrows").
+ */
+export const NOTE_READOUTS = [
+	{ value: "names", label: "Written", view: "Note Names" },
+	{ value: "staff", label: "On a staff", view: "Staff" },
+	{ value: "both", label: "Both", view: "Staff & Names" },
+	{ value: "guitar", label: "As a guitar chord", view: "Guitar Chord" },
+	{ value: "piano", label: "As a piano chord", view: "Piano Keys" },
+	{ value: "off", label: "Off", view: "Name Only" },
+] as const;

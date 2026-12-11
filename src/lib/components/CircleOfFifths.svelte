@@ -60,6 +60,11 @@
 		target?: string | null;
 		/** The text in the center (the chords sounding). */
 		centre: string;
+		/**
+		 * The name of the middle's view just stepped to ("Guitar Chord"), drawn small at the very top of the hole for
+		 * as long as it is given (docs/chord-player.md, "The middle's view arrows").
+		 */
+		viewLabel?: string | null;
 		/** The sounding notes under the name, spelled (docs/chord-player.md, "The readout"). */
 		readoutNotes?: SpelledNote[];
 		noteReadout?: "names" | "staff" | "both" | "guitar" | "piano" | "off";
@@ -77,6 +82,11 @@
 		activeMidi?: number | null;
 		onpress: (index: number, quality: ChordQuality, pointerId: number) => void;
 		onrelease: (pointerId: number) => void;
+		/**
+		 * The two small arrows at the foot of the middle (docs/chord-player.md, "The middle's view arrows"): a press asks
+		 * for the next view of the readout, or the one before. Not drawn where nothing listens.
+		 */
+		onstepreadout?: (by: 1 | -1) => void;
 		/** A drag up or down within the pressed wedge, in steps: the chord's inversion (0, 1, 2). */
 		oninvert?: (index: number, quality: ChordQuality, pointerId: number, inversion: number) => void;
 		/** The SVG's own classes (its size; a phone draws it wider than its box so the sides crop flat). */
@@ -97,6 +107,7 @@
 		pressed,
 		target = null,
 		centre,
+		viewLabel = null,
 		readoutNotes = [],
 		noteReadout = "names",
 		readoutShape = null,
@@ -104,6 +115,7 @@
 		activeMidi = null,
 		onpress,
 		onrelease,
+		onstepreadout,
 		oninvert,
 		class: svgClass = "w-full",
 	}: Props = $props();
@@ -171,6 +183,22 @@
 	);
 	/** The staff under the name (above the names when both show): five lines, a step (a line or a space) half a line apart, the bottom line E4; ledger lines where a note sits off the staff. */
 	const STAFF_LINE = 4.2;
+	/** The view badge's letters: their size, in the drawing's units. */
+	const viewSize = $derived(7 * box.scale);
+	/**
+	 * The view badge's text as the browser measures it, with the name and size it was measured for, so the badge's
+	 * padding is the same round every name. SVG text has no box of its own; until measured (and in jsdom, which
+	 * measures nothing) the width is reckoned from the count of letters.
+	 */
+	let viewMeasured = $state.raw<{ of: string; wide: number } | null>(null);
+	function measureView(node: SVGTextContentElement) {
+		// Read here, so the attachment runs again for another name or size.
+		const of = `${viewLabel}|${viewSize}`;
+		if (typeof node.getComputedTextLength === "function")
+			viewMeasured = { of, wide: node.getComputedTextLength() };
+	}
+	/** The middle's two arrows: back and on. */
+	const STEPS = [-1, 1] as const;
 	const staffTop = $derived(box.cy + (both ? -8 : 4) * box.scale);
 	const staffY = (step: number) => staffTop + (8 - step) * (STAFF_LINE / 2) * box.scale;
 	/** With both, the names sit under the staff and clear of its lowest ledger line (a bass root sits well below the staff, Kevin). */
@@ -515,7 +543,8 @@
 		text-anchor="middle"
 		dominant-baseline="central"
 		x={box.cx}
-		y={readoutY}>{centre}</text
+		y={readoutY}
+		data-readout-name>{centre}</text
 	>
 	{#if written}
 		<text
@@ -591,7 +620,9 @@
 		<g
 			class="pointer-events-none"
 			role="img"
-			aria-label="{centre} as a guitar chord: {diagram.fingering}"
+			aria-label="{centre} {mode === 'notes'
+				? 'on the guitar'
+				: 'as a guitar chord'}: {diagram.fingering}"
 			data-chord-diagram
 		>
 			<g class="stroke-current opacity-60" stroke-width="0.8">
@@ -709,6 +740,64 @@
 				/>
 			{/each}
 		</g>
+	{/if}
+	{#if viewLabel}
+		<!-- The view just stepped to, by name (Kevin): a small badge at the very top of the hole, above whatever the view
+		     draws; white at 90% on white at 10%, its corners rounded, the same padding round every name. -->
+		{@const text =
+			viewMeasured?.of === `${viewLabel}|${viewSize}`
+				? viewMeasured.wide
+				: viewLabel.length * 0.5 * viewSize}
+		{@const wide = text + 9 * box.scale}
+		{@const tall = viewSize + 5 * box.scale}
+		{@const y = box.cy - 52.5 * box.scale}
+		<rect
+			class="pointer-events-none fill-white/10"
+			x={(box.cx - wide / 2).toFixed(1)}
+			y={(y - tall / 2).toFixed(1)}
+			width={wide.toFixed(1)}
+			height={tall.toFixed(1)}
+			rx={(3 * box.scale).toFixed(1)}
+			data-view-badge
+		/>
+		<text
+			class="pointer-events-none fill-white/90"
+			font-size={viewSize.toFixed(1)}
+			text-anchor="middle"
+			dominant-baseline="central"
+			x={box.cx}
+			y={y.toFixed(1)}
+			data-view-label
+			{@attach measureView}>{viewLabel}</text
+		>
+	{/if}
+	{#if onstepreadout}
+		<!-- The middle's view arrows (docs/chord-player.md, "The middle's view arrows"): at the foot of the hole, under
+		     everything the readout draws, so they are there whatever shows. Enter presses one; Space is the sustain pedal. -->
+		{@const y = box.cy + 59 * box.scale}
+		{@const s = 3.4 * box.scale}
+		{#each STEPS as by (by)}
+			{@const x = box.cx + by * 13 * box.scale}
+			<g
+				class="cursor-pointer opacity-45 hover-opacity-100 focus-visible-opacity-100 outline-none transition-opacity"
+				role="button"
+				tabindex="0"
+				aria-label={by < 0 ? "Previous view of the middle" : "Next view of the middle"}
+				onclick={() => onstepreadout(by)}
+				onkeydown={(e) => {
+					if (e.key === "Enter") onstepreadout(by);
+				}}
+			>
+				<circle class="fill-transparent" cx={x} cy={y} r={11 * box.scale} />
+				<path
+					class="fill-none stroke-current"
+					stroke-width={1.6 * box.scale}
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					d="M {x - (by * s) / 2} {y - s} L {x + (by * s) / 2} {y} L {x - (by * s) / 2} {y + s}"
+				/>
+			</g>
+		{/each}
 	{/if}
 	<!-- the key center's mark on the rim at the key (twelve o'clock, or six on the bowl) -->
 	<circle cx={box.cx} cy={markY.toFixed(1)} r="2.5" class="fill-accent pointer-events-none" />

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { CIRCLE_OF_FIFTHS, KEY_CENTER_OPTIONS, NOTE_KEYS } from "./circleOfFifths";
+import { CIRCLE_OF_FIFTHS, KEY_CENTER_OPTIONS, NOTE_KEYS, NOTE_READOUTS } from "./circleOfFifths";
 
 describe("KEY_CENTER_OPTIONS", () => {
 	test("the key centers for a menu, in rising order from C (Kevin), not round the circle", () => {
@@ -80,5 +80,18 @@ describe("NOTE_KEYS: the computer keyboard in notes mode", () => {
 		expect(NOTE_KEYS.arch.labels[7]!.major).toBe("1");
 		expect(NOTE_KEYS.arch.labels[5]!.major).toBe("-");
 		expect(NOTE_KEYS.circle.labels.map((l) => l.major).join("")).toBe("1234567890-=");
+	});
+});
+
+describe("NOTE_READOUTS: the views of the middle", () => {
+	test("in the order the arrows step through them, each with its name in title case (Kevin)", () => {
+		expect(NOTE_READOUTS.map((r) => [r.value, r.view])).toEqual([
+			["names", "Note Names"],
+			["staff", "Staff"],
+			["both", "Staff & Names"],
+			["guitar", "Guitar Chord"],
+			["piano", "Piano Keys"],
+			["off", "Name Only"],
+		]);
 	});
 });

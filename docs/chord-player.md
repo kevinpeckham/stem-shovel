@@ -516,10 +516,11 @@ setting, the notation staying the default.
   (`@barmark/render`) was not used: it returns a whole SVG as a string
   styled by barmark's stylesheet, and the readout is drawn inside the
   circle's SVG in UnoCSS classes.
-- **No shape, the notes written.** Single notes (notes mode), two chords
-  held at once, a chord no hand can hold and the moment before the
-  finder arrives have no shape; the readout then writes the notes' names
-  out, as the "Written" readout does, and never stands empty.
+- **No shape, the notes written.** Two chords held at once, a chord no
+  hand can hold and the moment before the finder arrives have no shape;
+  the readout then writes the notes' names out, as the "Written" readout
+  does, and never stands empty. (Single notes had none either until "A
+  note on the guitar", below.)
 - **Not built:** a choice among a chord's other shapes (`shapesFor` gives
   about ten), left-handed diagrams, other tunings, and fingering numbers.
   (The request's other half, piano shapes, followed the same day: the
@@ -693,6 +694,77 @@ have in chords.
 - **Tests:** `constants/circleOfFifths.test.ts`,
   `CircleOfFifths.svelte.test.ts` ("notes mode"), `pianoDiagram.test.ts`,
   and the notes-mode browser tests in `tests/e2e/instruments.spec.ts`.
+
+## What shipped: a note on the guitar (2026-12-11)
+
+Kevin, stepping through the views with the new arrows: "when I get to
+guitar chords, I don't see a guitar chord." In chords mode every key's
+chord in every built-in style drew its shape (checked in a fresh browser,
+on a slow link too); the gap was notes mode, where the guitar readout had
+drawn nothing for a single note since it shipped and wrote the name
+instead.
+
+- **A single note is one string and fret** (`utils/guitarNote.ts`): the
+  string that plays it nearest the nut, so the notes of the open position
+  sit there (middle C is the B string's first fret), and above that up the
+  top string with the note's fret the first one drawn ("10fr"). The pitch
+  is the sounding one. It needs no finder, so it is there at once.
+- **Its picture** is the chord diagram's with one dot, or a ring for an
+  open string, and no crosses: `chordDiagram` takes a shape with one
+  string in it for a note. Its name reads "D4 on the guitar: xxxx3x".
+- **Still written out:** two notes held at once, and a note off the
+  guitar (under the low E, or over the top string's twenty-fourth fret).
+- **My calls, Kevin's to change:** the place nearest the nut (a guitarist
+  might play the same note higher on a lower string), sounding pitch and
+  not the octave guitar music is written in, and the view's name staying
+  "Guitar Chord" in notes mode.
+- **Tests:** `guitarNote.test.ts`, `chordDiagram.test.ts`,
+  `CircleOfFifths.svelte.test.ts` ("notes mode") and the arrows' browser
+  test.
+
+## What shipped: the middle's view arrows (2026-12-11)
+
+Kevin: two small arrows in the center that move between its views, with
+feedback on each step that goes by itself and never shows while notes are
+playing. The feedback went through three rounds with him the same day and
+ended as below.
+
+- **The arrows** are drawn in `CircleOfFifths.svelte` when the host
+  listens (`onstepreadout`): a pair at the foot of the hole, under
+  everything the readout draws (a five-row guitar shape ends above them),
+  so they are there whatever shows, a chord held included. Each is a
+  `role="button"` group with a round hit area; Enter presses one from the
+  keyboard (Space is the sustain pedal).
+- **The views** are `NOTE_READOUTS` in `constants/circleOfFifths.ts`, the
+  one list the UI menu's dropdown and the arrows share: Written, On a
+  staff, Both, As a guitar chord, As a piano chord, Off, in that order and
+  round the ends (`chordPlayer.stepNoteReadout` through
+  `utils/stepThrough.ts`). The setting is the same one, remembered and
+  shared as before.
+- **A look at the view** (Kevin: show the root chord or root note in the
+  UI just chosen, rather than a line of text). For 2.5 seconds after a
+  step the readout draws the key's own chord (its own note in notes
+  mode) in the new view, silently: the engine holds it as `#preview`, the
+  last thing `#readoutChords` falls back to, so the staff, names, guitar
+  shape and keyboard draw it exactly as they would a press. No wedge
+  lights and nothing sounds. A press ends it at once and it does not come
+  back on the release; a latched chord, already in the readout, is what
+  the new view shows instead.
+- **The view's name** rides with it (`readoutPreview.view`, the circle's
+  `viewLabel`): a small badge at the very top of the hole, above whatever
+  the view draws, in title case with an ampersand ("Note Names", "Staff",
+  "Staff & Names", "Guitar Chord", "Piano Keys", "Name Only"), every name
+  the same size, white at 90% on white at 10% with rounded corners. SVG
+  text has no box, so the badge's width is the text's own
+  (`getComputedTextLength`, read in an attachment) plus the padding;
+  reckoning it from the count of letters left the padding uneven (3 px
+  round "Note Names", 10 round "Staff").
+- **On a phone** the arrows' hit area is about 18 px across: small, as
+  asked; the UI menu's dropdown is the roomy way there.
+- **Tests:** `stepThrough.test.ts`, `constants/circleOfFifths.test.ts`
+  (the views and their names), `CircleOfFifths.svelte.test.ts` ("the
+  arrows that change the middle's view"), and a browser test in
+  `tests/e2e/instruments.spec.ts`.
 
 ## Phases
 

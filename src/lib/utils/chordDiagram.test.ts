@@ -47,4 +47,15 @@ describe("chordDiagram", () => {
 	test("the fingering as text, with spaces once a fret has two digits", () => {
 		expect(chordDiagram(shapeFrom([-1, 10, 12, 12, 11, 10])).fingering).toBe("x 10 12 12 11 10");
 	});
+	test("one string played is a note, not a chord: its dot (or ring), and no crosses over the other five", () => {
+		const fretted = chordDiagram({ frets: [-1, -1, -1, -1, 1, -1], base: 1 });
+		expect(fretted.dots).toEqual([{ string: 4, row: 1 }]);
+		expect(fretted.muted).toEqual([]);
+		expect(fretted.fingering).toBe("xxxx1x");
+		const open = chordDiagram({ frets: [-1, -1, -1, 0, -1, -1], base: 1 });
+		expect(open.open).toEqual([3]);
+		expect(open.muted).toEqual([]);
+		// Two strings is a chord's business again.
+		expect(chordDiagram({ frets: [-1, -1, -1, 0, 1, -1], base: 1 }).muted).toEqual([0, 1, 2, 5]);
+	});
 });

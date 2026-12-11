@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import { shapeOf } from "@barmark/fretboard";
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { CIRCLE_OF_FIFTHS } from "#lib/constants/circleOfFifths.js";
 import CircleOfFifths from "./CircleOfFifths.svelte";
 
@@ -136,6 +136,22 @@ describe("CircleOfFifths: notes mode", () => {
 		expect(container.querySelector('[data-note-key="2"]')?.textContent).toBe("n2");
 		expect(container.querySelector('[data-note-key="2:low"]')?.textContent).toBe("l2");
 	});
+	test("the guitar readout shows a single note where it is played: one dot, named as a note on the guitar", () => {
+		const { container } = render(CircleOfFifths, {
+			props: {
+				...notes,
+				pressed: new Set(["note:0"]),
+				centre: "C4",
+				readoutNotes: [note(60, "C", -2)],
+				noteReadout: "guitar",
+				readoutShape: { frets: [-1, -1, -1, -1, 1, -1], base: 1 },
+			},
+		});
+		const diagram = screen.getByRole("img", { name: "C4 on the guitar: xxxx1x" });
+		expect(diagram.querySelectorAll("[data-dot]")).toHaveLength(1);
+		expect(diagram.querySelectorAll("[data-muted]")).toHaveLength(0);
+		expect(container.querySelector("[data-readout-names]")).toBeNull();
+	});
 	test("the piano readout is three octaves in notes mode, room for both octaves of notes", () => {
 		const { container } = render(CircleOfFifths, {
 			props: {
@@ -149,5 +165,103 @@ describe("CircleOfFifths: notes mode", () => {
 		});
 		expect(container.querySelectorAll("[data-white-key]")).toHaveLength(21);
 		expect(container.querySelectorAll("[data-lit]")).toHaveLength(1);
+	});
+});
+
+describe("CircleOfFifths: the arrows that change the middle's view", () => {
+	test("two small arrows in the middle step back and on through the views (Kevin)", async () => {
+		const onstepreadout = vi.fn();
+		render(CircleOfFifths, {
+			props: { ...base, pressed: new Set<string>(), centre: "", readoutNotes: [], onstepreadout },
+		});
+		await fireEvent.click(screen.getByRole("button", { name: "Next view of the middle" }));
+		expect(onstepreadout).toHaveBeenLastCalledWith(1);
+		await fireEvent.click(screen.getByRole("button", { name: "Previous view of the middle" }));
+		expect(onstepreadout).toHaveBeenLastCalledWith(-1);
+		// From the keyboard too, by Enter (Space is the sustain pedal).
+		await fireEvent.keyDown(screen.getByRole("button", { name: "Next view of the middle" }), {
+			key: "Enter",
+		});
+		expect(onstepreadout).toHaveBeenCalledTimes(3);
+	});
+	test("they are there while a chord sounds too, and absent where nothing listens for them", () => {
+		const { unmount } = render(CircleOfFifths, { props: { ...base, onstepreadout: () => {} } });
+		expect(screen.getByRole("button", { name: "Next view of the middle" })).toBeTruthy();
+		unmount();
+		render(CircleOfFifths, { props: base });
+		expect(screen.queryByRole("button", { name: "Next view of the middle" })).toBeNull();
+	});
+	test("the view's name sits at the very top of the middle, small, the same size whatever its length, on a badge that holds it (Kevin)", () => {
+		const label = (viewLabel: string | null) => {
+			const { container, unmount } = render(CircleOfFifths, {
+				props: { ...base, pressed: new Set<string>(), viewLabel },
+			});
+			const text = container.querySelector("[data-view-label]");
+			const badge = container.querySelector("[data-view-badge]");
+			const number = (el: Element, name: string) => Number(el.getAttribute(name));
+			const found = text &&
+				badge && {
+					said: text.textContent,
+					size: number(text, "font-size"),
+					x: number(text, "x"),
+					y: number(text, "y"),
+					nameY: number(container.querySelector("[data-readout-name]")!, "y"),
+					nameSize: number(container.querySelector("[data-readout-name]")!, "font-size"),
+					hole: number(container.querySelector("circle.fill-oxford-900")!, "r"),
+					badge: {
+						x: number(badge, "x"),
+						y: number(badge, "y"),
+						width: number(badge, "width"),
+						height: number(badge, "height"),
+						round: number(badge, "rx"),
+					},
+				};
+			const drawn = container.querySelectorAll("[data-view-label], [data-view-badge]").length;
+			unmount();
+			return found || drawn;
+		};
+		const short = label("Staff");
+		const long = label("Staff & Names");
+		if (typeof short === "number" || typeof long === "number") throw new Error("no label drawn");
+		expect(short.said).toBe("Staff");
+		expect(long.size).toBe(short.size);
+		// Small, and above the chord's name.
+		expect(short.size).toBeLessThan(short.nameSize / 2);
+		expect(short.y).toBeLessThan(short.nameY);
+		// The badge: centered on the text, taller than it by its padding, wider for a longer name, its corners rounded.
+		for (const { badge, x, y, size } of [short, long]) {
+			expect(badge.x + badge.width / 2).toBeCloseTo(x, 0);
+			expect(badge.y + badge.height / 2).toBeCloseTo(y, 0);
+			expect(badge.height).toBeGreaterThan(size * 1.4);
+			expect(badge.round).toBeGreaterThan(0);
+		}
+		expect(long.badge.width).toBeGreaterThan(short.badge.width * 1.5);
+		// And the whole badge inside the hole, at its widest: its top corners short of the hole's edge.
+		expect(Math.hypot(long.badge.width / 2, long.nameY - long.badge.y)).toBeLessThan(
+			long.hole * 0.97,
+		);
+		// Nothing drawn without a name.
+		expect(label(null)).toBe(0);
+	});
+	test("the badge's padding is the same round every name: its width comes from the text as the browser measures it", () => {
+		// jsdom measures no text; a browser's answer stands in.
+		const proto = SVGElement.prototype as unknown as { getComputedTextLength?: () => number };
+		proto.getComputedTextLength = () => 40;
+		try {
+			const width = (viewLabel: string) => {
+				const { container, unmount } = render(CircleOfFifths, {
+					props: { ...base, pressed: new Set<string>(), viewLabel },
+				});
+				const wide = Number(container.querySelector("[data-view-badge]")!.getAttribute("width"));
+				unmount();
+				return wide;
+			};
+			// The same measured text, whatever the count of letters: the same badge, wider than the text by its padding.
+			expect(width("Staff")).toBe(width("Staff & Names"));
+			expect(width("Staff")).toBeGreaterThan(46);
+			expect(width("Staff")).toBeLessThan(56);
+		} finally {
+			delete proto.getComputedTextLength;
+		}
 	});
 });
