@@ -338,7 +338,9 @@ layout, and under it the sounding notes from `chordPlayer.soundingSpelled`
 (`utils/noteSpelling.ts`: letter, accidental, octave and the treble-staff
 step, flats for positions 0 and 6 to 11, sharps for 1 to 5), written as
 names or drawn as a small staff in `CircleOfFifths.svelte` (five lines,
-ledger lines, noteheads with accidentals), per `noteReadout`. A second
+ledger lines, noteheads with accidentals), per `noteReadout` (which since
+2026-12-11 can also ask for the chord as a guitar shape: "What shipped:
+the readout as a guitar chord"). A second
 keyboard map, by degree (`DEGREE_KEY_CODES`, `chordPlayer.keyMap`,
 the Circle menu): the number row is I to VII then the five chromatic roots
 rising (♭II ♭III ♯IV ♭VI ♭VII), the row below the minors on the same
@@ -477,6 +479,53 @@ mid-chart, the 400-entry cap, barmark's own warnings) and the component
 lists them. The export (`progressionChart`) round-trips through it. The
 util is pure and tested; `tonicPitchClass` moved to its own util for it
 and `chartKey.svelte.ts`.
+
+## What shipped: the readout as a guitar chord (2026-12-11)
+
+An approved request asked for guitar or piano chord shapes in the middle
+of the circle in place of the staff. Kevin's scope: guitar chords, as a
+setting, the notation staying the default.
+
+- **The setting** is a fifth value of `noteReadout`, `"guitar"` ("As a
+  guitar chord" in the UI menu's "Notes in the Readout"), beside
+  `names`, `staff`, `both` (still the default) and `off`. It is
+  remembered per browser like the others (`note-readout`) and rides in a
+  share link (`ChordShareUiSchema`); a link from an older build has no
+  such value and opens as before.
+- **The shape** comes from `@barmark/fretboard` through
+  `utils/guitarShape.ts`: the sounding chord's name as the readout shows
+  it ("C♯m7", "B°", "C/E") is read by barmark's `parseChord` and
+  `shapeFor` gives its first-choice fingering (the table of common
+  shapes, or the finder for a chord outside it). So the diagram is the
+  chord's, not the voicing's: Open, Close and Rich draw the same shape,
+  and a chord turned over by a drag draws the shape with that bass
+  (C/E is the C shape over the open low E).
+- **Fetched on demand.** `chordPlayer.setNoteReadout("guitar")` (a
+  choice, a restored setting or a share link) imports `guitarShape`
+  dynamically, in the browser, so the table reaches only those who
+  choose the readout. `chordPlayer.soundingShape` is null until it
+  arrives, and if the fetch fails.
+- **The drawing** is our own SVG inside `CircleOfFifths.svelte`, at the
+  circle's scale, from `utils/chordDiagram.ts` (the picture's parts, no
+  sizes: dots, the barre, open and muted strings, the first fret, four
+  fret spaces or five): the low E at the left, the nut as a thick line or
+  "4fr" beside the first row, a bar for a barre, a ring over an open
+  string and a cross over one not played. The group is `role="img"` and
+  named "C as a guitar chord: x32010". barmark's own `diagramSvg`
+  (`@barmark/render`) was not used: it returns a whole SVG as a string
+  styled by barmark's stylesheet, and the readout is drawn inside the
+  circle's SVG in UnoCSS classes.
+- **No shape, the notes written.** Single notes (notes mode), two chords
+  held at once, a chord no hand can hold and the moment before the
+  finder arrives have no shape; the readout then writes the notes' names
+  out, as the "Written" readout does, and never stands empty.
+- **Not built:** piano shapes (the other half of the request, still in
+  the backlog), a choice among a chord's other shapes (`shapesFor` gives
+  about ten), left-handed diagrams, other tunings, and fingering numbers.
+- **Tests:** `guitarShape.test.ts`, `chordDiagram.test.ts`,
+  `CircleOfFifths.svelte.test.ts`, the share codec's test, and a browser
+  test in `tests/e2e/instruments.spec.ts` (the default unchanged, the
+  diagram for C and F, the setting and its shapes back after a reload).
 
 ## Phases
 

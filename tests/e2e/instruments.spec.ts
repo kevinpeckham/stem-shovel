@@ -115,3 +115,53 @@ test("the piano's chord finder lights a chord's keys, plays it, and says why a n
 	await hooked(page, ([w]) => w.__piano.setOn(false));
 	expect(errors).toEqual([]);
 });
+
+/**
+ * The Palette's readout as a guitar chord (docs/chord-player.md, "The
+ * readout as a guitar chord"): with that readout chosen a chord held on
+ * the circle shows its fingering in the middle, single notes do not, and
+ * the choice is remembered, the shape finder fetched again with it.
+ */
+test("the Palette shows a held chord as a guitar shape when its readout says so", async ({
+	page,
+	errors,
+}) => {
+	await open(page, "/chord-player", "__chords");
+	const circle = page.locator("svg").filter({ has: page.locator("[data-readout-staff]") });
+	const hold = (id: string) =>
+		hooked(
+			page,
+			([w, id]) =>
+				w.__chords.press(
+					w.__chords.positions.findIndex((p: { major: { id: string } }) => p.major.id === id),
+					"major",
+					"test",
+				),
+			id,
+		);
+	const letGo = () => hooked(page, ([w]) => w.__chords.release("test"));
+	// The default is as it was: the notes on a staff, no diagram.
+	await hold("C");
+	await expect(circle).toHaveCount(1);
+	await expect(page.locator("[data-chord-diagram]")).toHaveCount(0);
+	await letGo();
+
+	await hooked(page, ([w]) => w.__chords.setNoteReadout("guitar"));
+	await hold("C");
+	await expect(page.getByRole("img", { name: "C as a guitar chord: x32010" })).toBeVisible();
+	await expect(page.locator("[data-readout-staff]")).toHaveCount(0);
+	await letGo();
+	await expect(page.locator("[data-chord-diagram]")).toHaveCount(0);
+	await hold("F");
+	await expect(page.getByRole("img", { name: "F as a guitar chord: 133211" })).toBeVisible();
+	await letGo();
+
+	// Remembered on this device: after a reload the same readout, with its shapes.
+	await open(page, "/chord-player", "__chords");
+	expect(await hooked(page, ([w]) => w.__chords.noteReadout)).toBe("guitar");
+	await hold("C");
+	await expect(page.getByRole("img", { name: "C as a guitar chord: x32010" })).toBeVisible();
+	await letGo();
+	await hooked(page, ([w]) => w.__chords.setNoteReadout("both"));
+	expect(errors).toEqual([]);
+});

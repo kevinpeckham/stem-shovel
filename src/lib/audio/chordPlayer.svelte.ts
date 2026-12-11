@@ -42,8 +42,9 @@ export type ChordAccent = "none" | "top" | "bottom";
 
 export { ARP_PATTERNS, ARP_RATES, type ArpPattern, type ArpRate } from "./arpeggiator.svelte";
 
-/** The notes under the chord name in the readout: written, on a staff, both (the staff above the names), or off. */
-export type NoteReadout = "names" | "staff" | "both" | "off";
+/** Under the chord name in the readout: its notes written, on a staff, both (the staff above the names), the chord as a guitar shape, or nothing. */
+export type NoteReadout = "names" | "staff" | "both" | "guitar" | "off";
+import type { Shape } from "@barmark/fretboard";
 import { displayChord } from "#lib/utils/displayChord.js";
 import { styledChord, styledChordName } from "#lib/utils/styledChord.js";
 
@@ -263,8 +264,14 @@ class ChordPlayerEngine {
 		this.swing = metronome.swing;
 		metronome.listen(() => (this.swing = metronome.swing));
 		const readout = read("note-readout");
-		if (readout === "names" || readout === "staff" || readout === "both" || readout === "off")
-			this.noteReadout = readout;
+		if (
+			readout === "names" ||
+			readout === "staff" ||
+			readout === "both" ||
+			readout === "guitar" ||
+			readout === "off"
+		)
+			this.setNoteReadout(readout);
 		this.showNumerals = read("numerals") === "1";
 		this.highlightKey = read("highlight") !== "0";
 		chordPiano.load();
@@ -804,6 +811,38 @@ class ChordPlayerEngine {
 	setNoteReadout(mode: NoteReadout) {
 		this.noteReadout = mode;
 		write("note-readout", mode);
+		if (mode === "guitar") void this.#fetchShapes();
+	}
+	/**
+	 * The guitar readout's shape finder (`utils/guitarShape`, which brings `@barmark/fretboard`'s table): fetched the
+	 * first time that readout is chosen or restored, in the browser, so nobody else carries it. Until it is here, and
+	 * if the fetch fails, there is no shape and the readout writes the notes out.
+	 */
+	#shapeOf = $state.raw<((name: string) => Shape | null) | null>(null);
+	async #fetchShapes() {
+		if (this.#shapeOf || typeof window === "undefined") return;
+		try {
+			const { guitarShape } = await import("#lib/utils/guitarShape.js");
+			this.#shapeOf = guitarShape;
+		} catch {
+			// Offline, or a deploy since the page loaded: the notes stay written out, and the next choice tries again.
+		}
+	}
+	/**
+	 * The one chord sounding (or latched) as a guitar shape, for the guitar readout (docs/chord-player.md, "The readout
+	 * as a guitar chord"): by its name, so the shape is the chord's and not the voicing's. None for single notes, for
+	 * two chords held at once, and for a chord no hand can hold.
+	 */
+	get soundingShape(): Shape | null {
+		if (this.noteReadout !== "guitar" || !this.#shapeOf) return null;
+		const chords = this.sounding.length
+			? this.sounding
+			: this.latchedChord
+				? [this.latchedChord]
+				: [];
+		const [only] = chords;
+		if (chords.length !== 1 || !only || only.wedge.startsWith("note:")) return null;
+		return this.#shapeOf(only.name);
 	}
 	/**
 	 * The sounding notes spelled for the readout, ascending: in flats on the

@@ -8,6 +8,14 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **The Palette's readout can show the chord as a guitar chord diagram**: "As a guitar chord" is a new choice under Notes in the Readout in the UI menu, beside Written, On a staff, Both (still the default) and Off. The shape is `@barmark/fretboard`'s first choice for the chord by its name (`utils/guitarShape.ts`), so it is the same in every voicing and follows a turned chord's bass; it is drawn in the circle's own SVG from `utils/chordDiagram.ts` (dots, a barre, open and muted strings, the nut or the first fret's number). Single notes, two chords at once and a chord with no playable shape write their notes out instead. The setting is remembered per browser and carried in share links (`ChordShareUiSchema.noteReadout` gains `guitar`). Half of the approved request for guitar or piano shapes; the piano shape stays in the backlog.
+
+### Technical
+
+- **`@barmark/fretboard` is fetched only for that readout**: `chordPlayer.setNoteReadout("guitar")` imports `guitarShape` dynamically in the browser, so the shape table is in nobody else's download.
+
 ## [0.305.0] - 2026-12-11
 
 ### Added

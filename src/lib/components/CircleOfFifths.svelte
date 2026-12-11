@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { ChordQuality, CirclePosition } from "#lib/constants/circleOfFifths.js";
+	import type { Shape } from "@barmark/fretboard";
+	import { chordDiagram } from "#lib/utils/chordDiagram.js";
 	import type { SpelledNote } from "#lib/utils/noteSpelling.js";
 	import {
 		ARCH_CY,
@@ -58,7 +60,12 @@
 		centre: string;
 		/** The sounding notes under the name, spelled (docs/chord-player.md, "The readout"). */
 		readoutNotes?: SpelledNote[];
-		noteReadout?: "names" | "staff" | "both" | "off";
+		noteReadout?: "names" | "staff" | "both" | "guitar" | "off";
+		/**
+		 * The sounding chord as a guitar shape, for the "guitar" readout (docs/chord-player.md, "The readout as a guitar
+		 * chord"); null when there is none to show (single notes, two chords at once), and the notes are written out instead.
+		 */
+		readoutShape?: Shape | null;
 		/** The note the arpeggiator is on (MIDI), lit in the readout; null when it is not running. */
 		activeMidi?: number | null;
 		onpress: (index: number, quality: ChordQuality, pointerId: number) => void;
@@ -85,6 +92,7 @@
 		centre,
 		readoutNotes = [],
 		noteReadout = "names",
+		readoutShape = null,
 		activeMidi = null,
 		onpress,
 		onrelease,
@@ -119,6 +127,14 @@
 	/** The readout: the chord name at the hole's center on every layout (Kevin), lifted a little when the notes show under it; the key mark on the rim at the key. */
 	const showNotes = $derived(noteReadout !== "off" && readoutNotes.length > 0);
 	const both = $derived(noteReadout === "both");
+	/** The guitar readout's diagram: the chord's shape while something sounds. */
+	const diagram = $derived(
+		noteReadout === "guitar" && showNotes && readoutShape ? chordDiagram(readoutShape) : null,
+	);
+	/** The notes written out: asked for, or what the guitar readout falls back to without a shape. */
+	const written = $derived(
+		showNotes && (noteReadout === "names" || both || (noteReadout === "guitar" && !diagram)),
+	);
 	/** Which readout note the arpeggiator is on: the note itself, else the same pitch an octave away (the pattern climbing octaves). */
 	const activeIndex = $derived.by(() => {
 		if (activeMidi === null) return -1;
@@ -126,7 +142,7 @@
 		if (exact >= 0) return exact;
 		return readoutNotes.findIndex((n) => n.midi % 12 === activeMidi % 12);
 	});
-	const readoutY = $derived(box.cy - (showNotes ? (both ? 26 : 16) * box.scale : 0));
+	const readoutY = $derived(box.cy - (showNotes ? (diagram ? 38 : both ? 26 : 16) * box.scale : 0));
 	/** The staff under the name (above the names when both show): five lines, a step (a line or a space) half a line apart, the bottom line E4; ledger lines where a note sits off the staff. */
 	const STAFF_LINE = 4.2;
 	const staffTop = $derived(box.cy + (both ? -8 : 4) * box.scale);
@@ -441,9 +457,10 @@
 		x={box.cx}
 		y={readoutY}>{centre}</text
 	>
-	{#if showNotes && (noteReadout === "names" || both)}
+	{#if written}
 		<text
 			class="pointer-events-none fill-current opacity-80"
+			data-readout-names
 			font-size={px(11, { ...circleSlot, scale: box.scale })}
 			text-anchor="middle"
 			dominant-baseline="central"
@@ -458,7 +475,7 @@
 		{@const w = 34 * box.scale}
 		{@const dx = Math.min(9 * box.scale, (2 * w) / (readoutNotes.length + 1))}
 		{@const x0 = box.cx - (dx * (readoutNotes.length - 1)) / 2}
-		<g class="pointer-events-none stroke-current opacity-80" stroke-width="0.6">
+		<g class="pointer-events-none stroke-current opacity-80" stroke-width="0.6" data-readout-staff>
 			{#each [0, 2, 4, 6, 8] as step (step)}
 				<line x1={box.cx - w} x2={box.cx + w} y1={staffY(step)} y2={staffY(step)} />
 			{/each}
@@ -500,6 +517,96 @@
 				>
 			{/if}
 		{/each}
+	{/if}
+	{#if diagram}
+		<!-- The chord as a guitar shape (docs/chord-player.md, "The readout as a guitar chord"): six strings, the low E at the
+		     left, four or five fret spaces from the nut or from the fret written beside the first, a dot for each fretted
+		     string, a bar for a barre, a ring over an open string and a cross over one not played. -->
+		{@const gap = 10 * box.scale}
+		{@const space = 12 * box.scale}
+		{@const left = box.cx - 2.5 * gap}
+		{@const top = box.cy - 12 * box.scale}
+		{@const foot = top + diagram.rows * space}
+		{@const rowY = (row: number) => top + (row - 0.5) * space}
+		<g
+			class="pointer-events-none"
+			role="img"
+			aria-label="{centre} as a guitar chord: {diagram.fingering}"
+			data-chord-diagram
+		>
+			<g class="stroke-current opacity-60" stroke-width="0.8">
+				{#each [0, 1, 2, 3, 4, 5] as string (string)}
+					<line x1={left + string * gap} x2={left + string * gap} y1={top} y2={foot} />
+				{/each}
+				{#each { length: diagram.rows + 1 }, fret (fret)}
+					<line x1={left} x2={left + 5 * gap} y1={top + fret * space} y2={top + fret * space} />
+				{/each}
+			</g>
+			{#if diagram.base === 1}
+				<!-- the nut -->
+				<line
+					class="stroke-current"
+					stroke-width={2.4 * box.scale}
+					stroke-linecap="square"
+					x1={left}
+					x2={left + 5 * gap}
+					y1={top}
+					y2={top}
+				/>
+			{:else}
+				<text
+					class="fill-current opacity-80"
+					font-size={px(8, { ...circleSlot, scale: box.scale })}
+					text-anchor="end"
+					dominant-baseline="central"
+					x={(left - 5 * box.scale).toFixed(1)}
+					y={rowY(1).toFixed(1)}
+					data-base-fret>{diagram.base}fr</text
+				>
+			{/if}
+			{#if diagram.barre}
+				<line
+					class="stroke-accent"
+					stroke-width={(7 * box.scale).toFixed(1)}
+					stroke-linecap="round"
+					x1={left + diagram.barre.from * gap}
+					x2={left + diagram.barre.to * gap}
+					y1={rowY(diagram.barre.row)}
+					y2={rowY(diagram.barre.row)}
+					data-barre
+				/>
+			{/if}
+			{#each diagram.dots as dot (dot.string)}
+				<circle
+					class="fill-accent"
+					cx={left + dot.string * gap}
+					cy={rowY(dot.row)}
+					r={(3.8 * box.scale).toFixed(1)}
+					data-dot
+				/>
+			{/each}
+			{#each diagram.open as string (string)}
+				<circle
+					class="fill-none stroke-current opacity-80"
+					stroke-width="0.9"
+					cx={left + string * gap}
+					cy={top - 5.5 * box.scale}
+					r={(2.3 * box.scale).toFixed(1)}
+					data-open
+				/>
+			{/each}
+			{#each diagram.muted as string (string)}
+				<text
+					class="fill-current opacity-70"
+					font-size={px(8, { ...circleSlot, scale: box.scale })}
+					text-anchor="middle"
+					dominant-baseline="central"
+					x={left + string * gap}
+					y={(top - 5.5 * box.scale).toFixed(1)}
+					data-muted>×</text
+				>
+			{/each}
+		</g>
 	{/if}
 	<!-- the key center's mark on the rim at the key (twelve o'clock, or six on the bowl) -->
 	<circle cx={box.cx} cy={markY.toFixed(1)} r="2.5" class="fill-accent pointer-events-none" />

@@ -803,6 +803,7 @@
 			{centre}
 			readoutNotes={chordPlayer.soundingSpelled}
 			noteReadout={chordPlayer.noteReadout}
+			readoutShape={chordPlayer.soundingShape}
 			activeMidi={chordPlayer.arp ? chordPlayer.arpNote : null}
 			onpress={press}
 			onrelease={release}

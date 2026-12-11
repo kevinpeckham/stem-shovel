@@ -4,6 +4,10 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Added
+
+- **Guitar chords in the Palette.** The middle of the circle can now show the chord you are holding as a guitar chord diagram instead of its notes on a staff: choose **As a guitar chord** under Notes in the Readout in the UI menu. The staff is still what you get until you choose otherwise.
+
 ## [0.305.0] - 2026-12-11
 
 ### Added

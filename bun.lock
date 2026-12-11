@@ -6,6 +6,7 @@
       "name": "stem-player",
       "dependencies": {
         "@ai-sdk/gateway": "4.0.157",
+        "@barmark/fretboard": "0.1.5",
         "@barmark/listen": "0.2.6",
         "@barmark/midi": "0.4.4",
         "@barmark/musicxml": "0.11.0",
