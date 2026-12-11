@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { chordPlayer, type NoteReadout } from "#lib/audio/chordPlayer.svelte.js";
-	import { KEY_CENTERS, type ChordKeyMap } from "#lib/constants/circleOfFifths.js";
+	import { KEY_CENTER_OPTIONS, type ChordKeyMap } from "#lib/constants/circleOfFifths.js";
 	import ComboBox from "#lib/components/ComboBox.svelte";
 	import InfoTip from "#lib/components/InfoTip.svelte";
 
@@ -11,7 +11,6 @@
 	 * signatures and the dim outside the key as switches, each explained in
 	 * an InfoTip.
 	 */
-	const KEY_OPTIONS = KEY_CENTERS.map((k, i) => ({ value: String(i), label: k.label }));
 </script>
 
 <div class="px-3 pb-4 pt-2 grid grid-cols-2 gap-3 text-light">
@@ -63,7 +62,7 @@
 			ariaLabel="Key center"
 			value={String(chordPlayer.keyCenter)}
 			onchange={(v) => chordPlayer.setKeyCenter(Number(v))}
-			options={KEY_OPTIONS}
+			options={KEY_CENTER_OPTIONS}
 		/>
 	</label>
 

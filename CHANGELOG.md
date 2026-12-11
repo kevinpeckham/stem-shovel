@@ -12,6 +12,10 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 - **The Palette's readout can show the chord on a piano keyboard**: "As a piano chord" is a new choice under Notes in the Readout, after "As a guitar chord"; the staff with the names is still the default. A two-octave keyboard in the middle of the circle lights the chord's keys by its name (`utils/pianoShape.ts`: root position as the piano's chord finder lays it out, a turned chord's bass at the bottom, any other bass under the chord), so every voicing and octave lights the same keys. Single notes and two chords at once light the sounding notes brought together (`utils/closeKeys.ts`). The keyboard (`utils/pianoDiagram.ts`) starts on C, or on F for a chord whose lowest key is F or above, and keeps its size. Remembered per browser and carried in share links (`ChordShareUiSchema.noteReadout` gains `piano`). This completes the approved request for guitar or piano chord shapes in the Palette's center, which leaves the backlog.
 
+### Changed
+
+- **The Palette's key goes in rising order**: the Key buttons and the left and right arrow keys step a semitone (C, D♭, D…) where they turned the key a fifth, and both Key Center dropdowns list the keys from C up to B instead of round the circle (`KEY_CENTER_OPTIONS` replaces `KEY_CENTERS`; `chordPlayer.stepKeyCenter`, `utils/keyCenterBySemitones.ts`). The stored key center is still the key's place on the circle, so settings, presets and share links are unchanged.
+
 ## [0.306.0] - 2026-12-11
 
 ### Added

@@ -27,7 +27,7 @@
 	import {
 		CHORD_VOICINGS,
 		CIRCLE_OF_FIFTHS,
-		KEY_CENTERS,
+		KEY_CENTER_OPTIONS,
 		SEVENTH_TYPES,
 		type ChordQuality,
 		type ChordVoicing,
@@ -176,7 +176,6 @@
 		label: v.label,
 		description: v.hint,
 	}));
-	const KEY_OPTIONS = KEY_CENTERS.map((k, i) => ({ value: String(i), label: k.label }));
 	/** The touch as a dynamic marking, for musicians who read pp to ff rather than a velocity (Kevin). */
 	const touchMark = $derived(dynamicMark(chordPlayer.velocity));
 	/** The styles' short hints for the device's dropdown (the Chords menu carries the full ones). */
@@ -402,11 +401,10 @@
 			stopAll();
 			return;
 		}
-		// The arrow keys turn the key a fifth either way, as the Key buttons do (Kevin).
+		// The arrow keys step the key a semitone either way, as the Key buttons do (Kevin; a fifth until 2026-12-11).
 		if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
 			e.preventDefault();
-			if (!e.repeat)
-				chordPlayer.setKeyCenter(chordPlayer.keyCenter + (e.code === "ArrowRight" ? 1 : -1));
+			if (!e.repeat) chordPlayer.stepKeyCenter(e.code === "ArrowRight" ? 1 : -1);
 			return;
 		}
 		if (e.code === "ArrowUp" || e.code === "ArrowDown") {
@@ -621,7 +619,7 @@
 				clearDefaultButtonClasses={true}
 				popoverClasses="text-13px"
 				buttonClasses="device-button-sm px-3"
-				options={KEY_OPTIONS}
+				options={KEY_CENTER_OPTIONS}
 				value={String(chordPlayer.keyCenter)}
 				onchange={(v) => chordPlayer.setKeyCenter(Number(v))}
 			/>
@@ -632,9 +630,9 @@
 				<button
 					class="device-button-sm px-2 rounded-r-none"
 					type="button"
-					title="A fifth down"
-					aria-label="Key center a fifth down"
-					onclick={() => chordPlayer.setKeyCenter(chordPlayer.keyCenter - 1)}
+					title="A semitone down"
+					aria-label="Key center a semitone down"
+					onclick={() => chordPlayer.stepKeyCenter(-1)}
 				>
 					<span class="i-ph-caret-left" aria-hidden="true"></span>
 				</button>
@@ -642,9 +640,9 @@
 				<button
 					class="device-button-sm px-2 rounded-l-none"
 					type="button"
-					title="A fifth up"
-					aria-label="Key center a fifth up"
-					onclick={() => chordPlayer.setKeyCenter(chordPlayer.keyCenter + 1)}
+					title="A semitone up"
+					aria-label="Key center a semitone up"
+					onclick={() => chordPlayer.stepKeyCenter(1)}
 				>
 					<span class="i-ph-caret-right" aria-hidden="true"></span>
 				</button>

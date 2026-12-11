@@ -8,6 +8,10 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 - **Piano chords in the Palette.** The middle of the circle can also show the chord you are holding as lit keys on a small piano keyboard: choose **As a piano chord** under Notes in the Readout in the UI menu.
 
+### Changed
+
+- **The Palette's keys go in order.** The Key buttons and the left and right arrow keys now move the key up or down one step at a time (C, D♭, D and so on) instead of a fifth at a time, and the key menus list the keys from C up to B.
+
 ## [0.306.0] - 2026-12-11
 
 ### Added

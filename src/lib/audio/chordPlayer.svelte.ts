@@ -47,6 +47,7 @@ export type NoteReadout = "names" | "staff" | "both" | "guitar" | "piano" | "off
 import type { Shape } from "@barmark/fretboard";
 import { closeKeys } from "#lib/utils/closeKeys.js";
 import { displayChord } from "#lib/utils/displayChord.js";
+import { keyCenterBySemitones } from "#lib/utils/keyCenterBySemitones.js";
 import { pianoShape } from "#lib/utils/pianoShape.js";
 import { styledChord, styledChordName } from "#lib/utils/styledChord.js";
 
@@ -715,6 +716,10 @@ class ChordPlayerEngine {
 	setKeyCenter(index: number) {
 		this.keyCenter = ((index % 12) + 12) % 12;
 		write("key-center", String(this.keyCenter));
+	}
+	/** The key a semitone (or several) up or down: the Key buttons and the arrow keys go through the keys in rising order. */
+	stepKeyCenter(semitones: number) {
+		this.setKeyCenter(keyCenterBySemitones(this.keyCenter, semitones));
 	}
 	setKeyAtTop(on: boolean) {
 		this.keyAtTop = on;

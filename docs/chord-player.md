@@ -569,6 +569,26 @@ readout shipped (v0.306.0).
   codec's test, and a browser test in `tests/e2e/instruments.spec.ts` (a
   chord, a turned chord, a single note, the setting back after a reload).
 
+## What shipped: the key in rising order (2026-12-11)
+
+Kevin: "In the key selector, I want the keys to go sequentially." Until
+then the Key buttons and the arrow keys turned the key a fifth at a time
+and the two Key Center dropdowns listed the keys round the circle (C, G,
+D, A…).
+
+- **The dropdowns** (the UI menu's Key Center, and the device's own on a
+  narrow screen) list C, D♭, D, E♭, E, F, G♭, G, A♭, A, B♭, B:
+  `KEY_CENTER_OPTIONS` in `constants/circleOfFifths.ts`, which replaced
+  `KEY_CENTERS`.
+- **The Key buttons and the left and right arrow keys** step a semitone:
+  `chordPlayer.stepKeyCenter(±1)` through `utils/keyCenterBySemitones.ts`
+  (a semitone is seven fifths, octaves aside). The arrows follow the
+  buttons, as Kevin's earlier rule had them.
+- **What did not change:** `keyCenter` is still the key's place on the
+  circle (0 = C, clockwise), so stored settings, presets, pad files and
+  share links read as before, and the circle itself still turns by the
+  key.
+
 ## Phases
 
 ### Phase 1: the instrument and its page (first release)

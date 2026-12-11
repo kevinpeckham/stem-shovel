@@ -62,8 +62,15 @@ export const CHROMATIC_NOTES = [
 	"B",
 ] as const;
 
-/** The key centers a player may put at the top, in circle order (the majors' labels). */
-export const KEY_CENTERS = CIRCLE_OF_FIFTHS.map((p) => ({ id: p.major.id, label: p.major.label }));
+/**
+ * The key centers as a menu lists them: in rising order from C (Kevin,
+ * 2026-12-11), not round the circle. An option's value is still the key's
+ * place on the circle (the index into `CIRCLE_OF_FIFTHS`), which is what
+ * the player stores and a share link carries.
+ */
+export const KEY_CENTER_OPTIONS = CIRCLE_OF_FIFTHS.toSorted(
+	(a, b) => a.major.pitch - b.major.pitch,
+).map((p) => ({ value: String(p.index), label: p.major.label }));
 
 /**
  * The computer keyboard's twelve positions, clockwise from the top: the

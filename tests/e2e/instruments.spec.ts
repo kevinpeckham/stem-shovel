@@ -218,3 +218,37 @@ test("the Palette shows a held chord on a piano keyboard when its readout says s
 	await hooked(page, ([w]) => w.__chords.setNoteReadout("both"));
 	expect(errors).toEqual([]);
 });
+
+/**
+ * The Palette's key goes up and down in rising order (docs/chord-player.md,
+ * "The key in rising order"): the Key buttons and the left and right arrow
+ * keys step a semitone, C to D♭ to D, not a fifth round the circle.
+ */
+test("the Palette's Key buttons and arrow keys step through the keys in rising order", async ({
+	page,
+	errors,
+}) => {
+	await open(page, "/chord-player", "__chords");
+	const key = page.getByRole("group", { name: "Key center" });
+	const label = () =>
+		hooked(page, ([w]) => w.__chords.positions[w.__chords.keyIndex].major.label as string);
+	await hooked(page, ([w]) => w.__chords.setKeyCenter(0));
+	await key.getByRole("button", { name: "Key center a semitone up" }).click();
+	expect(await label()).toBe("D♭");
+	await expect(key).toContainText("D♭");
+	await key.getByRole("button", { name: "Key center a semitone up" }).click();
+	expect(await label()).toBe("D");
+	await key.getByRole("button", { name: "Key center a semitone down" }).click();
+	await key.getByRole("button", { name: "Key center a semitone down" }).click();
+	await key.getByRole("button", { name: "Key center a semitone down" }).click();
+	expect(await label()).toBe("B");
+	// The arrow keys do as the buttons do.
+	await page.locator("body").click({ position: { x: 5, y: 5 } });
+	await page.keyboard.press("ArrowRight");
+	expect(await label()).toBe("C");
+	await page.keyboard.press("ArrowRight");
+	expect(await label()).toBe("D♭");
+	await page.keyboard.press("ArrowLeft");
+	expect(await label()).toBe("C");
+	expect(errors).toEqual([]);
+});
