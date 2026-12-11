@@ -281,11 +281,33 @@ test("in the Palette's notes mode the number row plays the notes from left to ri
 	expect(await played("Minus")).toBe("G");
 	// The labels on the notes say the same.
 	await hooked(page, ([w]) => w.__chords.setShowKeys(true));
-	const noteKey = (label: string) =>
-		page.locator(`[aria-label="${label} note"]`).locator("xpath=following-sibling::*[2]");
-	await expect(noteKey("A")).toHaveText("1");
-	await expect(noteKey("D")).toHaveText("6");
-	await expect(noteKey("G")).toHaveText("-");
+	// In D on the arch A is seven places round from the key, D none, G five: each note's own two labels.
+	const noteKey = (which: string) => page.locator(`[data-note-key="${which}"]`);
+	await expect(noteKey("7")).toHaveText("1");
+	await expect(noteKey("0")).toHaveText("6");
+	await expect(noteKey("5")).toHaveText("-");
+	// The row below is the inner ring: the same notes an octave lower.
+	await expect(noteKey("7:low")).toHaveText("Q");
+	await expect(noteKey("0:low")).toHaveText("Y");
+	const midiOf = async (code: string) => {
+		await page.keyboard.down(code);
+		const midi = await hooked(page, ([w]) => w.__chords.sounding.at(-1)?.notes[0] as number);
+		await page.keyboard.up(code);
+		return midi;
+	};
+	expect((await midiOf("Digit6")) - (await midiOf("KeyY"))).toBe(12);
+	expect((await midiOf("Digit1")) - (await midiOf("KeyQ"))).toBe(12);
+	// And a press on the inner wedge itself.
+	const inner = page.getByRole("button", { name: "D note, an octave lower" });
+	const box = (await inner.boundingBox())!;
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await expect(inner).toHaveAttribute("aria-pressed", "true");
+	await expect(page.getByRole("button", { name: "D note", exact: true })).toHaveAttribute(
+		"aria-pressed",
+		"false",
+	);
+	await page.mouse.up();
 	await hooked(page, ([w]) => {
 		w.__chords.setShowKeys(false);
 		w.__chords.setMode("chords");

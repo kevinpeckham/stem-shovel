@@ -67,9 +67,12 @@ describe("NOTE_KEYS: the computer keyboard in notes mode", () => {
 		expect(noteOf("Digit2", NOTE_KEYS.circle)).toBe("D♯");
 		expect(noteOf("Equal", NOTE_KEYS.circle)).toBe("C♯");
 	});
-	test("the row below plays the same notes, key for key", () => {
-		expect(NOTE_KEYS.arch.codes.KeyQ).toEqual(NOTE_KEYS.arch.codes.Digit1);
-		expect(NOTE_KEYS.arch.codes.BracketLeft).toEqual(NOTE_KEYS.arch.codes.Minus);
+	test("the row below plays the same notes an octave lower, key for key: the inner ring, as the row is the minors' in chords (Kevin)", () => {
+		expect(NOTE_KEYS.arch.codes.Digit1).toEqual({ position: 7, quality: "major" });
+		expect(NOTE_KEYS.arch.codes.KeyQ).toEqual({ position: 7, quality: "minor" });
+		expect(NOTE_KEYS.arch.codes.BracketLeft).toEqual({ position: 5, quality: "minor" });
+		expect(NOTE_KEYS.circle.codes.KeyQ).toEqual({ position: 0, quality: "minor" });
+		expect(NOTE_KEYS.arch.labels[7]).toEqual({ major: "1", minor: "Q" });
 	});
 	test("the labels on the notes follow: by a note's distance from the key", () => {
 		// The key's own note (distance 0) is on 6; seven on (A in D), on 1; five on (G), on -.

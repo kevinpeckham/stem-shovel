@@ -190,7 +190,7 @@ const noteKeys = (positions: number[]) => ({
 	codes: Object.fromEntries(
 		Object.entries(CHORD_KEY_CODES).map(([code, key]) => [
 			code,
-			{ position: positions[key.position], quality: "major" as const },
+			{ position: positions[key.position], quality: key.quality },
 		]),
 	) as Record<string, { position: number; quality: "major" | "minor" }>,
 	labels: Array.from(
@@ -204,7 +204,9 @@ const noteKeys = (positions: number[]) => ({
  * <kbd>-</kbd>. On the arch that is from its left end to its right, the
  * key's own note in the middle on 6 (in D: A on 1, D on 6, G on -), and
  * = is the twelfth note, the one the arch leaves out. On the circle it is
- * clockwise from the key. The row below plays the same notes, key for key.
+ * clockwise from the key. The row below plays the same notes an octave
+ * lower, key for key: the inner ring's wedges (its keys carry the minors'
+ * quality, as that row and ring are the minors' in chords).
  */
 export const NOTE_KEYS = {
 	arch: noteKeys([7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 6]),

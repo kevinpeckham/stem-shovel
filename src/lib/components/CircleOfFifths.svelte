@@ -141,7 +141,9 @@
 	);
 	/** The piano readout's keyboard, the chord's keys lit, while something sounds. */
 	const keyboard = $derived(
-		noteReadout === "piano" && showNotes && readoutKeys?.length ? pianoDiagram(readoutKeys) : null,
+		noteReadout === "piano" && showNotes && readoutKeys?.length
+			? pianoDiagram(readoutKeys, mode === "notes" ? 3 : 2)
+			: null,
 	);
 	/** The lit keys named low to high, as the readout spells the sounding notes. */
 	const keyNames = $derived(
@@ -301,37 +303,71 @@
 	oncontextmenu={(e) => e.preventDefault()}
 >
 	{#if mode === "notes"}
+		<!-- Notes mode: each note is two wedges, as a chord's are (Kevin): the outer plays it, the inner an octave lower. -->
 		{#each drawn as { i, slot } (i)}
 			{@const note = notes[i]}
-			{@const c = at(slot, (R_MINOR_IN + R_OUTER) / 2)}
+			{@const c1 = at(slot, R_MAJOR_TEXT)}
+			{@const c2 = at(slot, R_MINOR_TEXT)}
+			{@const high = pressed.has(`note:${i}`)}
+			{@const low = pressed.has(`note:${i}:low`)}
 			<path
-				class="stroke-oxford-900 stroke-1 cursor-pointer transition-colors {pressed.has(`note:${i}`)
+				class="stroke-oxford-900 stroke-1 cursor-pointer transition-colors {high
 					? 'fill-accent'
 					: 'fill-slate-800 hover-fill-slate-700'}"
-				d={slotPath(slot, R_MINOR_IN, R_OUTER)}
+				d={slotPath(slot, R_MAJOR_IN, R_OUTER)}
 				data-index={i}
 				data-quality="major"
 				role="button"
 				aria-label="{note.label} note"
-				aria-pressed={pressed.has(`note:${i}`)}
+				aria-pressed={high}
+			/>
+			<path
+				class="stroke-oxford-900 stroke-1 cursor-pointer transition-colors {low
+					? 'fill-accent'
+					: 'fill-slate-700 hover-fill-slate-600'}"
+				d={slotPath(slot, R_MINOR_IN, R_MAJOR_IN)}
+				data-index={i}
+				data-quality="minor"
+				role="button"
+				aria-label="{note.label} note, an octave lower"
+				aria-pressed={low}
 			/>
 			<text
-				class="pointer-events-none {pressed.has(`note:${i}`) ? 'fill-oxford' : 'fill-current'}"
+				class="pointer-events-none {high ? 'fill-oxford' : 'fill-current'}"
 				font-size={px(22, slot)}
 				text-anchor="middle"
 				dominant-baseline="central"
-				x={c.x}
-				y={c.y}>{note.label}</text
+				x={c1.x}
+				y={c1.y}>{note.label}</text
+			>
+			<text
+				class="pointer-events-none {low ? 'fill-oxford' : 'fill-current opacity-90'}"
+				font-size={px(16, slot)}
+				text-anchor="middle"
+				dominant-baseline="central"
+				x={c2.x}
+				y={c2.y}>{note.label}</text
 			>
 			{#if showKeys}
-				{@const k = at(slot, (R_MINOR_IN + R_OUTER) / 2, KEY_DY_MAJOR)}
+				{@const k1 = at(slot, R_MAJOR_TEXT, KEY_DY_MAJOR)}
+				{@const k2 = at(slot, R_MINOR_TEXT, KEY_DY_MINOR)}
 				<text
 					class="pointer-events-none fill-blue-400"
 					font-size={px(10, slot)}
 					text-anchor="middle"
 					dominant-baseline="central"
-					x={k.x}
-					y={k.y}>{keyLabels[(i - keyIndex + 12) % 12]?.major ?? ""}</text
+					x={k1.x}
+					y={k1.y}
+					data-note-key={i}>{keyLabels[(i - keyIndex + 12) % 12]?.major ?? ""}</text
+				>
+				<text
+					class="pointer-events-none fill-blue-400"
+					font-size={px(9, slot)}
+					text-anchor="middle"
+					dominant-baseline="central"
+					x={k2.x}
+					y={k2.y}
+					data-note-key="{i}:low">{keyLabels[(i - keyIndex + 12) % 12]?.minor ?? ""}</text
 				>
 			{/if}
 		{/each}
@@ -634,11 +670,12 @@
 	{/if}
 	{#if keyboard}
 		<!-- The chord on a piano (docs/chord-player.md, "The readout as a piano chord"): one keyboard from C up two
-		     octaves and a third, always the same, the chord's keys lit. -->
-		{@const wide = 7.2 * box.scale}
+		     octaves and a third, always the same, the chord's keys lit; in notes mode three octaves, for its two
+		     octaves of notes. -->
+		{@const wide = (mode === "notes" ? 6 : 7.2) * box.scale}
 		{@const tall = 28 * box.scale}
-		{@const narrow = 4.4 * box.scale}
-		{@const left = box.cx - 8.5 * wide}
+		{@const narrow = 0.61 * wide}
+		{@const left = box.cx - (keyboard.whites.length / 2) * wide}
 		{@const top = box.cy - 6 * box.scale}
 		<g
 			class="pointer-events-none"

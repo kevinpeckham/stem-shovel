@@ -623,8 +623,8 @@ which put the notes on the row in no order a player could read.
   map could also reach.
 - **On the circle** the row goes clockwise from the key: 1 is the key's
   note, equals the note below it.
-- **The row below** (Q to ]) plays the same notes, key for key; it has no
-  labels in notes mode, as before.
+- **The row below** (Q to ]) plays the same notes an octave lower, key
+  for key, since the same day ("Two octaves of notes").
 - **The legend** under the circle says "1–- the notes, left to right" (or
   "1–= the notes, round from the key") in notes mode, where it described
   the chords' map.
@@ -658,12 +658,41 @@ same wrap is what made the piano readout's lit key jump.
   `chordPlayer.soundingKeys` counts from the C at or under the lowest
   note the mode can play in the key, and `pianoDiagram` draws a key where
   it is told to be (it no longer brings the lowest key down to the first
-  octave). The keyboard itself is the same picture as ever; the run of
-  notes sits on it unbroken.
+  octave). The run of notes sits on the keyboard unbroken.
 - **Saved progressions** keep their notes: the pad stores what sounded.
 - **Tests:** `noteOffsetFromKey.test.ts`, `pianoDiagram.test.ts`, and a
   browser test in `tests/e2e/instruments.spec.ts` (the row in D is MIDI
   57 to 67 in order, and each lit key is to the right of the one before).
+
+## What shipped: two octaves of notes (2026-12-11)
+
+Kevin, on seeing the notes rise: split each note's wedge in two, as a
+chord's is, for a higher and a lower octave, on the keys the two rings
+have in chords.
+
+- **Two wedges a note** in `CircleOfFifths.svelte`'s notes mode, on the
+  chords' own rings: the outer plays the note as before (the key's own
+  note in the octave set), the inner the same note an octave lower. They
+  press as the chords' wedges do (`data-quality` major and minor), so
+  `chordPlayer.press` reads the inner ring from the quality and lights it
+  as `note:<index>:low`; the outer keeps `note:<index>`, so a saved
+  progression's notes still find their wedge.
+- **The keys** follow the rings as in chords: the number row is the
+  outer, the row below (Q to ]) the inner (`NOTE_KEYS` keeps each row's
+  quality), and each wedge carries its own key label. The upper row is
+  the higher octave, as on the piano's own computer keys.
+- **The piano readout** draws three octaves in notes mode
+  (`pianoDiagram(keys, 3)`), counted from the C at or under the inner
+  ring's lowest note, which holds both rings in any key; the inner ring's
+  notes sit an octave to the left of the outer's. Chords keep the two
+  octaves and a third.
+- **My calls, Kevin's to change:** which ring is the lower (the inner),
+  which octave is the one set (the outer's), and plain note names on both
+  rings (no octave numbers on the wedges; the readout names the octave on
+  a press).
+- **Tests:** `constants/circleOfFifths.test.ts`,
+  `CircleOfFifths.svelte.test.ts` ("notes mode"), `pianoDiagram.test.ts`,
+  and the notes-mode browser tests in `tests/e2e/instruments.spec.ts`.
 
 ## Phases
 

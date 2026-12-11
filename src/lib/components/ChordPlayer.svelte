@@ -831,6 +831,9 @@
 						? "the notes, left to right"
 						: "the notes, round from the key"}</span
 				>
+				<span
+					><kbd>Q</kbd>–<kbd>{chordPlayer.layout === "arch" ? "[" : "]"}</kbd> an octave lower</span
+				>
 			{:else if chordPlayer.keyMap === "degree"}
 				<span><kbd>1</kbd>–<kbd>7</kbd> I–VII</span>
 				<span><kbd>8</kbd>–<kbd>=</kbd> ♭II ♭III ♯IV ♭VI ♭VII</span>

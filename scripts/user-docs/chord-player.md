@@ -77,6 +77,8 @@ In **Notes** mode the number row plays the notes in the order they are drawn. On
 
 The notes rise in pitch in that same order, a semitone at a time: on the arch the note at the left end is the lowest and the one at the right end the highest, with your key's own note, in the octave you have set, in the middle (in D with the octave at 4: A3 at the left, D4 in the middle, G4 at the right). On the circle they rise clockwise from the key's note.
 
+Each note has two wedges, like a chord's two rings: the outer one plays the note, the inner one plays it an octave lower. The row of keys below the numbers, <kbd>Q</kbd> to <kbd>]</kbd>, plays the inner ring, key for key under the number above it.
+
 ## On a phone
 
 The device keeps one row: the power switch, the sound, the key and a wrench menu holding the chords-or-notes switch, the keyboard labels and chord numerals, the presets, the volume and the Chords, UI and Effects settings. The progression pad, the notes and the Timing menu are for wider screens. The 7 pad and the sustain pad sit at the lower left of the device, under a thumb, and the five presets as small round buttons at the lower right.

@@ -98,3 +98,56 @@ describe("CircleOfFifths: the readout in the middle", () => {
 		expect(container.querySelector("[data-readout-names]")).toBeNull();
 	});
 });
+
+describe("CircleOfFifths: notes mode", () => {
+	const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+	const notes = {
+		...base,
+		mode: "notes" as const,
+		notes: NAMES.map((label, pitch) => ({ pitch, label })),
+		pressed: new Set<string>(),
+		centre: "",
+		readoutNotes: [],
+	};
+	test("each note is two wedges (Kevin): the outer plays it, the inner plays it an octave lower", () => {
+		render(CircleOfFifths, { props: notes });
+		const outer = screen.getByRole("button", { name: "D note" });
+		const inner = screen.getByRole("button", { name: "D note, an octave lower" });
+		expect(outer.dataset.index).toBe("2");
+		expect(outer.dataset.quality).toBe("major");
+		expect(inner.dataset.index).toBe("2");
+		expect(inner.dataset.quality).toBe("minor");
+		expect(screen.getAllByRole("button")).toHaveLength(24);
+	});
+	test("each wedge lights for its own octave", () => {
+		render(CircleOfFifths, { props: { ...notes, pressed: new Set(["note:2:low"]) } });
+		expect(screen.getByRole("button", { name: "D note" }).getAttribute("aria-pressed")).toBe(
+			"false",
+		);
+		expect(
+			screen.getByRole("button", { name: "D note, an octave lower" }).getAttribute("aria-pressed"),
+		).toBe("true");
+	});
+	test("with the keys shown, each wedge carries its own: the number row outside, the row below inside", () => {
+		const keyLabels = NAMES.map((_, i) => ({ major: `n${i}`, minor: `l${i}` }));
+		const { container } = render(CircleOfFifths, {
+			props: { ...notes, showKeys: true, keyLabels },
+		});
+		expect(container.querySelector('[data-note-key="2"]')?.textContent).toBe("n2");
+		expect(container.querySelector('[data-note-key="2:low"]')?.textContent).toBe("l2");
+	});
+	test("the piano readout is three octaves in notes mode, room for both octaves of notes", () => {
+		const { container } = render(CircleOfFifths, {
+			props: {
+				...notes,
+				pressed: new Set(["note:2"]),
+				centre: "D4",
+				readoutNotes: [note(62, "D", -1)],
+				noteReadout: "piano",
+				readoutKeys: [26],
+			},
+		});
+		expect(container.querySelectorAll("[data-white-key]")).toHaveLength(21);
+		expect(container.querySelectorAll("[data-lit]")).toHaveLength(1);
+	});
+});

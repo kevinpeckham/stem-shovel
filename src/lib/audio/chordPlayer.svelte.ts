@@ -63,7 +63,7 @@ import { styledChord, styledChordName } from "#lib/utils/styledChord.js";
 export interface SoundingChord {
 	/** The pointer or key holding it. */
 	by: string;
-	/** The wedge lit for it: a chord's id ("C", "Am") or "note:<index>". */
+	/** The wedge lit for it: a chord's id ("C", "Am"), or "note:<index>" and, for the inner wedge an octave lower, "note:<index>:low". */
 	wedge: string;
 	name: string;
 	notes: number[];
@@ -321,11 +321,13 @@ class ChordPlayerEngine {
 		let wedge: string;
 		if (this.mode === "notes") {
 			// The key's own note in the octave set, the others by their place along the row: up to the right, down to the left.
+			// The inner wedge (the minors' in chords, and their row of keys) is the same note an octave lower (Kevin).
 			const position = (drawnIndex - this.keyIndex + 12) % 12;
-			const midi = this.#keyNote + noteOffsetFromKey(position, this.layout);
+			const low = quality === "minor";
+			const midi = this.#keyNote + noteOffsetFromKey(position, this.layout) - (low ? 12 : 0);
 			notes = [midi];
 			name = `${this.notes[drawnIndex].label}${Math.floor(midi / 12) - 1}`;
-			wedge = `note:${drawnIndex}`;
+			wedge = low ? `note:${drawnIndex}:low` : `note:${drawnIndex}`;
 		} else {
 			({ wedge, notes, label: name } = this.chordAt(drawnIndex, quality, seventh, inversion));
 		}
@@ -862,7 +864,8 @@ class ChordPlayerEngine {
 	 * C: the one chord sounding by its name (`pianoShape`: root position, or the turned chord's bass at the bottom), so
 	 * the picture is the chord's and not the voicing's; for two chords held at once, the sounding notes brought
 	 * together (`closeKeys`). Single notes are lit where they sound, counted from the C at or under the lowest note
-	 * notes mode can play in this key, so a note a semitone up is one key to the right all along the row. Null when
+	 * notes mode can play in this key (the inner ring's lowest), so a note a semitone up is one key to the right all
+	 * along the row and the inner ring's notes sit an octave to the left of the outer's. Null when
 	 * that readout is not chosen or nothing sounds.
 	 */
 	get soundingKeys(): number[] | null {
@@ -871,7 +874,7 @@ class ChordPlayerEngine {
 		if (chords.length === 0) return null;
 		const midis = chords.flatMap((s) => s.notes);
 		if (chords.every((s) => s.wedge.startsWith("note:"))) {
-			const lowest = this.#keyNote + (this.layout === "arch" ? -5 : 0);
+			const lowest = this.#keyNote - 12 + (this.layout === "arch" ? -5 : 0);
 			const firstC = lowest - (lowest % 12);
 			return midis.map((midi) => midi - firstC);
 		}

@@ -45,6 +45,14 @@ describe("pianoDiagram", () => {
 	test("a key under the first comes up an octave", () => {
 		expect(lit(pianoDiagram([-1])).whites).toEqual([6]);
 	});
+	test("three octaves when asked, for notes mode's two octaves of notes: twenty-one white keys and fifteen black", () => {
+		const d = pianoDiagram([0, 35], 3);
+		expect(d.whites).toHaveLength(21);
+		expect(d.blacks).toHaveLength(15);
+		expect(lit(d)).toEqual({ whites: [0, 20], blacks: [] });
+		// And nothing folds until past its last key.
+		expect(lit(pianoDiagram([30], 3))).toEqual({ whites: [], blacks: [17] });
+	});
 	test("no keys: the keyboard with nothing lit", () => {
 		expect(lit(pianoDiagram([]))).toEqual({ whites: [], blacks: [] });
 	});
