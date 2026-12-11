@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.305.0] - 2026-12-11
+
 ### Added
 
 - **A found chord keeps its name while it sounds.** While the keys sounding are exactly the finder's chord (its Play, or the lit keys pressed), the piano's screen reads the chord by the symbol it was found by, with its numeral in the key: `Cm7/E♭` stays `Cm7/E♭`, where its notes alone read as E♭6. `utils/chordReading` (a symbol as the screen reads it, split out of `nameChord`, which uses it) and `utils/sameNotes`.
@@ -16,6 +18,10 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 ### Fixed
 
 - **A chord played on the piano no longer moves the chord finder.** The chord's Roman numeral in the key was a line under the name that appeared with each chord and pushed the field down 8 px. It sits small over the name now, out of the flow, in the room the panel has there, and a found chord shows its numeral before it is played, in the guide's color.
+
+### Technical
+
+- **The tuner machine's exploration tests have twenty seconds each.** They walk thousands of states in about a second alone, and one ran past the default five in a full run on a busy machine: a timeout, not a wrong answer.
 
 ## [0.304.1] - 2026-12-10
 

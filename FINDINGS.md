@@ -7,6 +7,17 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## A build on the VM beside the running dev server (2026-12-11)
+
+- **`bun run build` can fail on a folder of the dev server's.** Once,
+  cutting v0.305.0: `error during build: ENOENT … stat
+  node_modules/.vite/deps_temp_<hash>/package.json`, after every chunk
+  was written. The dev server (the `stem-shovel-dev` unit, same checkout)
+  was re-optimizing its dependencies, which it does in a `deps_temp_*`
+  folder it then renames, and the build's walk of `node_modules` met the
+  folder as it went. Nothing is wrong with the code: run the build
+  again. Vercel's builds have no dev server beside them.
+
 ## Effect UI's `Story.explore` and a Model with an `Option` in it (2026-12-09)
 
 - **`Story.explore` merges only records of plain data.** An `Option`, a

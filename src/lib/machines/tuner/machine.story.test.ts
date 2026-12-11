@@ -658,7 +658,9 @@ describe("the tuner machine", () => {
 		});
 	});
 
-	describe("every order of what can happen (Story.explore)", () => {
+	// Each walks thousands of states: about a second alone, and once past the default five in a full run on a busy
+	// machine (2026-12-11), as a timeout and not a wrong answer.
+	describe("every order of what can happen (Story.explore)", { timeout: 20_000 }, () => {
 		const moves = {
 			messages: [
 				host(HostEvent.PressedPower()),
