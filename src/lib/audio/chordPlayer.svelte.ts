@@ -49,6 +49,7 @@ import type { Shape } from "@barmark/fretboard";
 import { closeKeys } from "#lib/utils/closeKeys.js";
 import { displayChord } from "#lib/utils/displayChord.js";
 import { keyCenterBySemitones } from "#lib/utils/keyCenterBySemitones.js";
+import { noteOffsetFromKey } from "#lib/utils/noteOffsetFromKey.js";
 import { pianoShape } from "#lib/utils/pianoShape.js";
 import { styledChord, styledChordName } from "#lib/utils/styledChord.js";
 
@@ -306,6 +307,11 @@ class ChordPlayerEngine {
 		});
 	}
 
+	/** The key's own note in the octave set (MIDI): where notes mode's notes are counted from. */
+	get #keyNote(): number {
+		return noteMidi(CIRCLE_OF_FIFTHS[this.keyCenter].major.pitch, this.octave);
+	}
+
 	/** A wedge pressed: the chord (or note) sounds until `release(by)`. */
 	press(drawnIndex: number, quality: ChordQuality, by: string, seventh = false, inversion = 0) {
 		this.release(by);
@@ -314,9 +320,11 @@ class ChordPlayerEngine {
 		let name: string;
 		let wedge: string;
 		if (this.mode === "notes") {
-			const note = this.notes[drawnIndex];
-			notes = [noteMidi(note.pitch, this.octave)];
-			name = `${note.label}${this.octave}`;
+			// The key's own note in the octave set, the others by their place along the row: up to the right, down to the left.
+			const position = (drawnIndex - this.keyIndex + 12) % 12;
+			const midi = this.#keyNote + noteOffsetFromKey(position, this.layout);
+			notes = [midi];
+			name = `${this.notes[drawnIndex].label}${Math.floor(midi / 12) - 1}`;
 			wedge = `note:${drawnIndex}`;
 		} else {
 			({ wedge, notes, label: name } = this.chordAt(drawnIndex, quality, seventh, inversion));
@@ -852,15 +860,23 @@ class ChordPlayerEngine {
 	/**
 	 * The keys the piano readout lights (docs/chord-player.md, "The readout as a piano chord"), in semitones up from a
 	 * C: the one chord sounding by its name (`pianoShape`: root position, or the turned chord's bass at the bottom), so
-	 * the picture is the chord's and not the voicing's; for single notes and for two chords held at once, the sounding
-	 * notes brought together (`closeKeys`). Null when that readout is not chosen or nothing sounds.
+	 * the picture is the chord's and not the voicing's; for two chords held at once, the sounding notes brought
+	 * together (`closeKeys`). Single notes are lit where they sound, counted from the C at or under the lowest note
+	 * notes mode can play in this key, so a note a semitone up is one key to the right all along the row. Null when
+	 * that readout is not chosen or nothing sounds.
 	 */
 	get soundingKeys(): number[] | null {
 		if (this.noteReadout !== "piano") return null;
 		const chords = this.#readoutChords;
 		if (chords.length === 0) return null;
+		const midis = chords.flatMap((s) => s.notes);
+		if (chords.every((s) => s.wedge.startsWith("note:"))) {
+			const lowest = this.#keyNote + (this.layout === "arch" ? -5 : 0);
+			const firstC = lowest - (lowest % 12);
+			return midis.map((midi) => midi - firstC);
+		}
 		const only = this.#oneChord;
-		return (only && pianoShape(only.name)) || closeKeys(chords.flatMap((s) => s.notes));
+		return (only && pianoShape(only.name)) || closeKeys(midis);
 	}
 	/** What the readout shows: the chords sounding, else the latched one. */
 	get #readoutChords(): SoundingChord[] {

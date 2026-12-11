@@ -35,6 +35,16 @@ describe("pianoDiagram", () => {
 		// A, and the F♯ a thirteenth above it.
 		expect(lit(pianoDiagram([9, 30]))).toEqual({ whites: [5], blacks: [10] });
 	});
+	test("a key is where it is told to be: one in the second octave is not brought down to the first", () => {
+		// The D an octave and a tone above the keyboard's first C.
+		expect(lit(pianoDiagram([14]))).toEqual({ whites: [8], blacks: [] });
+		// B, then the C above it: the next white key, not back at the left edge.
+		expect(lit(pianoDiagram([11])).whites).toEqual([6]);
+		expect(lit(pianoDiagram([12])).whites).toEqual([7]);
+	});
+	test("a key under the first comes up an octave", () => {
+		expect(lit(pianoDiagram([-1])).whites).toEqual([6]);
+	});
 	test("no keys: the keyboard with nothing lit", () => {
 		expect(lit(pianoDiagram([]))).toEqual({ whites: [], blacks: [] });
 	});

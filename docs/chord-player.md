@@ -547,12 +547,15 @@ readout shipped (v0.306.0).
   with the guitar shape, the picture is the chord's and not the
   voicing's: Open, Close and Rich light the same keys, whatever the
   octave.
-- **Never empty.** Single notes (notes mode) and two chords held at once
-  have no one name, so the keyboard lights the sounding notes brought
-  together (`utils/closeKeys.ts`: the lowest where it sits in its octave,
-  every other note once in the octave above it). Unlike the guitar
-  readout there is nothing to fetch: barmark's chord parser is already
-  with the Palette.
+- **Never empty.** Two chords held at once have no one name, so the
+  keyboard lights the sounding notes brought together
+  (`utils/closeKeys.ts`: the lowest where it sits in its octave, every
+  other note once in the octave above it). Single notes (notes mode) are
+  lit where they sound, counted from the C at or under the lowest note
+  the mode can play in the key, so a note a semitone up is one key to the
+  right all along the row ("The notes rise along the row"). Unlike the
+  guitar readout there is nothing to fetch: barmark's chord parser is
+  already with the Palette.
 - **The drawing** (`utils/pianoDiagram.ts`, drawn in
   `CircleOfFifths.svelte`) is one keyboard for everything: from C up two
   octaves and a third (C to E, seventeen white keys and twelve black),
@@ -625,12 +628,42 @@ which put the notes on the row in no order a player could read.
 - **The legend** under the circle says "1–- the notes, left to right" (or
   "1–= the notes, round from the key") in notes mode, where it described
   the chords' map.
-- **Not changed:** the notes' octave. Every note sounds in the octave
-  set, C to B, so a run along the row drops an octave between B and C
-  wherever that falls, as pressing the wedges does.
+- **The notes' octave** changed the same day: the next section.
 - **Tests:** `constants/circleOfFifths.test.ts` (Kevin's example in D,
   the twelfth note, the circle, the labels) and a browser test in
   `tests/e2e/instruments.spec.ts`.
+
+## What shipped: the notes rise along the row (2026-12-11)
+
+Since phase 1 every note of notes mode sounded inside the octave set, C
+to B (`noteMidi(pitch, octave)`), whatever the key. So somewhere along
+the row the wedge after B played the C eleven semitones below it. Kevin
+heard it on the bass ("the C is not one step up, it's down a whole
+octave or more, even though the display says B3 and C3": the display was
+right, C3 is under B3, and the order of the wedges was the lie), and the
+same wrap is what made the piano readout's lit key jump.
+
+- **The pitch** of a note is now the key's own note in the octave set
+  plus `utils/noteOffsetFromKey.ts`, by the wedge's distance clockwise
+  from the key. On the arch the notes rise from the arch's left end to
+  its right, five semitones under the key's note up to five over it (in
+  D with the octave at 4: A3 on 1, D4 on 6, G4 on hyphen), and the
+  tritone the arch leaves out is the next one up. On the circle they rise
+  clockwise from the key all the way round. The readout's name carries
+  the octave the note sounds in (C4 after B3).
+- **The octave setting** is therefore the octave of the key's own note,
+  as it is of a chord's root. Turning the key from B to C still drops the
+  row, as it drops the chords.
+- **The piano readout** lights a single note where it sounds:
+  `chordPlayer.soundingKeys` counts from the C at or under the lowest
+  note the mode can play in the key, and `pianoDiagram` draws a key where
+  it is told to be (it no longer brings the lowest key down to the first
+  octave). The keyboard itself is the same picture as ever; the run of
+  notes sits on it unbroken.
+- **Saved progressions** keep their notes: the pad stores what sounded.
+- **Tests:** `noteOffsetFromKey.test.ts`, `pianoDiagram.test.ts`, and a
+  browser test in `tests/e2e/instruments.spec.ts` (the row in D is MIDI
+  57 to 67 in order, and each lit key is to the right of the one before).
 
 ## Phases
 

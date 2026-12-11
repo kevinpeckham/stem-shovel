@@ -24,7 +24,7 @@ The middle of the circle names what is sounding and, beneath the name, its notes
 
 **As a guitar chord**, a choice under **Notes in the Readout** in the UI menu, draws the chord as a guitar chord diagram instead: six strings with the low E at the left, a dot where each finger goes, a bar for a barre, a ring over a string played open and a cross over one left out. A shape up the neck says which fret it starts at ("4fr"). The diagram is the usual fingering for the chord by its name, whatever voicing or octave the Palette is playing it in, and a chord turned over shows the shape with that bass (C/E is a C with the low E string open). Single notes, and two chords held at once, have no shape, so their notes are written out. The choice is remembered on this device and travels in a share link.
 
-**As a piano chord**, the choice after it, shows a small keyboard with the chord's keys lit: the chord in root position as its name spells it, whatever voicing or octave the Palette is playing it in, and a chord turned over with its bass as the lowest key (C/E is E, G, C). The keyboard always starts on the same C and never moves, so a key is in the same place from one chord or note to the next. Single notes light their one key, and two chords held at once light the notes of both.
+**As a piano chord**, the choice after it, shows a small keyboard with the chord's keys lit: the chord in root position as its name spells it, whatever voicing or octave the Palette is playing it in, and a chord turned over with its bass as the lowest key (C/E is E, G, C). The keyboard always starts on the same C and never moves, so a key is in the same place from one chord or note to the next. A single note lights the key it sounds on, so stepping along the notes moves the lit key one to the right each time; two chords held at once light the notes of both.
 
 ## Sound, presets and effects
 
@@ -74,6 +74,8 @@ The Space, Shift and Esc shortcuts sit under the circle on a wide screen; press 
 The UI menu offers the other map, **round the circle**: the number row plays the twelve major chords clockwise from your key, <kbd>1</kbd> to <kbd>0</kbd> then <kbd>-</kbd> and <kbd>=</kbd>; the row below plays the minors, <kbd>Q</kbd> to <kbd>]</kbd>. The keyboard button's labels follow whichever map is on.
 
 In **Notes** mode the number row plays the notes in the order they are drawn. On the arch that is from its left end to its right, <kbd>1</kbd> to <kbd>-</kbd>, with the key's own note in the middle on <kbd>6</kbd>: in the key of D, <kbd>1</kbd> is A, <kbd>6</kbd> is D and <kbd>-</kbd> is G. (<kbd>=</kbd> plays the one note the arch leaves out.) On the circle the row goes round clockwise from the key, <kbd>1</kbd> to <kbd>=</kbd>.
+
+The notes rise in pitch in that same order, a semitone at a time: on the arch the note at the left end is the lowest and the one at the right end the highest, with your key's own note, in the octave you have set, in the middle (in D with the octave at 4: A3 at the left, D4 in the middle, G4 at the right). On the circle they rise clockwise from the key's note.
 
 ## On a phone
 

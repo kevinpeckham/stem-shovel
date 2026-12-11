@@ -293,3 +293,68 @@ test("in the Palette's notes mode the number row plays the notes from left to ri
 	});
 	expect(errors).toEqual([]);
 });
+
+/**
+ * Notes mode's notes rise along the row (docs/chord-player.md, "The notes
+ * rise along the row"): each wedge is one semitone above the one before
+ * it, with no drop back down an octave between B and C, and the piano
+ * readout's lit key moves one key to the right each time.
+ */
+test("in the Palette's notes mode each note is a semitone above the one before, and the keyboard shows it", async ({
+	page,
+	errors,
+}) => {
+	await open(page, "/chord-player", "__chords");
+	await hooked(page, ([w]) => {
+		w.__chords.setLayout("arch");
+		w.__chords.setKeyCenter(2);
+		w.__chords.setOctave(4);
+		w.__chords.setMode("notes");
+		w.__chords.setNoteReadout("piano");
+	});
+	await page.locator("body").click({ position: { x: 5, y: 5 } });
+	const row = [
+		"Digit1",
+		"Digit2",
+		"Digit3",
+		"Digit4",
+		"Digit5",
+		"Digit6",
+		"Digit7",
+		"Digit8",
+		"Digit9",
+		"Digit0",
+		"Minus",
+	];
+	const played: { name: string; midi: number; key: number }[] = [];
+	for (const code of row) {
+		await page.keyboard.down(code);
+		const { name, midi } = await hooked(page, ([w]) => {
+			const s = w.__chords.sounding.at(-1);
+			return { name: s.name as string, midi: s.notes[0] as number };
+		});
+		// The lit key's place among all the keyboard's keys, left to right.
+		const key = await page.locator("[data-piano-diagram] rect").evaluateAll((keys) => {
+			const lit = keys.find((k) => k.hasAttribute("data-lit"));
+			return lit ? Number(lit.getAttribute("x")) : -1;
+		});
+		played.push({ name, midi, key });
+		await page.keyboard.up(code);
+	}
+	// In D with the octave at 4: A3 up to G4, the key's own note D4 on 6.
+	expect(played.map((p) => p.midi)).toEqual([57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67]);
+	expect(played[0]!.name).toBe("A3");
+	expect(played[2]!.name).toBe("B3");
+	expect(played[3]!.name).toBe("C4");
+	expect(played[5]!.name).toBe("D4");
+	expect(played[10]!.name).toBe("G4");
+	// Each lit key is to the right of the one before.
+	for (let i = 1; i < played.length; i++)
+		expect(played[i]!.key).toBeGreaterThan(played[i - 1]!.key);
+	await hooked(page, ([w]) => {
+		w.__chords.setNoteReadout("both");
+		w.__chords.setMode("chords");
+		w.__chords.setKeyCenter(0);
+	});
+	expect(errors).toEqual([]);
+});

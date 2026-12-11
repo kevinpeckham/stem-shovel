@@ -12,6 +12,7 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 - **The Palette's keys go in order.** The Key buttons and the left and right arrow keys now move the key up or down one step at a time (C, D♭, D and so on) instead of a fifth at a time, and the key menus list the keys from C up to B.
 - **The Palette's number keys in Notes mode go left to right.** The number row now plays the single notes in the order they are drawn: on the arch from the left end to the right, 1 to hyphen, with your key's note on 6.
+- **Single notes in the Palette rise in order.** In Notes mode each note is now one step higher than the one before it, from the left end of the arch to the right, with your key's note in the octave you have set. Before, the note after B was the C almost an octave below it.
 
 ## [0.306.0] - 2026-12-11
 

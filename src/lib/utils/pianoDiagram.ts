@@ -13,22 +13,24 @@ const BLACK = new Set([1, 3, 6, 8, 10]);
 const KEYS = 29;
 
 /**
- * The keyboard for a set of keys (semitones up from a C, the lowest in the
- * first octave, as `pianoShape` and `closeKeys` give them;
- * docs/chord-player.md, "The readout as a piano chord"). One keyboard for
+ * The keyboard for a set of keys, each a number of semitones up from the
+ * keyboard's first C (as `pianoShape` and `closeKeys` give them, their
+ * lowest in the first octave; docs/chord-player.md, "The readout as a
+ * piano chord"). A key is drawn where it is told to be: a single note in
+ * the second octave stays there. One keyboard for
  * everything, always from the same C, so a key keeps its place from note
  * to note and chord to chord (Kevin: a keyboard that started on F for the
  * higher notes made F look lower than E). It runs two octaves and a third,
  * C to E, which holds any chord up to an eleventh on any root; a tone past
- * the last key (a thirteenth on a high root) comes down an octave.
+ * the last key (a thirteenth on a high root) comes down an octave, and
+ * one under the first comes up.
  */
 export function pianoDiagram(keys: number[]): PianoDiagram {
-	const low = keys.length ? Math.min(...keys) : 0;
-	const first = low - (((low % 12) + 12) % 12);
 	const lit = new Set(
 		keys.map((key) => {
-			let at = key - first;
+			let at = key;
 			while (at >= KEYS) at -= 12;
+			while (at < 0) at += 12;
 			return at;
 		}),
 	);
