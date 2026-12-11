@@ -15,6 +15,7 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 ### Changed
 
 - **The Palette's key goes in rising order**: the Key buttons and the left and right arrow keys step a semitone (C, D♭, D…) where they turned the key a fifth, and both Key Center dropdowns list the keys from C up to B instead of round the circle (`KEY_CENTER_OPTIONS` replaces `KEY_CENTERS`; `chordPlayer.stepKeyCenter`, `utils/keyCenterBySemitones.ts`). The stored key center is still the key's place on the circle, so settings, presets and share links are unchanged.
+- **In the Palette's notes mode the number row plays the notes in the order they are drawn**: on the arch from its left end to its right, 1 to hyphen, the key's own note on 6 (in D: A on 1, D on 6, G on hyphen), with the equals key on the twelfth note the arch leaves out; on the circle clockwise from the key. The row below plays the same notes. Before, notes mode borrowed the chords' maps. `NOTE_KEYS` in `constants/circleOfFifths.ts`, returned by `chordPlayer.keyCodes` and `keyLabels` in notes mode; the legend under the circle says so.
 
 ## [0.306.0] - 2026-12-11
 

@@ -73,6 +73,8 @@ The Space, Shift and Esc shortcuts sit under the circle on a wide screen; press 
 
 The UI menu offers the other map, **round the circle**: the number row plays the twelve major chords clockwise from your key, <kbd>1</kbd> to <kbd>0</kbd> then <kbd>-</kbd> and <kbd>=</kbd>; the row below plays the minors, <kbd>Q</kbd> to <kbd>]</kbd>. The keyboard button's labels follow whichever map is on.
 
+In **Notes** mode the number row plays the notes in the order they are drawn. On the arch that is from its left end to its right, <kbd>1</kbd> to <kbd>-</kbd>, with the key's own note in the middle on <kbd>6</kbd>: in the key of D, <kbd>1</kbd> is A, <kbd>6</kbd> is D and <kbd>-</kbd> is G. (<kbd>=</kbd> plays the one note the arch leaves out.) On the circle the row goes round clockwise from the key, <kbd>1</kbd> to <kbd>=</kbd>.
+
 ## On a phone
 
 The device keeps one row: the power switch, the sound, the key and a wrench menu holding the chords-or-notes switch, the keyboard labels and chord numerals, the presets, the volume and the Chords, UI and Effects settings. The progression pad, the notes and the Timing menu are for wider screens. The 7 pad and the sustain pad sit at the lower left of the device, under a thumb, and the five presets as small round buttons at the lower right.

@@ -589,6 +589,38 @@ D, A…).
   share links read as before, and the circle itself still turns by the
   key.
 
+## What shipped: the notes' keys, left to right (2026-12-11)
+
+Kevin: in single note mode the number keys should go "from top left to
+top right sequentially across the number keys from one to hyphen", so
+that in D on the default arch A is 1, D is 6 and G is hyphen. Until then
+notes mode borrowed the chords' maps (by degree, or round the circle),
+which put the notes on the row in no order a player could read.
+
+- **The map** is `NOTE_KEYS` in `constants/circleOfFifths.ts`, one per
+  layout, in the shape of the chords' maps (a key code to a distance
+  clockwise from the key, and labels by that distance), so
+  `chordPlayer.keyCodes` and `keyLabels` return it in notes mode and the
+  component and the circle read it as they read the others.
+- **On the arch** (either way up) the number row runs along the notes
+  from the arch's left end to its right: 1 to hyphen are the eleven notes
+  drawn, the key's own note in the middle on 6. The equals key is the
+  twelfth note, the one the arch leaves out (the tritone), which the old
+  map could also reach.
+- **On the circle** the row goes clockwise from the key: 1 is the key's
+  note, equals the note below it.
+- **The row below** (Q to ]) plays the same notes, key for key; it has no
+  labels in notes mode, as before.
+- **The legend** under the circle says "1–- the notes, left to right" (or
+  "1–= the notes, round from the key") in notes mode, where it described
+  the chords' map.
+- **Not changed:** the notes' octave. Every note sounds in the octave
+  set, C to B, so a run along the row drops an octave between B and C
+  wherever that falls, as pressing the wedges does.
+- **Tests:** `constants/circleOfFifths.test.ts` (Kevin's example in D,
+  the twelfth note, the circle, the labels) and a browser test in
+  `tests/e2e/instruments.spec.ts`.
+
 ## Phases
 
 ### Phase 1: the instrument and its page (first release)

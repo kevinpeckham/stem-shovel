@@ -184,3 +184,29 @@ export const STRUMS = [
 	{ id: "fast", label: "Fast", ms: 12 },
 ] as const;
 export type Strum = (typeof STRUMS)[number]["id"];
+
+/** Notes mode's map for one layout: each key's note by its distance clockwise from the key's own note, and the labels by that distance. */
+const noteKeys = (positions: number[]) => ({
+	codes: Object.fromEntries(
+		Object.entries(CHORD_KEY_CODES).map(([code, key]) => [
+			code,
+			{ position: positions[key.position], quality: "major" as const },
+		]),
+	) as Record<string, { position: number; quality: "major" | "minor" }>,
+	labels: Array.from(
+		{ length: 12 },
+		(_, position) => CHORD_KEY_LABELS[positions.indexOf(position)],
+	),
+});
+/**
+ * The computer keyboard in notes mode (Kevin, 2026-12-11): the number row
+ * runs along the notes in the order they are drawn, <kbd>1</kbd> to
+ * <kbd>-</kbd>. On the arch that is from its left end to its right, the
+ * key's own note in the middle on 6 (in D: A on 1, D on 6, G on -), and
+ * = is the twelfth note, the one the arch leaves out. On the circle it is
+ * clockwise from the key. The row below plays the same notes, key for key.
+ */
+export const NOTE_KEYS = {
+	arch: noteKeys([7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 6]),
+	circle: noteKeys([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
+};

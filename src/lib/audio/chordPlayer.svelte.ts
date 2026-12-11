@@ -9,6 +9,7 @@ import {
 	CIRCLE_OF_FIFTHS,
 	DEGREE_KEY_CODES,
 	DEGREE_KEY_LABELS,
+	NOTE_KEYS,
 	STRUMS,
 	type ChordKeyMap,
 	type ChordQuality,
@@ -735,10 +736,12 @@ class ChordPlayerEngine {
 	}
 	/** The active keyboard map: a key code to a drawn-index offset from the key and a quality. */
 	get keyCodes(): Record<string, { position: number; quality: "major" | "minor" }> {
+		if (this.mode === "notes") return NOTE_KEYS[this.layout].codes;
 		return this.keyMap === "degree" ? DEGREE_KEY_CODES : CHORD_KEY_CODES;
 	}
 	/** The key labels by distance from the key clockwise, for the circle. */
 	get keyLabels(): { major: string; minor: string }[] {
+		if (this.mode === "notes") return NOTE_KEYS[this.layout].labels;
 		return this.keyMap === "degree" ? DEGREE_KEY_LABELS : CHORD_KEY_LABELS;
 	}
 	/** Something plays on its own: a latched arpeggio or strum pattern (the device's Stop button, docs/chord-player.md, "Stop"). */

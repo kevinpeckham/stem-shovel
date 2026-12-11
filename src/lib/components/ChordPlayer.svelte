@@ -824,6 +824,13 @@
 			<span><kbd>↑</kbd><kbd>↓</kbd> octave</span>
 			{#if !chordPlayer.showKeys}
 				<!-- the rows come with the key labels -->
+			{:else if chordPlayer.mode === "notes"}
+				<span
+					><kbd>1</kbd>–<kbd>{chordPlayer.layout === "arch" ? "-" : "="}</kbd>
+					{chordPlayer.layout === "arch"
+						? "the notes, left to right"
+						: "the notes, round from the key"}</span
+				>
 			{:else if chordPlayer.keyMap === "degree"}
 				<span><kbd>1</kbd>–<kbd>7</kbd> I–VII</span>
 				<span><kbd>8</kbd>–<kbd>=</kbd> ♭II ♭III ♯IV ♭VI ♭VII</span>

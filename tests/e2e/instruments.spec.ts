@@ -252,3 +252,44 @@ test("the Palette's Key buttons and arrow keys step through the keys in rising o
 	expect(await label()).toBe("C");
 	expect(errors).toEqual([]);
 });
+
+/**
+ * Notes mode's number row (docs/chord-player.md, "The notes' keys, left to
+ * right"): on the arch it runs along the notes from the left end to the
+ * right, so in D the 1 key is A, 6 is D and - is G (Kevin's example).
+ */
+test("in the Palette's notes mode the number row plays the notes from left to right", async ({
+	page,
+	errors,
+}) => {
+	await open(page, "/chord-player", "__chords");
+	await hooked(page, ([w]) => {
+		w.__chords.setLayout("arch");
+		w.__chords.setKeyCenter(2);
+		w.__chords.setMode("notes");
+	});
+	await page.locator("body").click({ position: { x: 5, y: 5 } });
+	const played = async (code: string) => {
+		await page.keyboard.down(code);
+		const name = await hooked(page, ([w]) => w.__chords.sounding.at(-1)?.name as string);
+		await page.keyboard.up(code);
+		return name.replace(/\d+$/, "");
+	};
+	expect(await played("Digit1")).toBe("A");
+	expect(await played("Digit2")).toBe("A♯");
+	expect(await played("Digit6")).toBe("D");
+	expect(await played("Minus")).toBe("G");
+	// The labels on the notes say the same.
+	await hooked(page, ([w]) => w.__chords.setShowKeys(true));
+	const noteKey = (label: string) =>
+		page.locator(`[aria-label="${label} note"]`).locator("xpath=following-sibling::*[2]");
+	await expect(noteKey("A")).toHaveText("1");
+	await expect(noteKey("D")).toHaveText("6");
+	await expect(noteKey("G")).toHaveText("-");
+	await hooked(page, ([w]) => {
+		w.__chords.setShowKeys(false);
+		w.__chords.setMode("chords");
+		w.__chords.setKeyCenter(0);
+	});
+	expect(errors).toEqual([]);
+});
