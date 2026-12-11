@@ -4,6 +4,8 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+## [0.307.0] - 2026-12-11
+
 ### Added
 
 - **Single notes on the guitar diagram.** In Notes mode the Palette's guitar view now shows where the note is played: one dot on its string and fret.
