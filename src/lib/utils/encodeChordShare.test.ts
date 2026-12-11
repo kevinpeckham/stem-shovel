@@ -59,6 +59,12 @@ describe("chord share links", () => {
 		);
 		expect(back?.ui.noteReadout).toBe("guitar");
 	});
+	it("carries the piano chord readout", () => {
+		const back = decodeChordShare(
+			encodeChordShare({ v: 1, chords, ui: { noteReadout: "piano" } } as ChordShare),
+		);
+		expect(back?.ui.noteReadout).toBe("piano");
+	});
 	it("keeps a plain setup short by leaving the defaults out", () => {
 		const encoded = encodeChordShare({
 			v: 1,

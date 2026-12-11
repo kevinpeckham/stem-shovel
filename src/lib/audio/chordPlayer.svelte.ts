@@ -42,10 +42,12 @@ export type ChordAccent = "none" | "top" | "bottom";
 
 export { ARP_PATTERNS, ARP_RATES, type ArpPattern, type ArpRate } from "./arpeggiator.svelte";
 
-/** Under the chord name in the readout: its notes written, on a staff, both (the staff above the names), the chord as a guitar shape, or nothing. */
-export type NoteReadout = "names" | "staff" | "both" | "guitar" | "off";
+/** Under the chord name in the readout: its notes written, on a staff, both (the staff above the names), the chord as a guitar shape, its keys on a piano, or nothing. */
+export type NoteReadout = "names" | "staff" | "both" | "guitar" | "piano" | "off";
 import type { Shape } from "@barmark/fretboard";
+import { closeKeys } from "#lib/utils/closeKeys.js";
 import { displayChord } from "#lib/utils/displayChord.js";
+import { pianoShape } from "#lib/utils/pianoShape.js";
 import { styledChord, styledChordName } from "#lib/utils/styledChord.js";
 
 /**
@@ -269,6 +271,7 @@ class ChordPlayerEngine {
 			readout === "staff" ||
 			readout === "both" ||
 			readout === "guitar" ||
+			readout === "piano" ||
 			readout === "off"
 		)
 			this.setNoteReadout(readout);
@@ -835,14 +838,32 @@ class ChordPlayerEngine {
 	 */
 	get soundingShape(): Shape | null {
 		if (this.noteReadout !== "guitar" || !this.#shapeOf) return null;
-		const chords = this.sounding.length
-			? this.sounding
-			: this.latchedChord
-				? [this.latchedChord]
-				: [];
+		const only = this.#oneChord;
+		return only ? this.#shapeOf(only.name) : null;
+	}
+	/**
+	 * The keys the piano readout lights (docs/chord-player.md, "The readout as a piano chord"), in semitones up from a
+	 * C: the one chord sounding by its name (`pianoShape`: root position, or the turned chord's bass at the bottom), so
+	 * the picture is the chord's and not the voicing's; for single notes and for two chords held at once, the sounding
+	 * notes brought together (`closeKeys`). Null when that readout is not chosen or nothing sounds.
+	 */
+	get soundingKeys(): number[] | null {
+		if (this.noteReadout !== "piano") return null;
+		const chords = this.#readoutChords;
+		if (chords.length === 0) return null;
+		const only = this.#oneChord;
+		return (only && pianoShape(only.name)) || closeKeys(chords.flatMap((s) => s.notes));
+	}
+	/** What the readout shows: the chords sounding, else the latched one. */
+	get #readoutChords(): SoundingChord[] {
+		if (this.sounding.length) return this.sounding;
+		return this.latchedChord ? [this.latchedChord] : [];
+	}
+	/** The readout's chord when it is exactly one, and a chord (not a single note). */
+	get #oneChord(): SoundingChord | null {
+		const chords = this.#readoutChords;
 		const [only] = chords;
-		if (chords.length !== 1 || !only || only.wedge.startsWith("note:")) return null;
-		return this.#shapeOf(only.name);
+		return chords.length === 1 && only && !only.wedge.startsWith("note:") ? only : null;
 	}
 	/**
 	 * The sounding notes spelled for the readout, ascending: in flats on the
@@ -850,11 +871,7 @@ class ChordPlayerEngine {
 	 * B♭), in sharps on the sharp side (1 to 5); notes mode by the key.
 	 */
 	get soundingSpelled(): SpelledNote[] {
-		const sounding = this.sounding.length
-			? this.sounding
-			: this.latchedChord
-				? [this.latchedChord]
-				: [];
+		const sounding = this.#readoutChords;
 		if (sounding.length === 0) return [];
 		const first = sounding[0].wedge;
 		let index = this.keyCenter;

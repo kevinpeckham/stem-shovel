@@ -72,7 +72,7 @@
 		<div class="flex items-center justify-between">
 			<span class="block mb-2">Notes in the Readout</span>
 			<InfoTip
-				text="Under the chord's name in the middle: its notes written out, on a small treble staff, both, the chord as a guitar chord diagram, or nothing."
+				text="Under the chord's name in the middle: its notes written out, on a small treble staff, both, the chord as a guitar chord diagram or as lit keys on a small piano, or nothing."
 			/>
 		</div>
 		<ComboBox
@@ -84,6 +84,7 @@
 				{ value: "staff", label: "On a staff" },
 				{ value: "both", label: "Both" },
 				{ value: "guitar", label: "As a guitar chord" },
+				{ value: "piano", label: "As a piano chord" },
 				{ value: "off", label: "Off" },
 			]}
 		/>

@@ -18,7 +18,7 @@ export const ChordShareUiSchema = v.object({
 	showSignatures: v.optional(v.boolean(), false),
 	showNumerals: v.optional(v.boolean(), false),
 	highlightKey: v.optional(v.boolean(), true),
-	noteReadout: v.optional(v.picklist(["both", "names", "staff", "guitar", "off"]), "both"),
+	noteReadout: v.optional(v.picklist(["both", "names", "staff", "guitar", "piano", "off"]), "both"),
 });
 export type ChordShareUi = v.InferOutput<typeof ChordShareUiSchema>;
 

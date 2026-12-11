@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { ChordQuality, CirclePosition } from "#lib/constants/circleOfFifths.js";
 	import type { Shape } from "@barmark/fretboard";
+	import { CHROMATIC_NOTES } from "#lib/constants/circleOfFifths.js";
 	import { chordDiagram } from "#lib/utils/chordDiagram.js";
+	import { pianoDiagram } from "#lib/utils/pianoDiagram.js";
 	import type { SpelledNote } from "#lib/utils/noteSpelling.js";
 	import {
 		ARCH_CY,
@@ -60,7 +62,12 @@
 		centre: string;
 		/** The sounding notes under the name, spelled (docs/chord-player.md, "The readout"). */
 		readoutNotes?: SpelledNote[];
-		noteReadout?: "names" | "staff" | "both" | "guitar" | "off";
+		noteReadout?: "names" | "staff" | "both" | "guitar" | "piano" | "off";
+		/**
+		 * The keys to light for the "piano" readout (docs/chord-player.md, "The readout as a piano chord"), in semitones
+		 * up from a C; null or none when there is nothing to light, and the notes are written out instead.
+		 */
+		readoutKeys?: number[] | null;
 		/**
 		 * The sounding chord as a guitar shape, for the "guitar" readout (docs/chord-player.md, "The readout as a guitar
 		 * chord"); null when there is none to show (single notes, two chords at once), and the notes are written out instead.
@@ -93,6 +100,7 @@
 		readoutNotes = [],
 		noteReadout = "names",
 		readoutShape = null,
+		readoutKeys = null,
 		activeMidi = null,
 		onpress,
 		onrelease,
@@ -131,9 +139,23 @@
 	const diagram = $derived(
 		noteReadout === "guitar" && showNotes && readoutShape ? chordDiagram(readoutShape) : null,
 	);
-	/** The notes written out: asked for, or what the guitar readout falls back to without a shape. */
+	/** The piano readout's keyboard: two octaves with the chord's keys lit, while something sounds. */
+	const keyboard = $derived(
+		noteReadout === "piano" && showNotes && readoutKeys?.length ? pianoDiagram(readoutKeys) : null,
+	);
+	/** The lit keys named low to high, as the readout spells the sounding notes. */
+	const keyNames = $derived(
+		(keyboard?.pitchClasses ?? [])
+			.map((pc) => readoutNotes.find((n) => n.midi % 12 === pc)?.name ?? CHROMATIC_NOTES[pc])
+			.join(" "),
+	);
+	/** The notes written out: asked for, or what the guitar and piano readouts fall back to with nothing to draw. */
 	const written = $derived(
-		showNotes && (noteReadout === "names" || both || (noteReadout === "guitar" && !diagram)),
+		showNotes &&
+			(noteReadout === "names" ||
+				both ||
+				(noteReadout === "guitar" && !diagram) ||
+				(noteReadout === "piano" && !keyboard)),
 	);
 	/** Which readout note the arpeggiator is on: the note itself, else the same pitch an octave away (the pattern climbing octaves). */
 	const activeIndex = $derived.by(() => {
@@ -142,7 +164,9 @@
 		if (exact >= 0) return exact;
 		return readoutNotes.findIndex((n) => n.midi % 12 === activeMidi % 12);
 	});
-	const readoutY = $derived(box.cy - (showNotes ? (diagram ? 38 : both ? 26 : 16) * box.scale : 0));
+	const readoutY = $derived(
+		box.cy - (showNotes ? (diagram ? 38 : keyboard ? 24 : both ? 26 : 16) * box.scale : 0),
+	);
 	/** The staff under the name (above the names when both show): five lines, a step (a line or a space) half a line apart, the bottom line E4; ledger lines where a note sits off the staff. */
 	const STAFF_LINE = 4.2;
 	const staffTop = $derived(box.cy + (both ? -8 : 4) * box.scale);
@@ -605,6 +629,47 @@
 					y={(top - 5.5 * box.scale).toFixed(1)}
 					data-muted>×</text
 				>
+			{/each}
+		</g>
+	{/if}
+	{#if keyboard}
+		<!-- The chord on a piano (docs/chord-player.md, "The readout as a piano chord"): two octaves of keys from C or
+		     from F, the chord's keys lit. -->
+		{@const wide = 7.6 * box.scale}
+		{@const tall = 30 * box.scale}
+		{@const narrow = 4.6 * box.scale}
+		{@const left = box.cx - 7 * wide}
+		{@const top = box.cy - 6 * box.scale}
+		<g
+			class="pointer-events-none"
+			role="img"
+			aria-label="{centre} on a piano keyboard: {keyNames}"
+			stroke-width="0.8"
+			data-piano-diagram
+		>
+			{#each keyboard.whites as on, i (i)}
+				<rect
+					class={on ? "fill-accent stroke-oxford-900" : "fill-white/55 stroke-oxford-900"}
+					x={left + i * wide}
+					y={top}
+					width={wide}
+					height={tall}
+					rx={box.scale}
+					data-white-key
+					data-lit={on ? "" : undefined}
+				/>
+			{/each}
+			{#each keyboard.blacks as key (key.after)}
+				<rect
+					class={key.lit ? "fill-accent stroke-oxford-900" : "fill-oxford-900 stroke-oxford-900"}
+					x={left + (key.after + 1) * wide - narrow / 2}
+					y={top}
+					width={narrow}
+					height={tall * 0.6}
+					rx={0.6 * box.scale}
+					data-black-key
+					data-lit={key.lit ? "" : undefined}
+				/>
 			{/each}
 		</g>
 	{/if}

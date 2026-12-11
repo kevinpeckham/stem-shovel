@@ -165,3 +165,56 @@ test("the Palette shows a held chord as a guitar shape when its readout says so"
 	await hooked(page, ([w]) => w.__chords.setNoteReadout("both"));
 	expect(errors).toEqual([]);
 });
+
+/**
+ * The Palette's readout as a piano chord (docs/chord-player.md, "The
+ * readout as a piano chord"): a held chord's keys lit on a small keyboard
+ * in the middle, a turned chord with its bass at the bottom, and in notes
+ * mode the one key of the note held.
+ */
+test("the Palette shows a held chord on a piano keyboard when its readout says so", async ({
+	page,
+	errors,
+}) => {
+	await open(page, "/chord-player", "__chords");
+	const hold = (id: string, inversion = 0) =>
+		hooked(
+			page,
+			([w, [id, inversion]]) =>
+				w.__chords.press(
+					w.__chords.positions.findIndex((p: { major: { id: string } }) => p.major.id === id),
+					"major",
+					"test",
+					false,
+					inversion,
+				),
+			[id, inversion] as const,
+		);
+	const letGo = () => hooked(page, ([w]) => w.__chords.release("test"));
+	const keyboard = page.locator("[data-piano-diagram]");
+
+	await hooked(page, ([w]) => w.__chords.setNoteReadout("piano"));
+	await hold("C");
+	await expect(page.getByRole("img", { name: "C on a piano keyboard: C E G" })).toBeVisible();
+	await expect(keyboard.locator("[data-lit]")).toHaveCount(3);
+	await expect(page.locator("[data-readout-staff]")).toHaveCount(0);
+	await letGo();
+	await expect(keyboard).toHaveCount(0);
+	// Turned over, the bass is the lowest key lit.
+	await hold("C", 1);
+	await expect(page.getByRole("img", { name: "C/E on a piano keyboard: E G C" })).toBeVisible();
+	await letGo();
+
+	// Single notes: the one key.
+	await hooked(page, ([w]) => w.__chords.setMode("notes"));
+	await hooked(page, ([w]) => w.__chords.press(0, "major", "test"));
+	await expect(keyboard.locator("[data-lit]")).toHaveCount(1);
+	await letGo();
+	await hooked(page, ([w]) => w.__chords.setMode("chords"));
+
+	// Remembered on this device.
+	await open(page, "/chord-player", "__chords");
+	expect(await hooked(page, ([w]) => w.__chords.noteReadout)).toBe("piano");
+	await hooked(page, ([w]) => w.__chords.setNoteReadout("both"));
+	expect(errors).toEqual([]);
+});

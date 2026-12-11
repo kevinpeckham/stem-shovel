@@ -339,8 +339,9 @@ layout, and under it the sounding notes from `chordPlayer.soundingSpelled`
 step, flats for positions 0 and 6 to 11, sharps for 1 to 5), written as
 names or drawn as a small staff in `CircleOfFifths.svelte` (five lines,
 ledger lines, noteheads with accidentals), per `noteReadout` (which since
-2026-12-11 can also ask for the chord as a guitar shape: "What shipped:
-the readout as a guitar chord"). A second
+2026-12-11 can also ask for the chord as a guitar shape or on a piano
+keyboard: "What shipped: the readout as a guitar chord" and "as a piano
+chord"). A second
 keyboard map, by degree (`DEGREE_KEY_CODES`, `chordPlayer.keyMap`,
 the Circle menu): the number row is I to VII then the five chromatic roots
 rising (♭II ♭III ♯IV ♭VI ♭VII), the row below the minors on the same
@@ -519,13 +520,54 @@ setting, the notation staying the default.
   held at once, a chord no hand can hold and the moment before the
   finder arrives have no shape; the readout then writes the notes' names
   out, as the "Written" readout does, and never stands empty.
-- **Not built:** piano shapes (the other half of the request, still in
-  the backlog), a choice among a chord's other shapes (`shapesFor` gives
+- **Not built:** a choice among a chord's other shapes (`shapesFor` gives
   about ten), left-handed diagrams, other tunings, and fingering numbers.
+  (The request's other half, piano shapes, followed the same day: the
+  next section.)
 - **Tests:** `guitarShape.test.ts`, `chordDiagram.test.ts`,
   `CircleOfFifths.svelte.test.ts`, the share codec's test, and a browser
   test in `tests/e2e/instruments.spec.ts` (the default unchanged, the
   diagram for C and F, the setting and its shapes back after a reload).
+
+## What shipped: the readout as a piano chord (2026-12-11)
+
+The other half of the same request, on Kevin's word after the guitar
+readout shipped (v0.306.0).
+
+- **The setting** is a sixth value of `noteReadout`, `"piano"` ("As a
+  piano chord" in the UI menu), remembered and shared as the others are.
+  The staff with the names is still the default.
+- **The keys** come from `chordPlayer.soundingKeys`, in semitones up from
+  a C. For the one chord sounding they are the chord's by its name
+  (`utils/pianoShape.ts`, on barmark's `parseChord`): root position with
+  each tone where the name puts it (a ninth a ninth up), the way the
+  piano's chord finder lays a chord out; a chord turned over by a drag
+  has its bass at the bottom and the other tones close above it (C/E is
+  E G C); a bass that is not a chord tone goes under the chord. So, as
+  with the guitar shape, the picture is the chord's and not the
+  voicing's: Open, Close and Rich light the same keys, whatever the
+  octave.
+- **Never empty.** Single notes (notes mode) and two chords held at once
+  have no one name, so the keyboard lights the sounding notes brought
+  together (`utils/closeKeys.ts`: the lowest where it sits in its octave,
+  every other note once in the octave above it). Unlike the guitar
+  readout there is nothing to fetch: barmark's chord parser is already
+  with the Palette.
+- **The drawing** (`utils/pianoDiagram.ts`, drawn in
+  `CircleOfFifths.svelte`) is always two octaves, fourteen white keys and
+  ten black, so it keeps its size from chord to chord: from C, or from F
+  when the chord's lowest key is F or above, which leaves at least an
+  eleventh of room above the lowest key. A tone past the last key (a
+  thirteenth on a high root) comes down an octave. Lit keys are the
+  accent color. The group is `role="img"` and named "C on a piano
+  keyboard: C E G", the keys named as the readout spells the sounding
+  notes.
+- **Not built:** the arpeggiator's current note on the keyboard (the staff
+  lights it), fingering, and a wider keyboard for the real voicing.
+- **Tests:** `pianoShape.test.ts`, `closeKeys.test.ts`,
+  `pianoDiagram.test.ts`, `CircleOfFifths.svelte.test.ts`, the share
+  codec's test, and a browser test in `tests/e2e/instruments.spec.ts` (a
+  chord, a turned chord, a single note, the setting back after a reload).
 
 ## Phases
 
