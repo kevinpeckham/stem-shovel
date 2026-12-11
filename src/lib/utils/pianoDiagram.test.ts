@@ -8,35 +8,34 @@ const lit = (d: ReturnType<typeof pianoDiagram>) => ({
 });
 
 describe("pianoDiagram", () => {
-	test("two octaves from C: fourteen white keys and ten black, the chord's keys lit", () => {
+	test("one keyboard for everything, from C up two octaves and a third: seventeen white keys and twelve black", () => {
 		const d = pianoDiagram([0, 4, 7]);
-		expect(d.from).toBe("C");
-		expect(d.whites).toHaveLength(14);
-		expect(d.blacks.map((b) => b.after)).toEqual([0, 1, 3, 4, 5, 7, 8, 10, 11, 12]);
+		expect(d.whites).toHaveLength(17);
+		expect(d.blacks.map((b) => b.after)).toEqual([0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 14, 15]);
 		expect(lit(d)).toEqual({ whites: [0, 2, 4], blacks: [] });
 		expect(d.pitchClasses).toEqual([0, 4, 7]);
 	});
-	test("a chord whose lowest key is F or above is drawn on a keyboard from F, so it has room above", () => {
-		// Am: A C E.
-		const d = pianoDiagram([9, 12, 16]);
-		expect(d.from).toBe("F");
-		expect(d.blacks.map((b) => b.after)).toEqual([0, 1, 2, 4, 5, 7, 8, 9, 11, 12]);
-		expect(lit(d)).toEqual({ whites: [2, 4, 6], blacks: [] });
+	test("the keyboard holds still (Kevin): E is the third white key and F the fourth, whatever is lit", () => {
+		expect(lit(pianoDiagram([4]))).toEqual({ whites: [2], blacks: [] });
+		expect(lit(pianoDiagram([5]))).toEqual({ whites: [3], blacks: [] });
+		// Em, then F: the F chord one key up from the E, not back at the left edge.
+		expect(lit(pianoDiagram([4, 7, 11])).whites).toEqual([2, 4, 6]);
+		expect(lit(pianoDiagram([5, 9, 12])).whites).toEqual([3, 5, 7]);
 	});
 	test("black keys light too", () => {
 		// B♭9: B♭ D F A♭ C.
 		const d = pianoDiagram([10, 14, 17, 20, 24]);
-		expect(d.from).toBe("F");
-		expect(lit(d)).toEqual({ whites: [5, 7, 11], blacks: [2, 8] });
+		expect(lit(d)).toEqual({ whites: [8, 10, 14], blacks: [5, 11] });
 		expect(d.pitchClasses).toEqual([10, 2, 5, 8, 0]);
 	});
+	test("room for an eleventh on the highest root: B, and the E an eleventh above it on the last key", () => {
+		expect(lit(pianoDiagram([11, 28]))).toEqual({ whites: [6, 16], blacks: [] });
+	});
 	test("a tone past the last key comes down an octave", () => {
-		// E, and an E two octaves up: off a keyboard that ends on B.
-		expect(lit(pianoDiagram([4, 28]))).toEqual({ whites: [2, 9], blacks: [] });
+		// A, and the F♯ a thirteenth above it.
+		expect(lit(pianoDiagram([9, 30]))).toEqual({ whites: [5], blacks: [10] });
 	});
 	test("no keys: the keyboard with nothing lit", () => {
-		const d = pianoDiagram([]);
-		expect(d.from).toBe("C");
-		expect(lit(d)).toEqual({ whites: [], blacks: [] });
+		expect(lit(pianoDiagram([]))).toEqual({ whites: [], blacks: [] });
 	});
 });

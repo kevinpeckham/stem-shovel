@@ -64,13 +64,13 @@ describe("CircleOfFifths: the readout in the middle", () => {
 		expect(container.querySelector("[data-readout-staff]")).not.toBeNull();
 		expect(container.querySelector("[data-readout-names]")?.textContent).toBe("C E G");
 	});
-	test("as a piano chord: a two-octave keyboard with the chord's keys lit, in place of the staff and the names", () => {
+	test("as a piano chord: a small keyboard with the chord's keys lit, in place of the staff and the names", () => {
 		const { container } = render(CircleOfFifths, {
 			props: { ...base, noteReadout: "piano", readoutKeys: [0, 4, 7] },
 		});
 		const keyboard = screen.getByRole("img", { name: "C on a piano keyboard: C E G" });
-		expect(keyboard.querySelectorAll("[data-white-key]")).toHaveLength(14);
-		expect(keyboard.querySelectorAll("[data-black-key]")).toHaveLength(10);
+		expect(keyboard.querySelectorAll("[data-white-key]")).toHaveLength(17);
+		expect(keyboard.querySelectorAll("[data-black-key]")).toHaveLength(12);
 		expect(keyboard.querySelectorAll("[data-lit]")).toHaveLength(3);
 		expect(container.querySelector("[data-readout-staff]")).toBeNull();
 		expect(container.querySelector("[data-readout-names]")).toBeNull();

@@ -139,7 +139,7 @@
 	const diagram = $derived(
 		noteReadout === "guitar" && showNotes && readoutShape ? chordDiagram(readoutShape) : null,
 	);
-	/** The piano readout's keyboard: two octaves with the chord's keys lit, while something sounds. */
+	/** The piano readout's keyboard, the chord's keys lit, while something sounds. */
 	const keyboard = $derived(
 		noteReadout === "piano" && showNotes && readoutKeys?.length ? pianoDiagram(readoutKeys) : null,
 	);
@@ -633,12 +633,12 @@
 		</g>
 	{/if}
 	{#if keyboard}
-		<!-- The chord on a piano (docs/chord-player.md, "The readout as a piano chord"): two octaves of keys from C or
-		     from F, the chord's keys lit. -->
-		{@const wide = 7.6 * box.scale}
-		{@const tall = 30 * box.scale}
-		{@const narrow = 4.6 * box.scale}
-		{@const left = box.cx - 7 * wide}
+		<!-- The chord on a piano (docs/chord-player.md, "The readout as a piano chord"): one keyboard from C up two
+		     octaves and a third, always the same, the chord's keys lit. -->
+		{@const wide = 7.2 * box.scale}
+		{@const tall = 28 * box.scale}
+		{@const narrow = 4.4 * box.scale}
+		{@const left = box.cx - 8.5 * wide}
 		{@const top = box.cy - 6 * box.scale}
 		<g
 			class="pointer-events-none"

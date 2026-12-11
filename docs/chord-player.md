@@ -554,14 +554,25 @@ readout shipped (v0.306.0).
   readout there is nothing to fetch: barmark's chord parser is already
   with the Palette.
 - **The drawing** (`utils/pianoDiagram.ts`, drawn in
-  `CircleOfFifths.svelte`) is always two octaves, fourteen white keys and
-  ten black, so it keeps its size from chord to chord: from C, or from F
-  when the chord's lowest key is F or above, which leaves at least an
-  eleventh of room above the lowest key. A tone past the last key (a
-  thirteenth on a high root) comes down an octave. Lit keys are the
-  accent color. The group is `role="img"` and named "C on a piano
-  keyboard: C E G", the keys named as the readout spells the sounding
-  notes.
+  `CircleOfFifths.svelte`) is one keyboard for everything: from C up two
+  octaves and a third (C to E, seventeen white keys and twelve black),
+  always the same, so a key keeps its place from note to note and chord to
+  chord. The first build drew two octaves starting on C or on F by the
+  chord's lowest key, to give high chords room; Kevin found the fault the
+  same day in notes mode in F: E lit the third white key and F, the next
+  note up, the first, as if it were lower. The extra third is what the F
+  start was for: a chord up to an eleventh on any root fits, and a tone
+  past the last key (a thirteenth on a high root) comes down an octave.
+  Lit keys are the accent color. The group is `role="img"` and named "C
+  on a piano keyboard: C E G", the keys named as the readout spells the
+  sounding notes.
+- **Why not from the key's own note** (Kevin's question): notes mode
+  sounds every note within the octave set, C to B, so on any keyboard that
+  does not start on C some pair of neighbors is drawn an octave apart
+  the wrong way round, which is the fault above moved elsewhere; and a
+  keyboard whose first key changes with the key is a different picture
+  in every key, where a player finds a note on a piano by the black keys
+  around C.
 - **Not built:** the arpeggiator's current note on the keyboard (the staff
   lights it), fingering, and a wider keyboard for the real voicing.
 - **Tests:** `pianoShape.test.ts`, `closeKeys.test.ts`,
