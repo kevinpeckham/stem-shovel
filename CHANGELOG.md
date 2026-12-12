@@ -8,6 +8,10 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **Sign in with an emailed link**: the sign-in page's **Email me a sign-in link** takes the address alone and mails a link that works once, for fifteen minutes (Better Auth's `magicLink` plugin; the token stored hashed, in `verification`, no migration). Existing users only (`disableSignUp`: sign-up keeps its gate and plan terms). The mail is decided after the response (`deliverSignInLink`, `utils/magicLinkPlan.ts`): the link for a verified, active user with one-step sign-in; the verification link for an unverified user (the plugin would delete their password); a note and no link for a user with two-factor on (the link would skip the code); nothing for anyone else, with the page saying the same in every case; three per quarter hour per user. The link opens `/sign-in/link`, which moves the token into an HttpOnly cookie and shows one button (`useSignInLink`), so a mail scanner cannot spend the link and no scripted page has the token in its address; a spent link lands on `/sign-in?link=expired`. This completes the approved request for sign-in options (passkeys shipped earlier), which leaves the backlog. docs/auth.md, "Sign-in links"; FINDINGS.md has what the plugin does not say up front.
+
 ## [0.307.0] - 2026-12-11
 
 ### Added

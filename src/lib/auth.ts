@@ -15,17 +15,22 @@ import {
 import {
 	sendChangeEmailConfirmEmail,
 	sendPasswordResetEmail,
+	sendSignInLinkEmail,
+	sendSignInLinkTwoFactorEmail,
 	sendVerificationEmail,
 } from "#lib/server/email.js";
+import { deliverSignInLink } from "#lib/server/magicLink.js";
+import { MINUTE, rateLimited } from "#lib/server/rateLimit.js";
+import { SIGN_IN_LINK_MINUTES } from "#lib/constants/signInLink.js";
 import { background } from "#lib/server/background.js";
 import { checkSeats, notifyInvitationAccepted } from "#lib/server/notifications.js";
 import { checkSignUp } from "#lib/server/signUpGate.js";
 import { SITE_ORIGIN } from "#lib/server/siteOrigin.js";
-import { APIError } from "better-auth/api";
+import { APIError, sendVerificationEmailFn } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { twoFactor } from "better-auth/plugins";
+import { magicLink, twoFactor } from "better-auth/plugins";
 import { passkey } from "@better-auth/passkey";
 import { sveltekitCookies } from "better-auth/svelte-kit";
 import { ENV } from "varlock/env";
@@ -36,7 +41,9 @@ import { ENV } from "varlock/env";
  * optional TOTP two-factor (the `twoFactor` plugin: /settings/security to set
  * up, /verify-2fa at sign-in; docs/auth.md) and passkeys (the `passkey`
  * plugin: registered on /settings/security, a one-tap sign-in that stands in
- * for password and code).
+ * for password and code) and emailed sign-in links (the `magicLink` plugin,
+ * for existing users with one-step sign-in only; docs/auth.md, "Sign-in
+ * links").
  *
  * baseURL is Better Auth's identity for path matching: its SvelteKit handler
  * ignores a request whose origin differs from it (every /api/auth/* answered
@@ -257,6 +264,44 @@ export const auth = betterAuth({
 			rpName: "Stem Shovel",
 			// A discoverable credential with user verification, so the sign-in page can offer "Sign in with a passkey" with no email typed.
 			authenticatorSelection: { residentKey: "preferred", userVerification: "preferred" },
+		}),
+		// An emailed sign-in link (docs/auth.md, "Sign-in links"). It signs in an existing user only: sign-up keeps its
+		// own page, whose gate and plan terms run on `/sign-up/email` alone. The token is stored hashed. Who gets what
+		// mail is `deliverSignInLink`'s to say, after the response, so the request takes as long and answers the same
+		// whether or not the address has an account.
+		magicLink({
+			expiresIn: SIGN_IN_LINK_MINUTES * 60,
+			disableSignUp: true,
+			storeToken: "hashed",
+			rateLimit: { window: 60, max: 5 },
+			sendMagicLink: async ({ email, url }, ctx) => {
+				background(
+					async () => {
+						await deliverSignInLink(
+							{ email, url },
+							{
+								userByEmail: async (address) =>
+									(
+										await db
+											.select()
+											.from(schema.user)
+											.where(eq(schema.user.email, address.toLowerCase()))
+											.limit(1)
+									)[0],
+								// Three in a quarter of an hour for one user, whatever addresses they are asked from.
+								limited: (key) => rateLimited(key, 3, SIGN_IN_LINK_MINUTES * MINUTE),
+								sendLink: sendSignInLinkEmail,
+								sendTwoFactorNote: sendSignInLinkTwoFactorEmail,
+								// The same link the sign-in wall sends; opening it verifies the address and signs in.
+								sendVerification: async (user) => {
+									if (ctx) await sendVerificationEmailFn(ctx, user);
+								},
+							},
+						);
+					},
+					{ kind: "sign-in-link" },
+				);
+			},
 		}),
 		sveltekitCookies(getRequestEvent), // keep last
 	],

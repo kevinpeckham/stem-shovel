@@ -81,5 +81,4 @@ Noticed while working and put to Kevin; he has not said yes to any.
 - **Stems Extractor** (request `SZRZctSmYdTk5sfyYSeoz`, filed 2026-09-19, approved 2026-09-19): Split a stereo or mono recording into a set of stems. Optionally quantize first.
 - **Demo Quantizer** (request `XDQy9c00r36fV1rfBMoAC`, filed 2026-09-19, approved 2026-09-19): Quantize a demo so it can easily be placed in a DAW with a fixed BPM.
 - **Public Song Search** (request `959ad1ljr6FVxRJ5LqwfR`, filed 2026-09-19, approved 2026-09-19): For public songs, provide a page for searching / browsing them. Should be able to play MP3 mixes from them on the page. Support the search experience with tagging for public songs and projects.
-- **Sign-in options** (request `NXw86TCe0gBJhKlUV2197`, filed 2026-09-19, approved 2026-09-19): Support magic link sign-in and Passkey sign in. (Passkeys are built; a magic link is what remains.)
 - **Musicology Analysis** (request `FjwjUfzReHriWUvTnxETU`, filed 2026-09-19, approved 2026-09-19): Leverage an LLM to write an early-Pandora style musicology analysis of a song.

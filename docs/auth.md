@@ -16,7 +16,8 @@ public by URL; editing needs a signed-in member.
 - **Hook**: `src/hooks.server.ts` resolves the session into `locals.user`
   (null when signed out) and `locals.memberships`, then hands the request to
   `svelteKitHandler` so `/api/auth/*` is served.
-- **Routes**: `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`
+- **Routes**: `/sign-in`, `/sign-in/link` (where an emailed sign-in link
+  lands, below), `/sign-up`, `/forgot-password`, `/reset-password`
   (from the emailed link, `?token=`), `/verify-email` (where verification
   links land, `?verified=1` or `?error=`), `/invite/[token]`. Signing out is
   the `signOut` remote form, a POST from the nav.
@@ -182,6 +183,57 @@ public by URL; editing needs a signed-in member.
   adds one through `authClient.passkey.addPasskey({ name })` and removes
   through `deletePasskey`; `notifyPasskeyChanged` sends the "added" or
   "removed" email. Deleting a user removes their passkeys (cascade.ts).
+- **Sign-in links** (2026-12-12; the approved request for a magic link):
+  Better Auth's `magicLink` plugin. The sign-in page's **Email me a
+  sign-in link** takes the address alone (`authClient.signIn.magicLink`,
+  `callbackURL` the page's `next`) and then says the same thing whoever
+  asked. What is mailed is decided after the response
+  (`deliverSignInLink` in `src/lib/server/magicLink.ts`, run through
+  `background`, so the request neither waits on the mailer nor tells by
+  its timing who has an account), by `utils/magicLinkPlan.ts`:
+  - **A verified, active user with one-step sign-in** gets the link. It
+    works once, for `SIGN_IN_LINK_MINUTES` (15), and the token is stored
+    hashed (`storeToken: "hashed"`, in `verification`; no migration).
+  - **Nobody, or a suspended user**: no mail.
+  - **An unverified user** gets the verification link (the one the
+    sign-in wall sends: opening it verifies and signs in). Never the
+    sign-in link: the plugin treats one opened by an unverified user as
+    the first proof of the inbox and deletes every credential the user
+    had before it, the password included
+    (`revokeUnprovenAccountAccess`).
+  - **A user with two-factor on** gets a note and no link. The
+    two-factor plugin challenges `/sign-in/email` only; a magic link
+    makes a full session with no code, so the inbox alone would be
+    enough. They sign in with password and code, or a passkey. (One
+    gap, accepted: a link asked for in the fifteen minutes before
+    two-factor is switched on still works.)
+  - **Existing users only** (`disableSignUp`): the sign-up gate and the
+    plan terms run on `/sign-up/email` alone, so a link that made users
+    would walk round invite-only mode.
+  - **Limits**: the plugin's own, five a minute by client address on
+    asking and verifying, and three per quarter hour per user in
+    `deliverSignInLink` (`rateLimited`), since an inbox can be asked for
+    from many addresses.
+    The emailed link does not sign in by itself. The plugin's own address
+    spends the token on a GET, and a mail scanner that opens every link
+    would spend it first, so `utils/signInLinkUrl.ts` rewrites it to
+    `/sign-in/link?token=…&next=…`. That page's load moves the token into
+    an HttpOnly cookie (`sign_in_link`, the link's fifteen minutes) and
+    redirects to itself without it, so no page that runs scripts (Sentry,
+    analytics) has the token in its address; it then shows one button, the
+    `useSignInLink` remote form, which sends the browser to
+    `/api/auth/magic-link/verify` with the token, `callbackURL` (the
+    `next`, the dashboard by default) and `errorCallbackURL`. A spent,
+    expired or made-up token comes back to `/sign-in?link=expired`, which
+    says so. A visitor already signed in goes straight on and the token is
+    left unused. Not `auth.api.magicLinkVerify` from the form: with no
+    fixed `baseURL` (dev, staging) a direct call fails (FINDINGS.md). A
+    link sign-in is a full session, as a passkey's is. Tests:
+    `magicLinkPlan.test.ts`, `signInLinkUrl.test.ts`,
+    `readSignInLink.test.ts`, `magicLink.test.ts`,
+    `sign-in/link/+page.server.test.ts`, `auth.remote.test.ts`,
+    `tests/e2e/sign-in-link.spec.ts`; the path through a real token was
+    walked on dev with one planted for the Screenshot Bot.
 - **Changing the sign-in email** (2026-11-05): Better Auth's `changeEmail`
   (`user.changeEmail` in `src/lib/auth.ts`), driven from `/settings/security`
   through `authClient.changeEmail({ newEmail, callbackURL })`. With the

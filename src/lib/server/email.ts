@@ -1,3 +1,4 @@
+import { SIGN_IN_LINK_MINUTES } from "#lib/constants/signInLink.js";
 import { renderEmail } from "#lib/utils/renderEmail.js";
 import { Resend } from "resend";
 import { ENV } from "varlock/env";
@@ -64,6 +65,32 @@ export async function sendPasswordResetEmail(to: string, url: string, name?: str
 		footer: "If that was not you, ignore this email; your password stays as it is.",
 	});
 	await sendEmail({ to, subject: "Reset your Stem Shovel password", ...body });
+}
+
+/** An emailed sign-in link (docs/auth.md, "Sign-in links"): `url` is the app's landing page for it. */
+export async function sendSignInLinkEmail(to: string, url: string, name?: string) {
+	const body = renderEmail({
+		greeting: greet(name),
+		lines: [
+			`Here is your sign-in link. It works once and expires in ${SIGN_IN_LINK_MINUTES} minutes.`,
+		],
+		cta: { label: "Sign in to Stem Shovel", url },
+		footer: "If you did not ask for this, ignore this email; nobody can sign in without the link.",
+	});
+	await sendEmail({ to, subject: "Your Stem Shovel sign-in link", ...body });
+}
+
+/** What a user with two-factor authentication gets in place of a sign-in link: the link would skip the second step. */
+export async function sendSignInLinkTwoFactorEmail(to: string, signInUrl: string, name?: string) {
+	const body = renderEmail({
+		greeting: greet(name),
+		lines: [
+			"Someone asked for a sign-in link for this account. Accounts with two-factor authentication do not get sign-in links, so none was sent: sign in with your password and your code, or with a passkey.",
+		],
+		cta: { label: "Sign in", url: signInUrl },
+		footer: "If that was not you, there is nothing to do.",
+	});
+	await sendEmail({ to, subject: "About your Stem Shovel sign-in link", ...body });
 }
 
 export async function sendInvitationEmail(opts: {

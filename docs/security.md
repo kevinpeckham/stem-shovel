@@ -176,7 +176,8 @@ engines; a request shows there once a system admin approves it, and a
 profanity check at creation flags words for the admin and the notification
 email), markdown previews for the front page's demo 60/min per address, invitations 30/h, invite codes 30/h,
 viewing links 60/h, share emails 5/min and 30/h, short links 30 per ten
-minutes per address signed out and 120 per user signed in. Better Auth's own
+minutes per address signed out and 120 per user signed in, emailed sign-in
+links 3 per quarter hour per user (docs/auth.md, "Sign-in links"). Better Auth's own
 limiter covers sign-in and password endpoints in production. Viewing and
 invite codes are 12 characters from a 31-symbol alphabet; short-link codes
 are 8 from a 57-symbol one (no 0/O/1/l/I).

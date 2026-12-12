@@ -4,6 +4,10 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Added
+
+- **Sign in with an emailed link.** On the sign-in page, enter your email and choose **Email me a sign-in link**: we send a link that works once, for fifteen minutes, and signs you in with no password. Accounts with two-factor authentication keep signing in with a password and code, or a passkey.
+
 ## [0.307.0] - 2026-12-11
 
 ### Added

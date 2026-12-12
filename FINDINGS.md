@@ -7,6 +7,42 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## Better Auth's magic-link plugin: three things it does not say up front (2026-12-12)
+
+From adding emailed sign-in links (docs/auth.md, "Sign-in links"),
+better-auth 1.7.28; each was read in the plugin's source under
+`node_modules/better-auth/dist/plugins/`.
+
+- **A magic link skips two-factor.** The two-factor plugin's hook
+  matches `/sign-in/email`, `/sign-in/username` and
+  `/sign-in/phone-number` only (`signInPaths` in `two-factor/index.mjs`);
+  `/magic-link/verify` makes a full session with no challenge. A user
+  with two-factor on must not be sent a link: ours gets a note instead
+  (`utils/magicLinkPlan.ts`).
+- **Opened by an unverified user, a link deletes their password.**
+  `magic-link/index.mjs` calls `revokeUnprovenAccountAccess` for a user
+  whose `emailVerified` is false: every `auth_account` row and session
+  the user had goes, on the reasoning that nothing set before the inbox
+  was proven can be trusted. Right for an account someone else squatted;
+  for a user who signed up with a password an hour ago it is a lost
+  password. Ours gets the verification link instead.
+- **A direct `auth.api.magicLinkVerify` call needs a `baseURL`.** The
+  endpoint builds its redirects with `new URL(path, ctx.context.baseURL)`.
+  With `baseURL` unset (our dev and staging, where each request infers
+  it in the HTTP handler) a direct call has none and throws `TypeError:
+  Invalid URL`, which reads as a refused token if the catch is broad.
+  Production pins `baseURL`, so the same code works there and nowhere
+  else. Found by planting a token on dev and walking the path
+  (`.screenshots/sign-in-link-real.mjs`); the fix was to redirect the
+  browser to the plugin's HTTP address. `signOut` and `getSession` never
+  build a URL, which is why direct calls had always worked here.
+- **Also:** `sendMagicLink` is called for every address asked for,
+  account or not, and awaited by the request, so sending inside it tells
+  by timing who has an account: decide and send after the response. And
+  the verify address spends the token on a GET, which a mail scanner
+  that opens links will do before the person: send the link to a page of
+  your own with a button.
+
 ## A build on the VM beside the running dev server (2026-12-11)
 
 - **`bun run build` can fail on a folder of the dev server's.** Once,

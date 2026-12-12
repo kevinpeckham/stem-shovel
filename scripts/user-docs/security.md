@@ -24,6 +24,12 @@ A passkey signs you in with your fingerprint, face or device PIN instead of a pa
 
 **Removing one**: **Remove** beside it in Security. An email confirms the change; if you did not make it, reset your password straight away.
 
+## A sign-in link by email
+
+No password to hand? On the sign-in page, enter your email and choose **Email me a sign-in link**. We send a link to that address; open it and press **Sign in to Stem Shovel**. The link works once and expires in fifteen minutes, and the page says the same thing whether or not the address has an account.
+
+If two-factor authentication is on for your account, no link is sent (it would skip your code): the email says so, and you sign in with your password and code, or a passkey. A link signs in to an account you already have; it does not create one.
+
 ## Your sign-in email
 
 The address you sign in with is shown at the top of Security. **Change email** asks for the new address and sends a link to your **current** address to confirm the change; opening it sends a verification link to the **new** address, and the change takes effect once that one is opened too. Each link works once and expires in an hour. Your accounts, projects and settings stay exactly as they are; only the address you sign in with changes.
