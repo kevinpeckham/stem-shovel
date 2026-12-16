@@ -580,12 +580,29 @@ class StudioEngine {
 		});
 		return this.#opening;
 	}
+	/** Opens ahead of the action a gesture is for (the page calls it on any pointer-down). A failure is that action's to meet when it opens again. */
+	warm(): void {
+		void this.open().catch(() => {});
+	}
 	async #openNow() {
 		playThroughSilentSwitch();
 		const session = audioSession();
 		if (session) session.type = "play-and-record";
 		const ctx = new AudioContext({ latencyHint: "interactive" });
 		this.#ctx = ctx;
+		try {
+			await this.#build(ctx);
+		} catch (e) {
+			// A start that failed partway (a worklet file refused or unreachable) must not leave a context without a graph: open() would take the engine for open ever after. The next gesture starts afresh.
+			if (this.#ctx === ctx) {
+				this.#ctx = null;
+				void ctx.close().catch(() => {});
+			}
+			throw e;
+		}
+	}
+	/** The graph on a new context: the instruments, the worklets, the master, the meters and the inputs. */
+	async #build(ctx: AudioContext) {
 		// The instruments build their graphs here (docs/looper.md, "One audio context"), so their sound reaches a capture sample-accurately.
 		for (const s of STUDIO_INSTRUMENTS)
 			INSTRUMENTS[s].host(ctx, { bufferOf: (id) => this.#buffers.get(id) ?? null });

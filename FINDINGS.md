@@ -7,6 +7,42 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## An engine that keeps its `AudioContext` before the awaits that build on it is stuck after one failed start (2026-12-16)
+
+From Sentry STEM-SHOVEL-2M: a visitor's request for
+`/worklets/track-capture.js` was answered 429 by Vercel's firewall, and
+Chrome turned that into an `AbortError` from `audioWorklet.addModule`.
+
+- **The guard and the assignment disagreed about what "open" means.**
+  `open()` returned early when `#ctx` was set; `#openNow` set `#ctx`
+  first and awaited the worklets after. One rejection left a context
+  with no graph, and every later `open()` answered as if the engine were
+  open: the recorder (and the looper, same shape) stayed dead until a
+  reload. A failed start must put back whatever the guard reads, here
+  by closing the context and clearing the field (`#build(ctx)` inside a
+  try in both engines).
+- **`void engine.open()` on a pointer-down is an unhandled rejection
+  waiting for a bad network.** The early open only warms the engine;
+  the action pressed opens again. It is `warm()` now, which catches.
+  `studio.toggle()` still calls `void this.play()`: Play on a start
+  that fails shows the user nothing and reports a rejection.
+- **Still sticky, per context:** `stereoFill.ts` and the calibration in
+  `inputs.svelte.ts` keep the `addModule` promise in a `WeakMap` by
+  context, so a rejected load stays rejected for that context's life.
+  Not changed here.
+- **Playwright does not show a worklet module's request** (1.65.1,
+  headless Chromium, the dev server): neither `page.route` nor the
+  context's `request` event saw `addModule`'s fetch, though the modules
+  loaded. To refuse one in a probe, wrap
+  `AudioWorklet.prototype.addModule` in `addInitScript` and reject with
+  a `DOMException` named `AbortError`
+  (`.screenshots/recorder-failed-start.mjs`), and count contexts by
+  subclassing `window.AudioContext`.
+- **Testing an escaped rejection in Vitest:** listen with
+  `process.on("unhandledRejection", …)` inside the test and assert the
+  list is empty after a short wait; watched failing against a `warm()`
+  with no catch (`studio.svelte.test.ts`).
+
 ## `swamp serve` keeps the behavior types it loaded at start: a changed type needs the unit restarted (2026-12-16)
 
 The Sentry triage's nightly run of 2026-12-15 was marked failed with

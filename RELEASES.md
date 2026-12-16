@@ -4,6 +4,10 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Dawn and the Looper recover when their audio fails to start.** If the audio could not start on the first press (a network hiccup), both stayed silent until the page was reloaded. Now the next press starts them.
+
 ## [0.308.0] - 2026-12-15
 
 ### Added

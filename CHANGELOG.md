@@ -8,6 +8,11 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Fixed
+
+- **A start that fails no longer leaves the multitrack recorder or the looper stuck until a reload.** `#openNow` in `audio/studio.svelte.ts` and `audio/looper.svelte.ts` kept the new `AudioContext` before the awaits that can fail (the capture worklet's file, which Vercel's firewall answered with a 429 for one visitor: Sentry STEM-SHOVEL-2M). After one failure every later `open()` found a context, returned as if open, and nothing had been built on it. A failed start now closes its context and forgets it, so the next press opens in full; the graph moved into `#build(ctx)`.
+- **The pages' early open no longer leaves an unhandled rejection.** Both pages opened the engine on any pointer-down with `void engine.open()`; a failure there was reported to Sentry though the action pressed opens again itself. The handler is now `warm()`, which leaves a failure to that action.
+
 ## [0.308.0] - 2026-12-15
 
 ### Added

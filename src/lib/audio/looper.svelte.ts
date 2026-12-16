@@ -161,12 +161,29 @@ class LooperEngine {
 		});
 		return this.#opening;
 	}
+	/** Opens ahead of the action a gesture is for (the page calls it on any pointer-down). A failure is that action's to meet when it opens again. */
+	warm(): void {
+		void this.open().catch(() => {});
+	}
 	async #openNow(): Promise<void> {
 		playThroughSilentSwitch();
 		const session = audioSession();
 		if (session) session.type = "play-and-record";
 		const ctx = new AudioContext({ latencyHint: "interactive" });
 		this.#ctx = ctx;
+		try {
+			await this.#build(ctx);
+		} catch (e) {
+			// A start that failed partway (a worklet file refused or unreachable) must not leave a context with nothing built on it: open() would take the looper for open ever after. The next gesture starts afresh.
+			if (this.#ctx === ctx) {
+				this.#ctx = null;
+				void ctx.close().catch(() => {});
+			}
+			throw e;
+		}
+	}
+	/** The looper on a new context: the instruments, the capture worklet, the taps, the meter and the inputs, then the loop kept in the browser. */
+	async #build(ctx: AudioContext): Promise<void> {
 		// Hosted before anything awaits, so an instrument played in the meantime builds its graph here and not in a context of its own.
 		piano.hostContext(ctx);
 		chordPiano.hostContext(ctx);

@@ -469,7 +469,7 @@
 <svelte:window {onkeydown} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="@container" onpointerdowncapture={() => void looper.open()}>
+<div class="@container" onpointerdowncapture={() => looper.warm()}>
 	<main class="page-x-padding main-y-padding max-w-full w-full">
 		<PageCopyHeader copy={data.copy}>
 			{#snippet controls()}

@@ -913,3 +913,67 @@ describe("studio load progress", () => {
 		expect([studio.decoding, studio.decodingTotal]).toEqual([0, 0]);
 	});
 });
+
+/**
+ * A start that fails partway (the firewall answering 429 for a worklet
+ * file, a dropped connection) must not leave the engine holding a
+ * context without a graph: the next gesture opens in full.
+ */
+describe("studio.open after a failed start", () => {
+	const worklet = { refused: true };
+	let closed = 0;
+	beforeEach(() => {
+		vi.stubGlobal("requestAnimationFrame", () => 0);
+		vi.stubGlobal("cancelAnimationFrame", () => {});
+		studio.dispose();
+		worklet.refused = true;
+		closed = 0;
+		vi.stubGlobal("AudioContext", function () {
+			const ctx = fakeContext() as unknown as Record<string, unknown>;
+			ctx.audioWorklet = {
+				addModule: async () => {
+					if (worklet.refused) throw new DOMException("Failed to load worklet", "AbortError");
+				},
+			};
+			ctx.close = async () => {
+				closed += 1;
+			};
+			return ctx;
+		});
+		for (const node of ["AudioWorkletNode", "GainNode", "ConstantSourceNode", "OscillatorNode"])
+			vi.stubGlobal(node, function () {
+				return stub();
+			});
+	});
+	afterEach(() => {
+		studio.dispose();
+		vi.unstubAllGlobals();
+	});
+
+	it("opens in full on the next try, once the worklet loads", async () => {
+		await expect(studio.open()).rejects.toThrow("Failed to load worklet");
+		expect(studio.ready).toBe(false);
+		worklet.refused = false;
+		await studio.open();
+		expect(studio.ready).toBe(true);
+	});
+
+	it("closes the context the failed start made", async () => {
+		await expect(studio.open()).rejects.toThrow("Failed to load worklet");
+		expect(closed).toBe(1);
+	});
+
+	it("warm() leaves a failed start to the action that needs the engine: no rejection escapes", async () => {
+		const escaped: unknown[] = [];
+		const onRejection = (reason: unknown) => escaped.push(reason);
+		process.on("unhandledRejection", onRejection);
+		try {
+			studio.warm();
+			await new Promise((done) => setTimeout(done, 20));
+			expect(closed).toBe(1);
+			expect(escaped).toEqual([]);
+		} finally {
+			process.off("unhandledRejection", onRejection);
+		}
+	});
+});
