@@ -198,7 +198,12 @@ varlock + 1Password, adapter-vercel. Full picture: README.md and docs/.
   gitignored. Create definitions and workflows with `swamp behavior create`
   / `swamp workflow create --json` (never by hand: swamp assigns the ids),
   validate before running, and run every swamp command as
-  `bunx varlock run -- swamp …`. The swamp skill (`~/.claude/skills/swamp`)
+  `bunx varlock run -- swamp …`. The schedules run in the long-lived
+  `swamp serve` (the `swamp-serve-stem-shovel` user unit), which keeps
+  each behavior type as it was when the unit started: after a change to
+  a file in `extensions/behaviors/`, ask Kevin for a restart of that
+  unit, or the schedule keeps running the old code while runs by hand
+  pass (FINDINGS.md, 2026-12-16). The swamp skill (`~/.claude/skills/swamp`)
   has the CLI's own guidance; the section swamp manages at the top of this
   file is its, not ours.
 - **`$effect` is a last resort, and every one says why.** Reach for

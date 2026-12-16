@@ -584,8 +584,10 @@ Sentry triage, fired by the same `swamp serve` unit;
 resource and a file of one run may not share a name (Swamp refuses the
 run's data: "Duplicate data instance name"), so a record is
 `triage-<id>`, its Markdown `record-<id>` and its patch `patch-<id>`; the
-Sentry triage's Markdown was named like its record until 2026-11-29 and
-its workflow failed on every night that diagnosed something. Answering a
+Sentry triage's Markdown was named like its record until 2026-11-29, and
+its scheduled workflow went on failing on every night that diagnosed
+something until the serve unit was restarted on 2026-12-16 (a running
+serve keeps the types it loaded at start; FINDINGS.md). Answering a
 needs-input report is done by Kevin in a session, or by `bun run
 reports:triage --scan … --force --report <id>` after the code or the
 report changed.

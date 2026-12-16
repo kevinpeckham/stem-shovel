@@ -7,6 +7,51 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## `swamp serve` keeps the behavior types it loaded at start: a changed type needs the unit restarted (2026-12-16)
+
+The Sentry triage's nightly run of 2026-12-15 was marked failed with
+"Duplicate data instance name 'triage-…'", the fault fixed in
+`extensions/behaviors/sentry_triage.ts` on 2026-11-29. The fix had
+never run on the schedule: `swamp serve` (the user unit
+`swamp-serve-stem-shovel`) had been up since 2026-11-22 and still ran
+the type as it was that day. The failed run's Markdown was saved under
+the old name, while the source and the compiled bundle on disk
+(`.swamp/bundles/<hash>/sentry_triage.js`, rewritten 2026-12-06) both
+had the new one, and no other copy of the type exists on the machine.
+Every scheduled night that diagnosed something between 2026-11-25 and
+2026-12-15 failed this way; quiet nights passed, so most days looked
+fine.
+
+- **A new `version` on the type does not make a running serve reload
+  it.** The commit of 2026-12-06 bumped the version on that belief and
+  changed nothing: the bundle's path is the same for every version, and
+  serve did not read it again. The other types looked current only
+  because serve first loaded each after its last change.
+- **A command-line run proves nothing about the schedule.** `swamp
+  workflow run` and `swamp behavior run` load the bundle fresh in their
+  own process, so a fix can pass by hand for weeks while the schedule
+  runs the old code.
+- **After changing a file under `extensions/behaviors/`:** `systemctl
+  --user restart swamp-serve-stem-shovel` when no run is active (`swamp
+  run history --active`), then read the unit's log for the three
+  "Registered schedule" lines. To tell whether serve is older than a
+  type: compare `systemctl --user show swamp-serve-stem-shovel -p
+  ActiveEnterTimestamp` with the bundle's modification time.
+- **Proving a record-writing triage run without paying for a
+  diagnosis:** a scratch definition with a window wide enough to hold an
+  issue that already has a record (`swamp behavior create
+  @kevin/sentry-triage <name> --global-arg hours=72`), run with the
+  record's file touched during the run (the method keeps records
+  modified since it started; `sentry:diagnose` skips an issue with a
+  record, so no model is called), then `swamp behavior delete <name>
+  --force` and the file's time put back. That run succeeded on
+  2026-12-16 with `triage-<id>` and `record-<id>`, the first time the
+  fixed code wrote a record.
+
+What is still unproven: a scheduled run that diagnoses something under
+the restarted serve. Running through serve by hand (`--server`) needs a
+server token, which no one has minted on the VM.
+
 ## Better Auth's magic-link plugin: three things it does not say up front (2026-12-12)
 
 From adding emailed sign-in links (docs/auth.md, "Sign-in links"),
