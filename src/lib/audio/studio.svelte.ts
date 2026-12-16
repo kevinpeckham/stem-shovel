@@ -9,6 +9,9 @@ import { editAutomation } from "#lib/utils/editAutomation.js";
 import { scheduleAutomation } from "#lib/utils/scheduleAutomation.js";
 import { MixHistory } from "#lib/utils/mixHistory.js";
 import { audioSession } from "#lib/utils/audioSession.js";
+import { AUDIO_START_FAILED } from "#lib/constants/audioStart.js";
+import { orNotify } from "#lib/utils/orNotify.js";
+import { reportAudioStart } from "#lib/utils/reportAudioStart.js";
 import { appendChunkPeaks, chunkPeaksState } from "#lib/utils/chunkPeaks.js";
 import { coveredClips } from "#lib/utils/coveredClips.js";
 import { encodeWav24 } from "#lib/utils/encodeWav24.js";
@@ -598,7 +601,9 @@ class StudioEngine {
 				this.#ctx = null;
 				void ctx.close().catch(() => {});
 			}
-			throw e;
+			// Caught by whoever pressed, so nothing else would tell Sentry; the person gets words they can act on, the browser's own ride along as the cause.
+			void reportAudioStart(e, "studio");
+			throw new Error(AUDIO_START_FAILED, { cause: e });
 		}
 	}
 	/** The graph on a new context: the instruments, the worklets, the master, the meters and the inputs. */
@@ -3764,7 +3769,8 @@ class StudioEngine {
 	}
 	toggle() {
 		if (this.running || this.waiting) this.stop();
-		else void this.play();
+		// Nobody awaits a press of Play: a start that fails is said here.
+		else orNotify(this.play());
 	}
 	seek(seconds: number) {
 		const to = Math.max(0, seconds);

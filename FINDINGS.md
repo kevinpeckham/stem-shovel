@@ -24,12 +24,33 @@ Chrome turned that into an `AbortError` from `audioWorklet.addModule`.
 - **`void engine.open()` on a pointer-down is an unhandled rejection
   waiting for a bad network.** The early open only warms the engine;
   the action pressed opens again. It is `warm()` now, which catches.
-  `studio.toggle()` still calls `void this.play()`: Play on a start
-  that fails shows the user nothing and reports a rejection.
-- **Still sticky, per context:** `stereoFill.ts` and the calibration in
-  `inputs.svelte.ts` keep the `addModule` promise in a `WeakMap` by
-  context, so a rejected load stays rejected for that context's life.
-  Not changed here.
+  The presses nobody awaits (`toggle()`, arming a track, Open on an
+  input, a preview) go through `utils/orNotify`, which shows the
+  failure; a bare `void work` in a handler is the thing to look for.
+- **A promise kept per context must forget a rejection.**
+  `stereoFill.ts` and the calibration in `inputs.svelte.ts` kept the
+  `addModule` promise in a `WeakMap` by context, so one refused load
+  stayed refused for that context's life. `utils/addModuleOnce` drops a
+  load that fails. The amp's gate and the streaming voice keep their
+  `false` on purpose: each has a fallback for the context.
+- **Catching the failure hides it from Sentry**, so the engines report
+  it themselves (`utils/reportAudioStart`, one warning under one
+  fingerprint), as the uploads do for dropped transfers.
+- **What the firewall does today, read on 2026-12-16** (`vercel api
+  /v1/security/firewall/config/active`; the connector has no firewall
+  access, and the config holds the smoke-test token, so print shapes,
+  never values). The managed bot protection is in `log` mode since
+  2026-11-07, not `challenge` as docs/security.md said: a plain curl
+  from the VM answers 200. What challenges is a custom rule named
+  "Sign -in Checks by Location": despite the name it has one
+  condition, the continent is not North America or Europe, and no path,
+  so it challenges every request from elsewhere, static files included.
+  The visitor behind STEM-SHOVEL-2M was in Asia, 14 seconds into a
+  fresh visit whose own POSTs had passed, when the worklet's request
+  got the 429. Whether a worklet's request rides the visitor's solved
+  challenge could not be tried from here (the VM and Browserless are
+  both in the allowed continents); the event says it did not. The
+  rule is Kevin's to change.
 - **Playwright does not show a worklet module's request** (1.65.1,
   headless Chromium, the dev server): neither `page.route` nor the
   context's `request` event saw `addModule`'s fetch, though the modules
@@ -38,6 +59,13 @@ Chrome turned that into an `AbortError` from `audioWorklet.addModule`.
   a `DOMException` named `AbortError`
   (`.screenshots/recorder-failed-start.mjs`), and count contexts by
   subclassing `window.AudioContext`.
+- **A Vitest hook that returns a function has it run as its cleanup.**
+  `beforeEach(() => mock.mockReset())` returns the mock itself
+  (`mockReset` is chainable), so the mock is called after every test;
+  harmless until one test gives it an implementation that throws, and
+  then that test fails with the mock's error though the code under test
+  caught it. Write the hook with a block (`reportAudioStart.test.ts`;
+  `reportUploadDrop.test.ts` still has the short form).
 - **Testing an escaped rejection in Vitest:** listen with
   `process.on("unhandledRejection", …)` inside the test and assert the
   list is empty after a short wait; watched failing against a `warm()`

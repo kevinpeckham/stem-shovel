@@ -8,6 +8,17 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Fixed
+
+- **Play says so when the audio cannot start.** `studio.toggle()` and `looper.toggle()` dropped the promise of `play()`, so a start that failed (a worklet's file refused) showed nothing and left an unhandled rejection. They now go through `utils/orNotify`, which turns a failure into an error notification; the pages' other presses that open the engine without waiting do the same (arming a track, **Open** on an input, the library's preview, the looper's Record and its source buttons).
+- **A failed start reads "The audio could not start. Try again."** (`constants/audioStart.ts`), with the browser's own error as the cause, where Record showed "Failed to load worklet module script: … (HTTP status: 429)".
+- **The stereo fill and Calibrate try a refused worklet again.** `audio/stereoFill.ts` (the session and demo recorders) and `inputSources.calibrate()` kept the `addModule` promise per context, so one rejected load stayed rejected for the context's life. Both now load through `utils/addModuleOnce`, which forgets a load that fails.
+
+### Technical
+
+- **A failed start is one warning in Sentry.** The engines catch the failure now, so `utils/reportAudioStart` reports it deliberately: the message "An audio engine could not start" under one fingerprint, tagged `audio.engine`, with the browser's error as extra. This is how a firewall that keeps refusing worklet files will show (FINDINGS.md, 2026-12-16, has what the firewall's rules do today).
+- **`tests/helpers/audioStub.ts`**: the stand-in for Web Audio nodes and contexts that the looper's, the stereo fill's and the inputs' tests share.
+
 ## [0.308.1] - 2026-12-16
 
 ### Fixed

@@ -4,6 +4,11 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Dawn and the Looper tell you when the audio cannot start.** Play did nothing and said nothing when the audio failed to start. Now a message says so, and the next press tries again.
+- **Calibrate and the recorders recover from a network hiccup.** If a file they need failed to load once, Calibrate, the session recorder and the demo recorder stayed broken until the page was reloaded. Now the next try loads it again.
+
 ## [0.308.1] - 2026-12-16
 
 ### Fixed

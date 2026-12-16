@@ -41,6 +41,7 @@
 	import { refreshAll } from "$app/navigation";
 	import { notify } from "#lib/state/notifications.svelte.js";
 	import { errorMessage } from "#lib/utils/errorMessage.js";
+	import { orNotify } from "#lib/utils/orNotify.js";
 	import type { Attachment } from "svelte/attachments";
 	import { onDestroy, onMount, tick } from "svelte";
 
@@ -675,7 +676,7 @@
 								disabled={looper.phase === "recording"}
 								title={sourceLabel(source)}
 								level={looper.levels[source]}
-								onclick={() => void arm(source)}
+								onclick={() => orNotify(arm(source))}
 								menu={source === "mic"
 									? micMenu
 									: source === "line"
@@ -845,7 +846,7 @@
 							title={looper.phase === "recording"
 								? "Recording: press again to make this pass the last layer (Stop drops a pass under way)"
 								: "Record a layer from the chosen source, from the next bar 1 (after the count-in when stopped); every full pass becomes a layer until you press Record again"}
-							onclick={() => void looper.toggleRecord()}
+							onclick={() => orNotify(looper.toggleRecord())}
 						>
 							Record
 						</button>

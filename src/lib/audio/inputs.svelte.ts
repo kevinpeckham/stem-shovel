@@ -16,6 +16,7 @@
  * looper's earlier `stemshovel.looper.*` keys are read once as a fallback).
  */
 
+import { addModuleOnce } from "#lib/utils/addModuleOnce.js";
 import { findLatency } from "#lib/utils/findLatency.js";
 
 export type InputSource = "mic" | "line";
@@ -112,7 +113,7 @@ class InputSources {
 	#buf: Float32Array<ArrayBuffer> | null = null;
 	#frame = 0;
 	#loaded = false;
-	/** The capture worklet (static/worklets/loop-capture.js) loaded into a context, once per context; Calibrate records through it. */
+	/** The capture worklet (static/worklets/loop-capture.js) loaded into a context, once per context; Calibrate records through it. A load that fails is tried again on the next press. */
 	#captureModule = new WeakMap<AudioContext, Promise<void>>();
 
 	/** The remembered settings, once. */
@@ -356,12 +357,7 @@ class InputSources {
 		let worklet: AudioWorkletNode | null = null;
 		let sink: GainNode | null = null;
 		try {
-			let loading = this.#captureModule.get(ctx);
-			if (!loading) {
-				loading = ctx.audioWorklet.addModule("/worklets/loop-capture.js");
-				this.#captureModule.set(ctx, loading);
-			}
-			await loading;
+			await addModuleOnce(this.#captureModule, ctx, "/worklets/loop-capture.js");
 			if (ctx.state !== "running") await ctx.resume().catch(() => {});
 			worklet = new AudioWorkletNode(ctx, "loop-capture", {
 				numberOfInputs: 1,

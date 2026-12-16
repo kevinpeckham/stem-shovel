@@ -261,6 +261,13 @@ page shipped in v0.165.0 with only the first and last of them).
 
 ### Bot protection and the smoke-test token
 
+(Read on 2026-12-16: the managed bot protection has been in `log` mode
+since 2026-11-07, so it challenges nothing today and a plain curl
+answers 200; what follows describes challenge mode, and the bypass rule
+and the header stay for when it is back. A custom rule, "Sign -in Checks
+by Location", does challenge: every request from outside North America
+and Europe, on every path. FINDINGS.md, 2026-12-16.)
+
 The firewall's managed bot protection runs in challenge mode, and a
 script never answers a challenge: curl, the audits and a headless browser
 all get a 429 "Vercel Security Checkpoint" (`x-vercel-mitigated:

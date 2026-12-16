@@ -96,6 +96,7 @@
 		type Reservation,
 	} from "#lib/upload.js";
 	import { errorMessage } from "#lib/utils/errorMessage.js";
+	import { orNotify } from "#lib/utils/orNotify.js";
 	import { formatBytes } from "#lib/utils/formatBytes.js";
 	import { songChangeValueError } from "#lib/utils/songChangeValueError.js";
 	import { studioChangesToSong } from "#lib/utils/studioChanges.js";
@@ -1304,7 +1305,7 @@
 		})),
 	);
 	function previewSource(id: string | null) {
-		studio.previewSource(id);
+		orNotify(studio.previewSource(id));
 		previewing = id;
 	}
 	/** An import at another rate than the song's: it plays in time (resampled on load) and the exports come out at the song's rate; worth a word. */
@@ -2293,7 +2294,7 @@
 								.filter((c) => c.at !== null)
 								.map((c) => ({ id: c.id, at: c.at!, by: c.userName }))}
 							oncomment={() => (commentsOpen = true)}
-							onarm={(t) => void armInput(t)}
+							onarm={(t) => orNotify(armInput(t))}
 							onrender={(t) => void renderMidiTrack(t)}
 							onopen={openRoll}
 						/>
@@ -3564,10 +3565,10 @@
 						<button
 							class="button button-xs"
 							type="button"
-							onclick={() =>
-								void (inputSources.has(source)
-									? inputSources.stop(source)
-									: studio.requestInput(source))}
+							onclick={() => {
+								if (inputSources.has(source)) inputSources.stop(source);
+								else orNotify(studio.requestInput(source));
+							}}
 						>
 							{inputSources.has(source) ? "Close" : "Open"}
 						</button>

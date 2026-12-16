@@ -18,6 +18,13 @@ vi.mock("./lookahead", () => ({
 		};
 	},
 }));
+/** What the engine told the person (state/notifications) and what it told Sentry (utils/reportAudioStart). */
+const said = vi.hoisted(() => ({ notify: vi.fn(), report: vi.fn(async () => {}) }));
+vi.mock("#lib/state/notifications.svelte.js", async (original) => ({
+	...(await original<Record<string, unknown>>()),
+	notify: said.notify,
+}));
+vi.mock("#lib/utils/reportAudioStart.js", () => ({ reportAudioStart: said.report }));
 /** The disk cache (audio/pcmCache.ts), a stand-in whose reads a test sets. */
 const disk = vi.hoisted(() => ({
 	read: vi.fn(
@@ -928,6 +935,8 @@ describe("studio.open after a failed start", () => {
 		studio.dispose();
 		worklet.refused = true;
 		closed = 0;
+		said.notify.mockClear();
+		said.report.mockClear();
 		vi.stubGlobal("AudioContext", function () {
 			const ctx = fakeContext() as unknown as Record<string, unknown>;
 			ctx.audioWorklet = {
@@ -951,7 +960,7 @@ describe("studio.open after a failed start", () => {
 	});
 
 	it("opens in full on the next try, once the worklet loads", async () => {
-		await expect(studio.open()).rejects.toThrow("Failed to load worklet");
+		await expect(studio.open()).rejects.toThrow("The audio could not start. Try again.");
 		expect(studio.ready).toBe(false);
 		worklet.refused = false;
 		await studio.open();
@@ -959,8 +968,36 @@ describe("studio.open after a failed start", () => {
 	});
 
 	it("closes the context the failed start made", async () => {
-		await expect(studio.open()).rejects.toThrow("Failed to load worklet");
+		await expect(studio.open()).rejects.toThrow("The audio could not start. Try again.");
 		expect(closed).toBe(1);
+	});
+
+	it("tells Sentry once for a failed start, with the browser's own error", async () => {
+		await expect(studio.open()).rejects.toThrow();
+		expect(said.report).toHaveBeenCalledTimes(1);
+		const [error, engine] = said.report.mock.calls[0] as unknown as [DOMException, string];
+		expect([error.name, error.message, engine]).toEqual([
+			"AbortError",
+			"Failed to load worklet",
+			"studio",
+		]);
+	});
+
+	it("toggle() says so when Play cannot start, and no rejection escapes", async () => {
+		const escaped: unknown[] = [];
+		const onRejection = (reason: unknown) => escaped.push(reason);
+		process.on("unhandledRejection", onRejection);
+		try {
+			studio.toggle();
+			await new Promise((done) => setTimeout(done, 20));
+			expect(said.notify.mock.calls).toEqual([
+				["The audio could not start. Try again.", { kind: "error" }],
+			]);
+			expect([studio.running, studio.waiting]).toEqual([false, false]);
+			expect(escaped).toEqual([]);
+		} finally {
+			process.off("unhandledRejection", onRejection);
+		}
 	});
 
 	it("warm() leaves a failed start to the action that needs the engine: no rejection escapes", async () => {
