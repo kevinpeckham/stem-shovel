@@ -49,8 +49,21 @@ Chrome turned that into an `AbortError` from `audioWorklet.addModule`.
   fresh visit whose own POSTs had passed, when the worklet's request
   got the 429. Whether a worklet's request rides the visitor's solved
   challenge could not be tried from here (the VM and Browserless are
-  both in the allowed continents); the event says it did not. The
-  rule is Kevin's to change.
+  both in the allowed continents); the event says it did not. Kevin
+  had the rule limited to the sign-in paths on 2026-12-17
+  (docs/security.md, "The sign-in check by location").
+- **A firewall challenge can only be put on a path whose page is
+  challenged too** (2026-12-17, from limiting that rule). Only a
+  document navigation solves a checkpoint; a challenged `fetch` gets a
+  429 for good, and the solved session lasts an hour (Vercel's
+  "Firewall concepts"). So `/api/auth/` as a whole could not join the
+  rule: sign-up, the password reset and the security settings post
+  there from pages that are never challenged. What saves an in-app
+  click on Sign in is SvelteKit: when `/sign-in/__data.json` is
+  refused, the client (3.4.1) cannot build the root error page either,
+  because the root layout has server data, and falls back to a
+  document navigation. A root layout without server data would show
+  the error page instead.
 - **Playwright does not show a worklet module's request** (1.65.1,
   headless Chromium, the dev server): neither `page.route` nor the
   context's `request` event saw `addModule`'s fetch, though the modules

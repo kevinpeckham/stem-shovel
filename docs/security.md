@@ -259,14 +259,59 @@ lists, or it stays hidden: `isIndexablePath`, the `robots.txt` route,
 vercel.json's `X-Robots-Tag` rule and `sitemap.xml` (the Dawn features
 page shipped in v0.165.0 with only the first and last of them).
 
+### The sign-in check by location
+
+A custom firewall rule, "Sign -in Checks by Location" (Kevin's, in the
+Vercel dashboard), challenges a request from outside North America and
+Europe when its path is the sign-in page or the sign-in API: the
+continent is not `NA` or `EU`, and the path matches
+`^/(sign-in|api/auth/sign-in)(/|$)`. Until 2026-12-17 it had no path
+condition and challenged every request from elsewhere, static files and
+worklets included (Sentry STEM-SHOVEL-2M); Kevin had it limited that
+day (firewall config v19 to v20, through `vercel api`, the change live
+at once).
+
+How the two halves work together:
+
+- **The page is where the challenge is solved.** A checkpoint is only
+  answered by a document navigation; a `fetch` that is challenged gets
+  the 429 and nothing can solve it. A visit to `/sign-in` (or
+  `/sign-in/link`, from an emailed link) shows the checkpoint, and the
+  solved session lasts one hour.
+- **The API is what the check protects.** `POST
+  /api/auth/sign-in/email` and `/sign-in/magic-link` pass on the page's
+  session, and a script that posts credentials without a browser is
+  refused.
+- **An in-app click on Sign in still works.** SvelteKit's data request
+  (`/sign-in/__data.json`) is challenged and refused, and the client
+  then falls back to a document navigation by itself (the root layout
+  has server data, so `load_root_error_page` ends in
+  `native_navigation`). Tried on staging's build with the refusal
+  simulated in a browser (`.screenshots/challenge-nav.mjs`), 2026-12-17.
+- **Left out on purpose:** sign-up, the password reset, the two-factor
+  step, the passkey endpoints and everything else under `/api/auth/`
+  (the security settings post there). Their pages are not challenged,
+  so a challenge on their requests could never be solved. "Rate Limit
+  Logins" still covers every POST under `/api/auth/`.
+- **Known gap:** a sign-in page left open for more than an hour posts
+  with an expired session and gets the 429; a reload solves it.
+- **Not tried from outside the two continents:** the VM, GitHub's
+  runners and Browserless are all inside them. The rule's challenges
+  show in the firewall's events under its id.
+
+A new sign-in method whose request does not go under
+`/api/auth/sign-in/` is outside the check until the rule's path says
+otherwise; a new page that posts to a challenged path must be a
+challenged path itself.
+
 ### Bot protection and the smoke-test token
 
 (Read on 2026-12-16: the managed bot protection has been in `log` mode
 since 2026-11-07, so it challenges nothing today and a plain curl
 answers 200; what follows describes challenge mode, and the bypass rule
 and the header stay for when it is back. A custom rule, "Sign -in Checks
-by Location", does challenge: every request from outside North America
-and Europe, on every path. FINDINGS.md, 2026-12-16.)
+by Location", does challenge: see "The sign-in check by location"
+below.)
 
 The firewall's managed bot protection runs in challenge mode, and a
 script never answers a challenge: curl, the audits and a headless browser
