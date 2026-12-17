@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.308.2] - 2026-12-17
+
 ### Fixed
 
 - **Play says so when the audio cannot start.** `studio.toggle()` and `looper.toggle()` dropped the promise of `play()`, so a start that failed (a worklet's file refused) showed nothing and left an unhandled rejection. They now go through `utils/orNotify`, which turns a failure into an error notification; the pages' other presses that open the engine without waiting do the same (arming a track, **Open** on an input, the library's preview, the looper's Record and its source buttons).
