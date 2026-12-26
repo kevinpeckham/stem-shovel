@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.308.3] - 2026-12-26
+
 ### Added
 
 - **A Home link in the footer.** First in the More row of `GlobalFooter.svelte`, for everyone, signed in or not.
