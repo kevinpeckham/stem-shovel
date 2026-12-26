@@ -4,6 +4,10 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Added
+
+- **A Home link in the footer.** Every page now has a link to the home page at the bottom, under More, whether or not you are signed in.
+
 ## [0.308.2] - 2026-12-17
 
 ### Fixed

@@ -96,6 +96,7 @@
 	</nav>
 	<div class="flex flex-wrap items-center gap-x-6 mb-8 gap-y-3 text-15px">
 		<span class="text-11px uppercase tracking-wider opacity-60">More</span>
+		<a class="footer-link" href="/">Home</a>
 		<a class="footer-link" href="/blog">Blog</a>
 		<a class="footer-link" href="/docs">Docs</a>
 		<a class="footer-link" href="/feature-requests">Feature Requests</a>
