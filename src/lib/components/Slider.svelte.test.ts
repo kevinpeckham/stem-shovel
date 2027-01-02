@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeAll, describe, expect, test, vi } from "vite-plus/test";
+import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import Slider from "./Slider.svelte";
 
 /**
@@ -9,13 +9,6 @@ import Slider from "./Slider.svelte";
  * jsdom has none), a drag, Shift's fine drag, a double-click's reset, the
  * fill and thumb geometry, and when the value's popover shows.
  */
-beforeAll(() => {
-	if (!("setPointerCapture" in Element.prototype))
-		Object.assign(Element.prototype, {
-			setPointerCapture() {},
-			releasePointerCapture() {},
-		});
-});
 afterEach(() => vi.useRealTimers());
 
 const db = (v: number) => (v <= 0.001 ? "−∞ dB" : `${Math.round(20 * Math.log10(v))} dB`);
@@ -131,7 +124,7 @@ describe("Slider", () => {
 		expect(thumb()).toHaveStyle({ bottom: "24.8%" });
 	});
 	test("the value's popover follows the thumb while adjusting and goes a moment later", async () => {
-		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
 		render(Slider, { props: plain(bound()) });
 		const slider = screen.getByRole("slider", { name: "Guitar level" });
 		await fireEvent.keyDown(slider, { key: "ArrowUp" });

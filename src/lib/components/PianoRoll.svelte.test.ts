@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
 
 /**
  * The piano-roll editor over an engine double: the rows and the notes it
@@ -48,14 +48,6 @@ vi.mock("#lib/audio/studio.svelte.js", () => ({ studio: h.engine }));
 
 const { default: PianoRoll } = await import("./PianoRoll.svelte");
 
-// jsdom has no pointer capture; the notes take it on a press.
-beforeAll(() => {
-	if (!("setPointerCapture" in Element.prototype))
-		Object.assign(Element.prototype, {
-			setPointerCapture() {},
-			releasePointerCapture() {},
-		});
-});
 beforeEach(() => {
 	vi.clearAllMocks();
 	h.engine.arrangement.clips[0].notes = [

@@ -13,11 +13,6 @@ import MixerStage from "./MixerStage.svelte";
  * is 400 by 300.
  */
 beforeAll(() => {
-	if (!("setPointerCapture" in Element.prototype))
-		Object.assign(Element.prototype, {
-			setPointerCapture() {},
-			releasePointerCapture() {},
-		});
 	Element.prototype.getBoundingClientRect = () =>
 		({ x: 0, y: 0, left: 0, top: 0, width: 400, height: 300, right: 400, bottom: 300 }) as DOMRect;
 });

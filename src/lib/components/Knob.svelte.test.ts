@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { afterEach, beforeAll, describe, expect, test, vi } from "vite-plus/test";
+import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import Knob from "./Knob.svelte";
 
 /**
@@ -9,13 +9,6 @@ import Knob from "./Knob.svelte";
  * client coordinates), a double-click's reset, and when the value's
  * popover shows.
  */
-beforeAll(() => {
-	if (!("setPointerCapture" in Element.prototype))
-		Object.assign(Element.prototype, {
-			setPointerCapture() {},
-			releasePointerCapture() {},
-		});
-});
 afterEach(() => vi.useRealTimers());
 
 const pan = (v: number) =>
@@ -111,7 +104,7 @@ describe("Knob", () => {
 	});
 	test("the value's popover shows while adjusting and goes a moment later; 'always' keeps it; 'never' hides it", async () => {
 		// Only the timers: faking the microtask queue too would stall Testing Library's own awaits.
-		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
 		const b = bound();
 		const { unmount } = render(Knob, { props: b.props });
 		const knob = screen.getByRole("slider", { name: "Guitar pan" });

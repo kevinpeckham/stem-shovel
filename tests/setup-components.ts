@@ -11,3 +11,7 @@ if (typeof globalThis.ResizeObserver === "undefined") {
 		disconnect() {}
 	} as unknown as typeof ResizeObserver;
 }
+
+// jsdom 31.1 and later capture pointers as a browser does, and refuse (NotFoundError) the ones a
+// test makes up with fireEvent. Nothing here tests the capture itself, so it does nothing.
+Object.assign(Element.prototype, { setPointerCapture() {}, releasePointerCapture() {} });

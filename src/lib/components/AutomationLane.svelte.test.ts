@@ -10,8 +10,6 @@ import AutomationLane from "./AutomationLane.svelte";
  * gesture hands the caller the whole lane.
  */
 beforeAll(() => {
-	if (!("setPointerCapture" in Element.prototype))
-		Object.assign(Element.prototype, { setPointerCapture() {}, releasePointerCapture() {} });
 	Element.prototype.getBoundingClientRect = () =>
 		({ x: 0, y: 0, left: 0, top: 0, width: 400, height: 100, right: 400, bottom: 100 }) as DOMRect;
 });
