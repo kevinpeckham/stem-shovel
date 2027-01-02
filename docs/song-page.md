@@ -23,9 +23,9 @@ from the stem player's `audio/deviceKeep.svelte.ts` +
 `components/KeepOnDevice.svelte` (docs/stem-engine.md "Kept on this
 device"). Props down, callbacks up, no shared module state, no new
 `$effect`, a test beside every class and component, a screenshot of the
-block before and after, and the Fallow health baseline
-(`.fallow-health-baseline.json`, scoped to the page) re-saved after each
-step so it shrinks with the page and still fails on anything new.
+block before and after, and `bunx fallow audit`
+clean (it fails on a new finding in the page; the health baseline these
+steps once re-saved went with Fallow 4).
 
 ## Steps
 

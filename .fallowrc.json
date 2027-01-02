@@ -21,11 +21,6 @@
 	],
 	// The house rules (CLAUDE.md, mechanised): `fallow audit` in CI, `fallow guard <file>` before editing.
 	"rulePacks": ["fallow-rules.json"],
-	// The song page's template complexity as it stood on 2026-10-30, when a multi-line
-	// expression that had hidden the whole template from Fallow's parser was replaced and
-	// its inherited findings surfaced as "introduced" (FINDINGS.md). Only that file; a new
-	// finding there, or anywhere else, still fails the audit.
-	"audit": { "healthBaseline": ".fallow-health-baseline.json" },
 	// Library code never reaches into routes (types excepted); schemas and utils stay leaf-like.
 	"boundaries": {
 		"zones": [
@@ -51,7 +46,7 @@
 		"extensions/**",
 		".swamp/**"
 	],
-	"duplicates": {
+	"duplication": {
 		// Hide pair-only clones; focus on widespread copy-paste
 		// worth refactoring. Lower to 2 to report every duplicate pair.
 		"minOccurrences": 3,
@@ -75,6 +70,8 @@
 		// read by scripts/engraver.mjs from node_modules, never imported: the copy in static/engraver/ is what the app serves.
 		"@barmark/engraver"
 	],
+	// A type exported beside the function that takes it is fine (Fallow 4 reports it unless told so).
+	"ignoreExportsUsedInFile": { "type": true, "interface": true },
 	// $val schemas export arrays, schemas and types as a set; not every member is used yet.
 	"ignoreExports": [
 		{ "file": "src/lib/val/**", "exports": ["*"] },
@@ -87,5 +84,17 @@
 		},
 		{ "file": "src/hooks.client.ts", "exports": ["handleError"] }
 	],
-	"rules": {}
+	// Fallow 4 made these warnings; here they still fail the audit, as they did under Fallow 3.
+	"rules": {
+		"duplicate-export": "error",
+		"high-cognitive-complexity": "error",
+		"high-crap-score": "error",
+		"high-cyclomatic-complexity": "error",
+		"long-file": "error",
+		"route-collision": "error",
+		"dynamic-segment-name-conflict": "error",
+		"unresolved-import": "error",
+		"unused-class-member": "error",
+		"unused-enum-member": "error"
+	}
 }

@@ -7,6 +7,13 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## Fallow 3 to 4: what its migration leaves to you (2027-01-02)
+
+- **The gate can go quiet.** Fallow 4 lowers complexity, duplicate exports, unresolved imports and others from error to warning, and a warning does not fail `fallow audit`. `fallow migrate v4` says so in a note; `--preserve-v3-defaults` keeps them but writes all seventy-odd rules out. `.fallowrc.json` sets back only the ten that were lowered. Checked by running both versions over one deliberately bad change: the same eight findings, both exit 1.
+- **An exported type used only in its own file now counts as unused** (8 findings became 247). `ignoreExportsUsedInFile: { "type": true, "interface": true }` restores the old reading.
+- **Optional chaining now counts towards cyclomatic complexity**, so the full report lists 548 functions where it listed 524. The audit compares both sides with the same version and is not affected.
+- **`duplicates` is `duplication`**, `fallow dupes` is `fallow duplication`, and `fallow list` is `fallow project info`.
+
 ## The package round of 2027-01-02: TypeScript 7, oxfmt 0.84, jsdom 31, Dependabot
 
 - **TypeScript 7 works now, with two configurations.** svelte-check 4.8 reads Svelte files under TypeScript 7 through `@sveltejs/ts-content-mapper`, named under `contentMappers` in the tsconfig. Oxlint 1.99 refuses a tsconfig that has it ("requires --runExternalCode"; support is a draft, oxc-project/oxc#30721). So `tsconfig.svelte.json` carries the mapper for `bun run check`, and `tsconfig.json` with the stand-in `src/svelte-modules.d.ts` serves the linter. When Oxlint takes content mappers, fold the two back into one.

@@ -8,6 +8,11 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Technical
+
+- **`@vercel/blob` 3.0.1.** Needs Node 22 and drops `undici` and four other packages for native `fetch`; the calls are unchanged. Checked with a 121 MB multipart upload read back byte for byte, and the browser tests that upload, render, zip and delete.
+- **Fallow 4.0.1**, its configuration migrated with the audit as strict as before (the rules Fallow 4 lowers to warnings are set back to errors). `.fallow-health-baseline.json` is gone: the audit passes the song page without it.
+
 ## [0.309.1] - 2027-01-02
 
 ### Fixed
