@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.309.0] - 2027-01-02
+
 ### Added
 
 - **Admin analytics.** `/admin/analytics`, where `/admin` now opens: total accounts and users, how many are active, new, dormant or never activated (docs/auth.md, "Analytics"), the share activated, and sign-ups per month for a year. Each group opens the list filtered to it.
