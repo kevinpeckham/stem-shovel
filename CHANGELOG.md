@@ -8,6 +8,15 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Added
+
+- **Admin analytics.** `/admin/analytics`, where `/admin` now opens: total accounts and users, how many are active, new, dormant or never activated (docs/auth.md, "Analytics"), the share activated, and sign-ups per month for a year. Each group opens the list filtered to it.
+- **Activity on the Accounts and Users lists.** A line of counts at the top, an Activity filter, a Last active sort, and each row's group and last use. The old Status filter is now Access (Allowed, Suspended), since "active" means something else here.
+
+### Technical
+
+- **Migration 0130: `user.last_active_at`**, written after the response at most once an hour by `server/noteActivity.ts`. Every stage must have it before this code is deployed.
+
 ## [0.308.3] - 2026-12-26
 
 ### Added

@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
 	accountFindMany: vi.fn(),
 	resolveShortLink: vi.fn(),
 	captureException: vi.fn(),
+	noteActivity: vi.fn(),
 }));
 vi.mock("varlock/env", () => ({ ENV: h.env, initVarlockEnv: () => {} }));
 vi.mock("$app/env", () => ({ dev: false, building: false, browser: false, version: "0" }));
@@ -41,6 +42,7 @@ vi.mock("#lib/server/db/index.js", () => ({
 	},
 }));
 vi.mock("#lib/server/shortLinks.js", () => ({ resolveShortLink: h.resolveShortLink }));
+vi.mock("#lib/server/noteActivity.js", () => ({ noteActivity: h.noteActivity }));
 vi.mock("@sentry/node", () => ({ captureException: h.captureException }));
 // Better Auth's handler answers its own /api/auth routes; for everything else it is `resolve`.
 vi.mock("better-auth/svelte-kit", () => ({
@@ -145,6 +147,7 @@ describe("locals", () => {
 		expect(event.locals.user).toBeNull();
 		expect(event.locals.memberships).toEqual([]);
 		expect(h.memberFindMany).not.toHaveBeenCalled();
+		expect(h.noteActivity).not.toHaveBeenCalled();
 		expect(resolve).toHaveBeenCalledWith(event);
 	});
 	it("a session fills in the user (booleans normalized) and the active memberships", async () => {
@@ -169,6 +172,7 @@ describe("locals", () => {
 			{ accountId: "a3", slug: "slug-a3", name: "Account a3", role: "admin" },
 		]);
 		expect(h.getSession).toHaveBeenCalledWith({ headers: event.request.headers });
+		expect(h.noteActivity).toHaveBeenCalledWith("user-1");
 	});
 	it("a deactivated user's session is nobody", async () => {
 		h.getSession.mockResolvedValue({ user: { ...sessionUser, isActive: false } });
@@ -219,6 +223,7 @@ describe("preview token (the screenshot bot)", () => {
 		await run(event);
 		expect(event.locals.user).toMatchObject({ id: "bot-1", name: "Screenshot Bot" });
 		expect(h.getSession).not.toHaveBeenCalled();
+		expect(h.noteActivity).not.toHaveBeenCalled();
 	});
 	it("the cookie works too", async () => {
 		const event = fakeEvent(`${SITE}/`, { cookies: { preview_token: PREVIEW_TOKEN } });

@@ -39,6 +39,8 @@ const account = (
 	songs: 0,
 	bytes: 0,
 	members: [],
+	activity: "active" as const,
+	lastActiveAt: null,
 	canViewDashboard: false,
 	...over,
 });
@@ -62,6 +64,7 @@ const accounts = [
 	}),
 	account("Charlie", { createdAt: new Date(2000), songs: 5, bytes: 900 }),
 ];
+Object.assign(accounts[2], { activity: "dormant" });
 const show = (query = "") => {
 	h.page.url = new URL(`https://example.test/admin/accounts${query}`);
 	render(Page, { props: { data: { accounts, me: "ann", superAdmin: false } } as never });
@@ -109,10 +112,17 @@ describe("the admin's Accounts page", () => {
 		expect(listed()).toEqual(["Bravo", "Alpha", "Charlie"]);
 	});
 
+	test("counts the groups at the top and opens filtered to one", () => {
+		show("?activity=dormant");
+		expect(listed()).toEqual(["Charlie"]);
+		expect(screen.getByText("3 accounts").parentElement).toHaveTextContent(
+			"2 active · 0 new · 1 dormant · 0 never activated",
+		);
+	});
 	test("filters by status and by founder, and opens on the view its address names", async () => {
 		show("?founder=no&sort=storage");
 		expect(listed()).toEqual(["Charlie", "Bravo"]);
-		await choose("Status", "Suspended");
+		await choose("Access", "Suspended");
 		expect(listed()).toEqual(["Bravo"]);
 		await choose("Founder", "Founders");
 		expect(listed()).toEqual([]);

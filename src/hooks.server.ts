@@ -3,6 +3,7 @@ import * as Sentry from "@sentry/node";
 import { building } from "$app/env";
 import { auth } from "#lib/auth.js";
 import { db, schema } from "#lib/server/db/index.js";
+import { noteActivity } from "#lib/server/noteActivity.js";
 import { membershipsOfUser } from "#lib/server/data.js";
 import { withActingMemberships } from "#lib/utils/actingMemberships.js";
 import {
@@ -57,6 +58,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 					twoFactorEnabled: su.twoFactorEnabled === true,
 				}
 			: null;
+		// Only people: the screenshot bot never gets here.
+		if (user) noteActivity(user.id);
 	}
 
 	event.locals.user = user;

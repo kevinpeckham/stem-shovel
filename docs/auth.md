@@ -131,6 +131,22 @@ public by URL; editing needs a signed-in member.
   with no `account_id`, which open sign-up without joining anything — the
   newcomer gets only their own workspace. `requireSystemAdmin` in
   `src/lib/server/access.ts` guards the page and `src/lib/remote/admin.remote.ts`.
+- **Analytics** (`/admin/analytics`, where `/admin` opens; the same counts
+  head the Accounts and Users lists, which filter by them): how many
+  accounts and users there are, each in exactly one group
+  (`utils/activityGroup.ts`, the days in `constants/activity.ts`).
+  **Activated** is an account with any saved work (the tables in
+  `server/savedWork.ts`: a new kind of saved thing joins that list), or a
+  user who made something or was back a day or more after signing up (a
+  bandmate who only listens). Not activated: **new** for 14 days, then
+  **never activated**. Activated: **active** when used within 30 days,
+  else **dormant**; an account is used when any member uses the app, in
+  any of their accounts. Last use is the latest of
+  `user.last_active_at` (migration 0130; `server/noteActivity.ts` writes
+  it from `hooks.server.ts`, at most hourly, since a session outlives its
+  sign-in by weeks), their sessions, their dashboard visit and their
+  newest work, so people from before the column are placed too. Suspended
+  ones stay in their group; the Screenshot Bot is in none.
 - **Super admin** (`user.is_super_admin`, migration 0030): acts as owner
   of every account, audited; docs/security.md has the details.
 - **Invite codes** (`invite_code` table, migration 0023): owners and admins

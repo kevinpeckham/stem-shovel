@@ -281,6 +281,7 @@ per song), stem versions (replicator's `audio_version` pattern), comments.
 | image             | text null               | Better Auth column (avatar URL)    |
 | is_active         | integer bool, default 1 | soft-disable without deleting rows |
 | dashboard_seen_at | timestamp_ms null       | the last dashboard visit (step 5)  |
+| last_active_at    | timestamp_ms null       | last use, to the hour (auth.md)    |
 | created_at        | timestamp_ms            |                                    |
 | updated_at        | timestamp_ms            |                                    |
 

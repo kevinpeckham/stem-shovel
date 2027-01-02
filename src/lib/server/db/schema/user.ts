@@ -24,5 +24,7 @@ export const user = table("user", {
 	planTermsAcceptedAt: t.integer("plan_terms_accepted_at", { mode: "timestamp_ms" }),
 	/** When the person last loaded their dashboard (docs/dashboard-plan.md, step 5): the page marks what is newer as "since your last visit", then sets it. Null until the first visit. */
 	dashboardSeenAt: t.integer("dashboard_seen_at", { mode: "timestamp_ms" }),
+	/** When the person last used the app signed in, to within an hour (server/noteActivity.ts; docs/auth.md, "Analytics"). Null for nobody seen since the column came. */
+	lastActiveAt: t.integer("last_active_at", { mode: "timestamp_ms" }),
 	...timestamps,
 });

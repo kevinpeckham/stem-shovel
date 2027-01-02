@@ -5,6 +5,10 @@ import {
 } from "#lib/val/IdeaSchema.js";
 import type { ReportKind, ReportVote } from "#lib/val/BugReportSchema.js";
 import { chartHash, type ConfidenceRecord, type TimingMap } from "@barmark/sync";
+import { SCREENSHOT_BOT_EMAIL } from "#lib/constants/screenshotBot.js";
+import { activityGroup } from "#lib/utils/activityGroup.js";
+import { latestDate } from "#lib/utils/latestDate.js";
+import { savedWork } from "#lib/server/savedWork.js";
 import { byStatus } from "#lib/utils/byStatus.js";
 import { actingActors } from "#lib/utils/actingActors.js";
 import type { Membership } from "#lib/utils/actingMemberships.js";
@@ -3211,8 +3215,12 @@ export async function redeemInviteCode(code: string, userId: string) {
 
 // ---- system admin -----------------------------------------------------------
 
-/** Every account with its size, and every user, for /admin. */
-export async function systemOverview() {
+/** A user who was back this long after signing up has come back, even if they never made anything (a bandmate who listens). */
+const CAME_BACK_MS = 24 * 60 * 60 * 1000;
+
+/** Every account with its size, and every user, for /admin, each with its activity group (docs/auth.md, "Analytics"). */
+export async function systemOverview(now = new Date()) {
+	const work = await savedWork();
 	const accounts = await db.query.account.findMany({
 		orderBy: [asc(account.name)],
 		with: { members: { with: { user: { columns: { name: true, email: true } } } } },
@@ -3239,14 +3247,63 @@ export async function systemOverview() {
 			isSuperAdmin: true,
 			twoFactorEnabled: true,
 			createdAt: true,
+			dashboardSeenAt: true,
+			lastActiveAt: true,
 		},
 	});
 	// The newest session per user is their last sign-in (sessions are created at sign-in).
 	const signIns = await db
-		.select({ userId: schema.session.userId, last: sql<number>`max(${schema.session.createdAt})` })
+		.select({
+			userId: schema.session.userId,
+			last: sql<number>`max(${schema.session.createdAt})`,
+			refreshed: sql<number>`max(${schema.session.updatedAt})`,
+		})
 		.from(schema.session)
 		.groupBy(schema.session.userId);
 	const lastSignInOf = new Map(signIns.map((s) => [s.userId, new Date(Number(s.last))]));
+	const refreshedOf = new Map(signIns.map((s) => [s.userId, new Date(Number(s.refreshed))]));
+	// The stamp is new (migration 0130), so every older trace of a person counts as well.
+	const lastActiveOf = new Map(
+		users.map((u) => [
+			u.id,
+			latestDate(
+				u.lastActiveAt,
+				u.dashboardSeenAt,
+				lastSignInOf.get(u.id),
+				refreshedOf.get(u.id),
+				work.byUser.get(u.id),
+			),
+		]),
+	);
+	const accountActivity = (a: (typeof accounts)[number]) => {
+		const activated = work.byAccount.has(a.id);
+		const lastActiveAt = latestDate(
+			work.byAccount.get(a.id),
+			...a.members
+				.filter((m) => m.user.email !== SCREENSHOT_BOT_EMAIL)
+				.map((m) => lastActiveOf.get(m.userId)),
+		);
+		return {
+			activated,
+			lastActiveAt,
+			activity: activityGroup({ activated, createdAt: a.createdAt, lastActiveAt }, now),
+		};
+	};
+	const userActivity = (u: (typeof users)[number]) => {
+		const lastActiveAt = lastActiveOf.get(u.id) ?? null;
+		const activated =
+			work.byUser.has(u.id) ||
+			(lastActiveAt !== null && lastActiveAt.getTime() - u.createdAt.getTime() >= CAME_BACK_MS);
+		return {
+			activated,
+			lastActiveAt,
+			// The bot is no one's user: in no group, so in no count.
+			activity:
+				u.email === SCREENSHOT_BOT_EMAIL
+					? null
+					: activityGroup({ activated, createdAt: u.createdAt, lastActiveAt }, now),
+		};
+	};
 	const rolesOf = new Map<
 		string,
 		{ account: string; slug: string; role: string; isFounder: boolean }[]
@@ -3272,9 +3329,11 @@ export async function systemOverview() {
 			songs: songsOf.get(a.id) ?? 0,
 			bytes: bytesOf.get(a.id) ?? 0,
 			members: a.members.map((m) => ({ role: m.role, name: m.user.name, email: m.user.email })),
+			...accountActivity(a),
 		})),
 		users: users.map((u) => ({
 			...u,
+			...userActivity(u),
 			memberships: rolesOf.get(u.id) ?? [],
 			lastSignInAt: lastSignInOf.get(u.id) ?? null,
 		})),
@@ -3419,10 +3478,7 @@ export async function userDetail(userId: string) {
 			twoFactorEnabled: u.twoFactorEnabled,
 			twoFactorEnrolled: !!twoFactorRow,
 			lastSignInAt: newest?.createdAt ?? null,
-			lastSeenAt: sessions.reduce<Date | null>(
-				(m, s) => (!m || s.updatedAt > m ? s.updatedAt : m),
-				null,
-			),
+			lastSeenAt: latestDate(u.lastActiveAt, ...sessions.map((s) => s.updatedAt)),
 			openSessions: sessions.filter((s) => s.expiresAt.getTime() > now).length,
 			totalSessions: sessions.length,
 			lastClient: newest ? { ip: newest.ipAddress, userAgent: newest.userAgent } : null,

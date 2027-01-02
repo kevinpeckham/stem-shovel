@@ -170,7 +170,7 @@ const copyOf = (id: string, of: string, arrangementId: string) => ({
 const withAlternates = (extra: Record<string, unknown> = {}) =>
 	reset({
 		...fixtures(),
-		user: [u1],
+		user: [{ ...u1, createdAt: new Date(0) }],
 		song: [s1, s2],
 		songArrangement: [arr("arr1", 0), arr("arr2", 1, { createdBy: null })],
 		...extra,
@@ -569,7 +569,9 @@ describe("storage counts a shared file once", () => {
 	];
 	test("the account's bytes, its settings counts and the admin's totals", async () => {
 		withAlternates({
-			account: [{ ...a1, plan: "free", isFounder: false, storageLimitBytes: null }],
+			account: [
+				{ ...a1, createdAt: new Date(0), plan: "free", isFounder: false, storageLimitBytes: null },
+			],
 			stem: stems(),
 		});
 		expect(await accountStorageBytes("a1")).toBe(150);

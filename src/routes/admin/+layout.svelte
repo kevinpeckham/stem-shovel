@@ -5,6 +5,7 @@
 
 	// One page per concern, the docs' side-nav layout.
 	const SECTIONS = [
+		{ slug: "analytics", title: "Analytics" },
 		{ slug: "accounts", title: "Accounts" },
 		{ slug: "users", title: "Users" },
 		{ slug: "invite-codes", title: "Invite codes" },

@@ -163,7 +163,7 @@ check and the tests without any secret.
   the beta waitlist with email confirmation and a separate consent to
   project updates (docs/auth.md); invites go out from /admin/waitlist.
 - `src/routes/admin/`, `src/lib/remote/admin.remote.ts` — the operator's area
-  (a side-nav layout with a page per concern: accounts, users, invite codes,
+  (a side-nav layout with a page per concern: analytics, accounts, users, invite codes,
   bug reports, feature requests, AI requests, audit log), for users flagged
   by `bun run db:system-admin`.
 - `scripts/user-docs/*.md`, `scripts/seed-user-docs.ts` — the starting user

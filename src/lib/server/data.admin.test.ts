@@ -201,6 +201,73 @@ describe("systemOverview", () => {
 	});
 });
 
+describe("systemOverview activity", () => {
+	const DAY = 24 * 60 * MINUTE;
+	const old = { createdAt: at(NOW - 90 * DAY) };
+	const groups = async () => {
+		const o = await systemOverview(at(NOW));
+		return {
+			accounts: Object.fromEntries(o.accounts.map((a) => [a.id, a.activity])),
+			users: Object.fromEntries(o.users.map((u) => [u.id, u.activity])),
+		};
+	};
+
+	test("each account and user is in one group, by saved work and last use", async () => {
+		reset({
+			account: [
+				account("used", "Used", old),
+				account("left", "Left", old),
+				account("empty", "Empty", old),
+				account("fresh", "Fresh"),
+			],
+			user: [
+				user("maker", "Maker", { ...old, lastActiveAt: at(NOW - DAY) }),
+				user("listener", "Listener", { ...old, lastActiveAt: at(NOW - 2 * DAY) }),
+				user("gone", "Gone", old),
+				user("once", "Once", { ...old, lastActiveAt: at(NOW - 90 * DAY + MINUTE) }),
+				user("newcomer", "Newcomer"),
+			],
+			accountMember: [
+				member("m1", "used", "maker", "owner"),
+				member("m2", "used", "listener"),
+				member("m3", "left", "gone", "owner"),
+				member("m4", "empty", "once", "owner"),
+				member("m5", "fresh", "newcomer", "owner"),
+			],
+			beat: [
+				{ id: "b1", accountId: "used", createdBy: "maker", createdAt: at(NOW - 80 * DAY) },
+				{ id: "b2", accountId: "left", createdBy: "gone", createdAt: at(NOW - 60 * DAY) },
+			],
+		});
+		expect(await groups()).toEqual({
+			accounts: { used: "active", left: "dormant", empty: "never-activated", fresh: "new" },
+			users: {
+				maker: "active",
+				listener: "active",
+				gone: "dormant",
+				once: "never-activated",
+				newcomer: "new",
+			},
+		});
+	});
+
+	test("the Screenshot Bot is in no group and keeps no account active", async () => {
+		reset({
+			account: [account("a1", "Band", old)],
+			user: [
+				user("bot", "Bot", {
+					...old,
+					email: "screenshot-bot@stem-shovel.com",
+					lastActiveAt: at(NOW),
+				}),
+			],
+			accountMember: [member("m1", "a1", "bot", "admin")],
+			song: [{ id: "s1", accountId: "a1", createdBy: null, createdAt: at(NOW - 60 * DAY) }],
+		});
+		expect(await groups()).toEqual({ accounts: { a1: "dormant" }, users: { bot: null } });
+	});
+});
+
 describe("userDetail", () => {
 	test("identity, sign-in, memberships, what they made and their audit lines; null for a stranger", async () => {
 		reset({

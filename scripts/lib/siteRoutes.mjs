@@ -85,6 +85,7 @@ export const ROUTES = [
 	["cal/[token].ics (server)", "/cal/x.ics", [404], [404]],
 	["[account]/artists/[id]", "/{account}/artists/x", [303], [404]],
 	["admin/accounts", "/admin/accounts", [404], [200]],
+	["admin/analytics", "/admin/analytics", [404], [200]],
 	["admin/ai-requests", "/admin/ai-requests", [404], [200]],
 	["admin/audit-log", "/admin/audit-log", [404], [200]],
 	["admin/bug-reports", "/admin/bug-reports", [404], [200]],

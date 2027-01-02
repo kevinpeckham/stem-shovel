@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { pageTitle } from "#lib/utils/pageTitle.js";
+	import ActivityLine from "#lib/components/ActivityLine.svelte";
+	import { ACTIVITY_GROUPS } from "#lib/constants/activity.js";
 	import PlanBadge from "#lib/components/PlanBadge.svelte";
 	import { manageAccount, setStorageLimit } from "#lib/remote/admin.remote.js";
 	import { accountLimits } from "#lib/utils/accountLimits.js";
 	import { formatBytes } from "#lib/utils/formatBytes.js";
 	import { formatDate } from "#lib/utils/formatDate.js";
+	import { activityGroupText } from "#lib/utils/activityGroupText.js";
 	import { notify } from "#lib/state/notifications.svelte.js";
 	import ListControls from "#lib/components/ListControls.svelte";
 	import { createListView } from "#lib/state/listView.svelte.js";
@@ -22,16 +25,23 @@
 			{ id: "name", label: "Name" },
 			{ id: "newest", label: "Newest", value: (a) => a.createdAt, dir: "desc" },
 			{ id: "oldest", label: "Oldest", value: (a) => a.createdAt },
+			{ id: "last-active", label: "Last active", value: (a) => a.lastActiveAt, dir: "desc" },
 			{ id: "storage", label: "Most storage", value: (a) => a.bytes, dir: "desc" },
 			{ id: "songs", label: "Most songs", value: (a) => a.songs, dir: "desc" },
 			{ id: "members", label: "Most members", value: (a) => a.members.length, dir: "desc" },
 		],
 		filters: [
 			{
+				id: "activity",
+				label: "Activity",
+				options: ACTIVITY_GROUPS,
+				test: (a, value) => a.activity === value,
+			},
+			{
 				id: "status",
-				label: "Status",
+				label: "Access",
 				options: [
-					{ value: "active", label: "Active" },
+					{ value: "active", label: "Allowed" },
 					{ value: "suspended", label: "Suspended" },
 				],
 				test: (a, value) => a.status === value,
@@ -59,7 +69,8 @@
 </svelte:head>
 
 <section>
-	<h1 class="app-page-heading mb-8">Accounts</h1>
+	<h1 class="app-page-heading mb-3">Accounts</h1>
+	<ActivityLine rows={data.accounts} noun={["account", "accounts"]} />
 	<ListControls
 		{view}
 		label="Search accounts"
@@ -93,8 +104,8 @@
 								: ` of ${formatBytes(limits.storageBytes)}`} · {a.members.length}{limits.members ===
 							null
 								? ""
-								: ` of ${limits.members}`} seats · since {formatDate(
-								a.createdAt,
+								: ` of ${limits.members}`} seats · since {formatDate(a.createdAt)} · {activityGroupText(
+								a,
 							)}{#if a.status !== "active"}
 								· <span class="uppercase tracking-wider">{a.status}</span>{/if}
 						</span>

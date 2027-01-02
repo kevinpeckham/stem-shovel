@@ -1,3 +1,4 @@
+import { SCREENSHOT_BOT_EMAIL } from "#lib/constants/screenshotBot.js";
 import { db, schema } from "#lib/server/db/index.js";
 import { eq } from "drizzle-orm";
 import { timingSafeEqual } from "node:crypto";
@@ -24,7 +25,6 @@ import { ENV } from "varlock/env";
 
 const PREVIEW_TOKEN_HEADER = "x-preview-token";
 const PREVIEW_TOKEN_COOKIE = "preview_token";
-const BOT_EMAIL = "screenshot-bot@stem-shovel.com";
 
 const MIN_TOKEN_LENGTH = 32;
 
@@ -57,7 +57,7 @@ export async function resolvePreviewAuth(event: {
 		null;
 	if (!isValidPreviewToken(provided)) return null;
 	const bot = await db.query.user.findFirst({
-		where: eq(schema.user.email, BOT_EMAIL),
+		where: eq(schema.user.email, SCREENSHOT_BOT_EMAIL),
 		columns: {
 			id: true,
 			name: true,

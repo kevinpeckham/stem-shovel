@@ -35,6 +35,8 @@ const user = (
 	twoFactorEnabled: false,
 	createdAt: new Date(0),
 	lastSignInAt: null,
+	activity: "active" as const,
+	lastActiveAt: null,
 	memberships: [],
 	...over,
 });
@@ -85,9 +87,9 @@ describe("the admin's Users page", () => {
 
 	test("filters by status, by a verified address and by role", async () => {
 		show();
-		await choose("Status", "Suspended");
+		await choose("Access", "Suspended");
 		expect(listed()).toEqual(["Bo"]);
-		await choose("Status", "All");
+		await choose("Access", "All");
 		await choose("Email", "Unverified");
 		expect(listed()).toEqual(["Cy"]);
 		await choose("Email", "All");

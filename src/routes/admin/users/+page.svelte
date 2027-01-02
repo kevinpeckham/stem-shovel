@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { pageTitle } from "#lib/utils/pageTitle.js";
+	import ActivityLine from "#lib/components/ActivityLine.svelte";
+	import { ACTIVITY_GROUPS } from "#lib/constants/activity.js";
 	import { manageUser } from "#lib/remote/admin.remote.js";
 	import { notify } from "#lib/state/notifications.svelte.js";
 	import { formatDate } from "#lib/utils/formatDate.js";
+	import { activityGroupText } from "#lib/utils/activityGroupText.js";
 	import ListControls from "#lib/components/ListControls.svelte";
 	import { createListView } from "#lib/state/listView.svelte.js";
 	import { pageQuery } from "#lib/utils/pageQuery.js";
@@ -19,14 +22,21 @@
 			{ id: "name", label: "Name" },
 			{ id: "newest", label: "Newest", value: (u) => u.createdAt, dir: "desc" },
 			{ id: "oldest", label: "Oldest", value: (u) => u.createdAt },
+			{ id: "last-active", label: "Last active", value: (u) => u.lastActiveAt, dir: "desc" },
 			{ id: "sign-in", label: "Last sign-in", value: (u) => u.lastSignInAt, dir: "desc" },
 		],
 		filters: [
 			{
+				id: "activity",
+				label: "Activity",
+				options: ACTIVITY_GROUPS,
+				test: (u, value) => u.activity === value,
+			},
+			{
 				id: "status",
-				label: "Status",
+				label: "Access",
 				options: [
-					{ value: "active", label: "Active" },
+					{ value: "active", label: "Allowed" },
 					{ value: "suspended", label: "Suspended" },
 				],
 				test: (u, value) => u.isActive === (value === "active"),
@@ -69,7 +79,8 @@
 </svelte:head>
 
 <section>
-	<h1 class="app-page-heading mb-8">Users</h1>
+	<h1 class="app-page-heading mb-3">Users</h1>
+	<ActivityLine rows={data.users} noun={["user", "users"]} />
 	<ListControls
 		{view}
 		label="Search users"
@@ -108,6 +119,7 @@
 							: ""}{u.emailVerified ? "verified" : "unverified"}{u.isActive ? "" : " · suspended"}
 						· 2FA {u.twoFactorEnabled ? "on" : "off"}
 						· {u.lastSignInAt ? `signed in ${formatDate(u.lastSignInAt)}` : "never signed in"}
+						· {activityGroupText(u)}
 					</span>
 					{#if data.superAdmin && owned.length > 0}
 						<!-- Founder is an account flag; this sets it on every account the user owns. -->
