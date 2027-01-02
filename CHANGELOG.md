@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.309.2] - 2027-01-02
+
 ### Technical
 
 - **`@vercel/blob` 3.0.1.** Needs Node 22 and drops `undici` and four other packages for native `fetch`; the calls are unchanged. Checked with a 121 MB multipart upload read back byte for byte, and the browser tests that upload, render, zip and delete.
