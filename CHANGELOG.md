@@ -8,6 +8,8 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+## [0.309.1] - 2027-01-02
+
 ### Fixed
 
 - **The instruments play again after a visit to Dawn or the Looper.** Both build the drum machine, metronome, piano, chord player and amp in their own audio context and close it (Dawn as its page is left, either on a start that failed); the instruments kept the closed context and ran in silence until a reload (Kevin, the home page's drum machine). Each now lets go of a host's context as it closes (`audio/whenContextCloses.ts`) and makes its own at the next sound.
