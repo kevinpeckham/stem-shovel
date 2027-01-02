@@ -53,6 +53,7 @@ import { drumKit, hasDrumKit } from "./kits";
 import { startLookahead } from "./lookahead";
 import { playThroughSilentSwitch } from "./playThroughSilentSwitch";
 import { claimPlayback, releasePlayback } from "#lib/audio/onlyOnePlays.js";
+import { whenContextCloses } from "#lib/audio/whenContextCloses.js";
 
 /**
  * The one drum machine on the page (docs/drum-machine.md): a project of
@@ -260,6 +261,15 @@ class DrumMachineEngine {
 		this.#bus = null;
 		this.#capture = null;
 		this.kitReady = false;
+		whenContextCloses(ctx, () => {
+			if (this.#ctx !== ctx) return;
+			this.stop();
+			this.#hosted = false;
+			this.#ctx = null;
+			this.#bus = null;
+			this.#capture = null;
+			this.kitReady = false;
+		});
 	}
 	/** The last node before the destination, for a host to tap (built now if it is not yet; call from a gesture). */
 	output(): AudioNode {

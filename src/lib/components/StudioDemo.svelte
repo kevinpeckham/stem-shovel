@@ -44,8 +44,16 @@
 	/** The cold load, and whether the audio has been asked for (once). */
 	let loaded: Promise<void> | null = null;
 	let warmed = false;
+	/**
+	 * The engine holds this song, so the timeline may draw. Drawn sooner it
+	 * shows the engine's empty song and grows while it is still mounting,
+	 * which Svelte's keyed each does not survive when the page comes back
+	 * from another (FINDINGS.md, 2027-01-02).
+	 */
+	let opened = $state(false);
 	onMount(() => {
 		loaded = studio.load(song, { cold: true });
+		opened = true;
 	});
 	function warm() {
 		if (warmed || !loaded) return;
@@ -157,7 +165,9 @@
 			</button>
 		</div>
 	</div>
-	<StudioTimeline bind:selected bind:selectedIds bind:pxPerSecond />
+	{#if opened}
+		<StudioTimeline bind:selected bind:selectedIds bind:pxPerSecond />
+	{/if}
 	<p class="text-12px text-dark">
 		Play, mute and solo the tracks, drag a clip, loop a stretch of the ruler: it is the real Dawn on
 		a song of ours. Nothing here is saved; the standalone Dawn is for your own.

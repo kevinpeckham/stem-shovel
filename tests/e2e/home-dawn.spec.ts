@@ -1,4 +1,4 @@
-import { deleteStudioSongs, expect, open, test, until } from "./fixtures";
+import { deleteStudioSongs, expect, hooked, open, test, until } from "./fixtures";
 
 /**
  * The home page's Dawn demo (docs/multitrack-recorder.md, "The home demo")
@@ -55,5 +55,42 @@ test("the Dawn demo shows the featured song's stems and plays", async ({ page, e
 		await open(page, "/multitrack-recorder", "__studio");
 		await deleteStudioSongs(page);
 	}
+	expect(errors).toEqual([]);
+});
+
+/**
+ * To Dawn by the demo's own link and back (Kevin, 2027-01-02): Dawn's page
+ * closes the audio context it lent the instruments, and the home page then
+ * mounts its demos from code it already has. The Dawn demo must show its
+ * song again, and the drum machine must run on a context of its own.
+ */
+test("the home page's demos work after a visit to Dawn", async ({ page, errors }) => {
+	const closed: string[] = [];
+	page.on("console", (m) => {
+		if (/context (is|has been) closed/i.test(m.text())) closed.push(m.text());
+	});
+	await open(page, "/");
+	const dawn = page.locator('[data-lazy="dawn"]');
+	test.skip(!(await dawn.count()), "no Dawn demo on this stage");
+	await dawn.scrollIntoViewIfNeeded();
+	const demo = page.locator("[data-studio-demo]");
+	await expect(demo).toBeVisible();
+	// Play opens the audio, which moves the drums and the other instruments into Dawn's context.
+	await demo.getByRole("button", { name: "Play", exact: true }).click();
+	await until(page, ([w]) => w.__studio.running, { ms: 60_000 });
+	const tracks = await hooked(page, ([w]) => w.__studio.arrangement.tracks.length as number);
+	await page.locator('a[href="/multitrack-recorder"]').first().click();
+	await page.waitForURL(/multitrack-recorder/);
+	await page.waitForLoadState("networkidle");
+	await page.goBack();
+	await dawn.scrollIntoViewIfNeeded();
+	await until(page, ([w, n]) => w.__studio.arrangement.tracks.length === n, { arg: tracks });
+	await expect(demo.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+	const drums = page.locator('[data-lazy="drums"]');
+	await drums.scrollIntoViewIfNeeded();
+	await drums.getByRole("button", { name: "Play", exact: true }).click();
+	await expect(drums.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
+	await until(page, ([w]) => w.__drums.running && w.__drums.step > 0, { ms: 20_000 });
+	expect(closed).toEqual([]);
 	expect(errors).toEqual([]);
 });

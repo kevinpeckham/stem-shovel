@@ -4,6 +4,11 @@ What changed in Stem Shovel, release by release, as a user would notice it. The 
 
 ## [Unreleased]
 
+### Fixed
+
+- **The home page's instruments play after a visit to Dawn.** Going to Dawn and back could leave the drum machine and the other instruments silent until the page was reloaded.
+- **The Dawn demo comes back with its song.** Returning to the home page could show an empty track in the Dawn demo and leave the demos below it blank.
+
 ## [0.309.0] - 2027-01-02
 
 Maintenance release with no user-visible changes.

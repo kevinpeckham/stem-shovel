@@ -3,6 +3,7 @@ import {
 	saveMetronomePreferences,
 } from "#lib/utils/metronomePreferences.js";
 import { claimPlayback, releasePlayback } from "#lib/audio/onlyOnePlays.js";
+import { whenContextCloses } from "#lib/audio/whenContextCloses.js";
 import { BPM_MAX, BPM_MIN, tapTempo } from "#lib/utils/tapTempo.js";
 import { startLookahead } from "./lookahead";
 
@@ -89,8 +90,15 @@ class MetronomeEngine {
 
 	/** Clicks in the host's context (the looper, docs/looper.md) instead of one of its own; `startAt` lines the clicks up with the host's bars. */
 	hostContext(ctx: AudioContext) {
+		if (this.#ctx === ctx && this.#hosted) return;
 		this.#ctx = ctx;
 		this.#hosted = true;
+		whenContextCloses(ctx, () => {
+			if (this.#ctx !== ctx) return;
+			this.stop();
+			this.#ctx = null;
+			this.#hosted = false;
+		});
 	}
 	/** Hosted, the metronome is the host's click: the host holds the playback claim. */
 	#hosted = false;

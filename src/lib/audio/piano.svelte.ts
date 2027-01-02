@@ -38,6 +38,7 @@ import {
 import type { PianoPresetData } from "#lib/val/PianoPresetSchema.js";
 import { createPianoFx, type PianoFx, type PianoFxSettings } from "./pianoFx";
 import { metronome } from "./metronome.svelte";
+import { whenContextCloses } from "./whenContextCloses";
 import { Arpeggiator } from "./arpeggiator.svelte";
 import { chordFromKey } from "#lib/utils/chordFromKey.js";
 import { playThroughSilentSwitch } from "./playThroughSilentSwitch";
@@ -476,6 +477,11 @@ export class PianoEngine {
 		this.#hosted = true;
 		this.#fx = createPianoFx(ctx, this.#fxSettings());
 		this.on = ctx.state === "running";
+		whenContextCloses(ctx, () => {
+			if (this.#ctx !== ctx) return;
+			this.#dropContext();
+			this.on = false;
+		});
 	}
 	/**
 	 * The voices before the effects, into a node of the Practice Amp's
@@ -489,6 +495,8 @@ export class PianoEngine {
 	/** The tap's level: the Volume slider, which otherwise sits on the master after the effects and would not reach the amp. */
 	#dryGain: GainNode | null = null;
 	tapDry(node: AudioNode | null) {
+		// Handing back a sound whose context has gone: nothing to undo, and no reason to open another.
+		if (!node && !this.#ctx) return;
 		const ctx = this.#graph();
 		const fx = this.#fx!;
 		if (this.#dryTap) {
@@ -653,6 +661,9 @@ export class PianoEngine {
 		this.#ctx = null;
 		this.#fx?.dispose();
 		this.#fx = null;
+		this.#dryTap = null;
+		this.#dryGain = null;
+		this.#capture = null;
 		this.#hosted = false;
 		this.#voices.clear();
 		this.#order = [];

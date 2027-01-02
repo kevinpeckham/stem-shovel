@@ -1,6 +1,7 @@
 import { inputSources, outputLatencyMs } from "#lib/audio/inputs.svelte.js";
 import { metronome } from "#lib/audio/metronome.svelte.js";
 import { chordPiano } from "#lib/audio/piano.svelte.js";
+import { whenContextCloses } from "#lib/audio/whenContextCloses.js";
 import { drumMachine } from "#lib/audio/drumMachine.svelte.js";
 import { playThroughSilentSwitch } from "#lib/audio/playThroughSilentSwitch.js";
 import { AMP_MODELS } from "#lib/constants/amp.js";
@@ -110,6 +111,19 @@ class AmpEngine {
 		this.#build(ctx);
 		this.#unlisten = inputSources.listen((source, node) => {
 			if (source === this.prefs.source && this.on) this.#take(node);
+		});
+		whenContextCloses(ctx, () => {
+			if (this.#ctx !== ctx) return;
+			void this.setOn(false);
+			this.#releaseChords();
+			this.#unlisten?.();
+			this.#unlisten = null;
+			this.#capture = null;
+			this.#chain = null;
+			this.#mute = null;
+			this.#inAnalyser = this.#outAnalyser = null;
+			this.#ctx = null;
+			this.#hosted = false;
 		});
 	}
 	/** The chain and the meters in a context; the output to its destination. */
