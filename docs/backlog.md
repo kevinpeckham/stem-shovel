@@ -34,6 +34,20 @@ Everything else is added by hand.
   chart's bars, and that it is a draft a member reviews, never saved
   unattended.
 
+- **An audit of the site's architecture, with Cloudflare Durable Objects
+  in mind** (Kevin, 2027-01-02; he has had some success with them on a
+  new project). List where the architecture strains today and ask, for
+  each, whether a Durable Object would do better than what is there or
+  than another remedy. Places to start: song and project chat, which poll
+  (docs/chat.md); Dawn, where two people on one song meet a conflict
+  rather than each other, real-time co-editing and presence being "left
+  for later" (docs/multitrack-recorder.md, "Collaboration"); the pages
+  that poll for a rendition or a chord reading; the jobs function's own
+  claims and retries; cold starts. Weigh the cost of a second platform
+  beside Vercel: sign-in and the three stages carried across, the
+  firewall, local development, what it costs to run. The result is a
+  document with a recommendation, not a migration.
+
 ## Offered, not asked for
 
 Noticed while working and put to Kevin; he has not said yes to any.

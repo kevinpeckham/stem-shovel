@@ -7,6 +7,22 @@ Newest at the top of each section; say where the lesson came from so
 the code can be found. Things the repo already documents as conventions
 belong in CLAUDE.md or docs/, not here.
 
+## The package round of 2027-01-02: TypeScript 7, oxfmt 0.84, jsdom 31, Dependabot
+
+- **TypeScript 7 works now, with two configurations.** svelte-check 4.8 reads Svelte files under TypeScript 7 through `@sveltejs/ts-content-mapper`, named under `contentMappers` in the tsconfig. Oxlint 1.99 refuses a tsconfig that has it ("requires --runExternalCode"; support is a draft, oxc-project/oxc#30721). So `tsconfig.svelte.json` carries the mapper for `bun run check`, and `tsconfig.json` with the stand-in `src/svelte-modules.d.ts` serves the linter. When Oxlint takes content mappers, fold the two back into one.
+- **A formatter can change what a page says.** oxfmt 0.84 broke long lines inside inline elements, and a line break there is a space: the Circle of Fifths' labels gained them. Comparing the compiled output of every reformatted component before and after found 3 of 199 that differed. Put such text in one expression.
+- **jsdom 31.3 captures pointers for real** and refuses a synthetic pointer's id, so `tests/setup-components.ts` stubs `setPointerCapture` and `releasePointerCapture` once for all. Its animation frames also wait on `setTimeout`: with fake timers, Svelte's `tick()` needs `shouldAdvanceTime: true`.
+- **Dependabot does not read `bun.lock` version 2**, so GitHub shows only direct dependencies: 5 alerts where `bun audit` listed 64. Trust `bun audit`.
+- **The dev server must be restarted after an upgrade.** It restarts itself on a changed `package.json`, but inside the same process, where modules already loaded stay loaded: every page answered 500 ("does not provide an export named …") until the unit was restarted. Jobs go to port 5173 in dev, so a second dev server's renditions wait on that one too.
+
+## A Svelte keyed each that grows while it mounts can break the page for good (2027-01-02)
+
+The home page's Dawn demo mounted `StudioTimeline` on the engine's empty song and loaded the real one in `onMount`, so the ruler went from 30 ticks to 89 in the same flush. On a first visit that works. On a return to the page, with the component's code already imported, Svelte (5.63, and the version before it) threw "Cannot read properties of undefined (reading 'e')" from `reconcile` in `each.js`, over and over: the timeline stayed on the empty song and the page's later updates, the demos below included, never landed. Waiting for the navigation with `settled()` did not help. Drawing the timeline only once its data is in did. To find which each it is, rewrite `each.js` in flight with Playwright's `page.route` and log the anchor's parent.
+
+## A closed `AudioContext` does not throw (2027-01-02)
+
+Every node made in one is accepted with a console warning ("… is not useful when context is closed"), `resume()` only rejects, and `currentTime` stands still, so an engine holding one looks like it is running. An instrument lent a host's context must hear it close (`statechange`, then `state === "closed"`): `audio/whenContextCloses.ts`.
+
 ## An engine that keeps its `AudioContext` before the awaits that build on it is stuck after one failed start (2026-12-16)
 
 From Sentry STEM-SHOVEL-2M: a visitor's request for
@@ -4347,7 +4363,7 @@ answer appended), stem-bench REPORT.md, results/study32{,b}.json.
 
 `vite-plus` pins its own Vite build through two aliases in package.json: `"vite": "npm:@voidzero-dev/vite-plus-core@<version>"` in devDependencies and again under the overrides. `bun add vite-plus@1.3.0` bumps `vite-plus` and `@voidzero-dev/vite-plus-core` but not those alias strings, and `vp build` then refuses to run ("Expected @voidzero-dev/vite-plus-core@1.3.0, but found 1.1.0 at node_modules/vite/package.json. Run `vp migrate`"). Vitest, lint and svelte-check ran fine on the mismatch, so only the build caught it. Change the two alias lines to the new version (or run `vp migrate`) and `bun install`. Then the dev server, and only the dev server, failed with SvelteKit's `vite_ssr_environment_not_runnable` ("must be a `RunnableDevEnvironment`"): `bun install` had left a second copy of the core at `node_modules/vite-plus/node_modules/vite`, so the `vp` CLI ran one Vite and SvelteKit imported another, and the `instanceof` check behind that error fails across two instances (SvelteKit's runner.js says as much). The build, Vitest, lint and svelte-check were all fine with it. `rm -rf node_modules && bun install` left one copy and the dev server came back; check `ls node_modules/vite-plus/node_modules` after any vite-plus bump. Surfaced updating the packages after Dependabot's Vitest advisory.
 
-## TypeScript 7 is not for this stack yet (2026-10-22)
+## TypeScript 7 is not for this stack yet (2026-10-22; it is since 2027-01-02, see the top)
 
 `typescript@7.0.2` on npm is the Go compiler: a `tsc` binary per platform (`@typescript/typescript-linux-x64` and sixteen siblings) and not the JavaScript API that tooling loads. With it installed, `bun run check` and `bun run lint` both died before doing anything, in Vite's config hook ("Cannot read properties of undefined (reading 'readFile')": something in SvelteKit's or vite-plugin-svelte's config resolution reaches for `ts.sys`, which is not there). The peer ranges say as much: svelte-check 4.7.7 wants `^5 || ^6`, @sveltejs/kit 3.1 `^6`; only vite-plus's core admits `^7`. Reverted to 6.0.3. Try again when svelte-check and kit declare 7 in their peers (`npm view svelte-check peerDependencies`).
 

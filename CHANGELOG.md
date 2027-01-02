@@ -10,7 +10,14 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ### Fixed
 
+- **The instruments play again after a visit to Dawn or the Looper.** Both build the drum machine, metronome, piano, chord player and amp in their own audio context and close it (Dawn as its page is left, either on a start that failed); the instruments kept the closed context and ran in silence until a reload (Kevin, the home page's drum machine). Each now lets go of a host's context as it closes (`audio/whenContextCloses.ts`) and makes its own at the next sound.
+- **The home page's Dawn demo shows its song on the way back from another page.** It drew an empty "Track 1" and stopped the demos below it from loading: the timeline grew while it was still mounting, which Svelte's keyed each does not survive there. `StudioDemo.svelte` now draws the timeline once the engine holds the song.
 - **The footer's copyright year follows the date** instead of staying at 2026.
+
+### Technical
+
+- **TypeScript 7.1, vite-plus 1.12, SvelteKit 3.7, Svelte 5.63** and the quarter's minor and patch releases of the rest. svelte-check reads `tsconfig.svelte.json`, which adds Svelte's content mapper; the linter keeps `tsconfig.json` and a stand-in for `*.svelte` imports (FINDINGS.md, 2027-01-02).
+- **`bun audit` from 64 advisories to 40**, the critical one gone. The rest sit behind another package's own version range. Held back: `@vercel/blob` 3, Fallow 4, the barmark family, Verovio 6.5.
 
 ## [0.309.0] - 2027-01-02
 
