@@ -1,0 +1,7 @@
+{
+	// What `bun run check` reads: tsconfig.json, with the mapper that lets TypeScript 7 read
+	// .svelte files. Apart because Oxlint refuses a config that has one (src/svelte-modules.d.ts).
+	"extends": "./tsconfig.json",
+	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
+	"exclude": ["src/svelte-modules.d.ts"]
+}
