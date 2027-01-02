@@ -121,7 +121,7 @@
 	</div>
 
 	<div class="flex flex-wrap items-center gap-x-4 text-12px mb-3">
-		<div class="opacity-70">© 2026 Lightning Jar. All rights reserved.</div>
+		<div class="opacity-70">© {new Date().getFullYear()} Lightning Jar. All rights reserved.</div>
 		<a
 			class="underline underline-offset-4 opacity-70 hover-opacity-100 hover-text-accent"
 			href="/docs/privacy-policy">Privacy</a

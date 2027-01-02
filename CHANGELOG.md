@@ -8,6 +8,10 @@ Releases are cut with the `/release` skill (see `.claude/skills/release/SKILL.md
 
 ## [Unreleased]
 
+### Fixed
+
+- **The footer's copyright year follows the date** instead of staying at 2026.
+
 ## [0.309.0] - 2027-01-02
 
 ### Added
