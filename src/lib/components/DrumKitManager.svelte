@@ -183,12 +183,15 @@
 		<button
 			class="device-button-xs px-3 border shrink-0"
 			type="submit"
-			disabled={creating || full || !newName.trim()}>{creating ? "Making…" : "Make kit"}</button
+			disabled={creating || full || !newName.trim()}
 		>
+			{creating ? "Making…" : "Make kit"}
+		</button>
 	</form>
 	{#if full}
 		<p class="text-12px opacity-70">
-			This account has {MAX_DRUM_KITS_PER_ACCOUNT} kits, as many as it can hold; delete one to make another.
+			This account has {MAX_DRUM_KITS_PER_ACCOUNT} kits, as many as it can hold; delete one to make
+			another.
 		</p>
 	{/if}
 	{#if kits.length === 0}
@@ -215,10 +218,13 @@
 						></span>
 						{k.name}
 					</button>
-					<span class="text-12px opacity-60 tabular-nums"
-						>{#if k.builtin}built in · {voicesFilled(k)} replaced{:else}{voicesFilled(k)} of {DRUM_VOICES.length}
-							drums{/if}</span
-					>
+					<span class="text-12px opacity-60 tabular-nums">
+						{#if k.builtin}
+							built in · {voicesFilled(k)} replaced
+						{:else}
+							{voicesFilled(k)} of {DRUM_VOICES.length} drums
+						{/if}
+					</span>
 					{#if !k.builtin}
 						<button
 							class="opacity-70 hover-opacity-100 inline-grid place-items-center w-6 h-6 text-14px shrink-0"
@@ -253,15 +259,14 @@
 									{:else if s}
 										<span class="truncate">{s.filename}</span>
 										<!-- the file's facts and its provenance (docs/drum-machine.md, "Custom kits") -->
-										<span class="truncate opacity-80"
-											>{formatOf(s)} · {formatBytes(s.sizeBytes)} · {formatDate(
-												s.createdAt,
-											)}{s.uploadedBy ? ` by ${s.uploadedBy}` : ""}</span
-										>
+										<span class="truncate opacity-80">
+											{formatOf(s)} · {formatBytes(s.sizeBytes)} ·
+											{formatDate(s.createdAt)}{s.uploadedBy ? ` by ${s.uploadedBy}` : ""}
+										</span>
 										<span class="flex items-center gap-1 min-w-0">
-											<span class="truncate {s.source ? '' : 'opacity-60'}"
-												>Source: {s.source || "not noted"}</span
-											>
+											<span class="truncate {s.source ? '' : 'opacity-60'}">
+												Source: {s.source || "not noted"}
+											</span>
 											<button
 												class="opacity-70 hover-opacity-100 inline-grid place-items-center w-5 h-5 text-12px shrink-0"
 												type="button"
@@ -274,9 +279,10 @@
 										</span>
 									{:else if k.builtin && isOverridableKit(k.id)}
 										<span>the built-in file</span>
-										<span class="truncate opacity-80"
-											>WAV · {BUILTIN_SAMPLE_FILES[k.id][v.id]}.wav · Source: {BUILTIN_SAMPLES_SOURCE}</span
-										>
+										<span class="truncate opacity-80">
+											WAV · {BUILTIN_SAMPLE_FILES[k.id][v.id]}.wav · Source:
+											{BUILTIN_SAMPLES_SOURCE}
+										</span>
 									{:else}
 										<span>no file (silent)</span>
 									{/if}
@@ -311,9 +317,11 @@
 										<button
 											class="opacity-70 hover-opacity-100 inline-grid place-items-center w-6 h-6 text-14px"
 											type="button"
-											title={k.builtin
-												? "Remove the replacement (back to the built-in file)"
-												: "Remove the file (the drum goes silent)"}
+											title={
+												k.builtin
+													? "Remove the replacement (back to the built-in file)"
+													: "Remove the file (the drum goes silent)"
+											}
 											aria-label="Remove the {v.label} of {k.name}"
 											onclick={() => void removeSample(k, s)}
 										>

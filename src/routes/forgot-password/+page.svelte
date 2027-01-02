@@ -36,8 +36,8 @@
 	{#if sent}
 		<section class="max-w-sm surface px-5 py-4">
 			<p class="text-15px">
-				If <strong>{email}</strong> has an account, a reset link is on its way. It works once and expires
-				in an hour.
+				If <strong>{email}</strong> has an account, a reset link is on its way. It works once and
+				expires in an hour.
 			</p>
 		</section>
 	{:else}
@@ -48,9 +48,9 @@
 			</label>
 			{#if error}<p class="text-sm text-red-400">{error}</p>{/if}
 			<div class="flex items-center gap-4">
-				<button class="button-accent" disabled={busy}
-					>{busy ? "Sending…" : "Send reset link"}</button
-				>
+				<button class="button-accent" disabled={busy}>
+					{busy ? "Sending…" : "Send reset link"}
+				</button>
 				<a class="text-sm link-dim" href="/sign-in">Back to sign in</a>
 			</div>
 		</form>

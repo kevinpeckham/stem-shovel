@@ -293,8 +293,10 @@
 						? 'bg-blue-300 text-oxford border-blue-300'
 						: 'opacity-80'}"
 					aria-pressed={filter === chip.id}
-					onclick={() => (filter = chip.id)}>{chip.label} ({chip.count})</button
+					onclick={() => (filter = chip.id)}
 				>
+					{chip.label} ({chip.count})
+				</button>
 			{/each}
 		</div>
 	{/if}
@@ -315,10 +317,10 @@
 	{/if}
 	{#if ready.length === 0 && readyScores.length === 0 && jobs.length === 0}
 		<p class="opacity-70 text-14px">
-			No {scoresApart ? "other " : ""}attachments yet.{#if canEdit}{" "}Upload a chart, a photo, a
-				scrap of audio for the band to hear, a text file, a MIDI file{projectView
-					? ", for the project or to attach to a song later"
-					: ""}.{/if}
+			No {scoresApart ? "other " : ""}attachments yet.{#if canEdit}
+				{" "}Upload a chart, a photo, a scrap of audio for the band to hear, a text file, a MIDI
+				file{projectView ? ", for the project or to attach to a song later" : ""}.
+			{/if}
 		</p>
 	{:else}
 		<ul
@@ -342,9 +344,9 @@
 								{nameOf(s)}
 							</h3>
 							{#if projectView && s.song}
-								<a class="text-12px link-dim truncate" href={songHref?.(s.song) ?? "#"}
-									>{s.song.title}</a
-								>
+								<a class="text-12px link-dim truncate" href={songHref?.(s.song) ?? "#"}>
+									{s.song.title}
+								</a>
 							{/if}
 							<p class="text-11px opacity-60 truncate">{formatBytes(s.sizeBytes)} · score</p>
 						</div>
@@ -438,8 +440,10 @@
 							<button
 								class="button button-xs justify-self-start"
 								type="button"
-								onclick={() => (attaching = null)}>Cancel</button
+								onclick={() => (attaching = null)}
 							>
+								Cancel
+							</button>
 						</label>
 					{:else if editing === f.id}
 						<form
@@ -462,17 +466,20 @@
 								maxlength="1000"
 								placeholder="Description (optional)"
 								aria-label="Description"
-								bind:value={draftDescription}></textarea>
+								bind:value={draftDescription}
+							></textarea>
 							<div class="flex gap-2">
-								<button class="button button-xs" type="submit" disabled={saving}
-									>{saving ? "Saving…" : "Save"}</button
-								>
+								<button class="button button-xs" type="submit" disabled={saving}>
+									{saving ? "Saving…" : "Save"}
+								</button>
 								<button
 									class="button button-xs"
 									type="button"
 									onclick={() => (editing = null)}
-									disabled={saving}>Cancel</button
+									disabled={saving}
 								>
+									Cancel
+								</button>
 							</div>
 						</form>
 					{:else}
@@ -482,9 +489,9 @@
 							</h3>
 							{#if projectView}
 								{#if f.song}
-									<a class="text-12px link-dim truncate" href={songHref?.(f.song) ?? "#"}
-										>{f.song.title}</a
-									>
+									<a class="text-12px link-dim truncate" href={songHref?.(f.song) ?? "#"}>
+										{f.song.title}
+									</a>
 								{:else}
 									<span class="text-12px opacity-60">the project</span>
 								{/if}

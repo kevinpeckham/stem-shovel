@@ -54,20 +54,24 @@
 	>
 		<div class="flex items-baseline justify-between gap-3">
 			<h2 class="font-600">
-				<span class="text-12px opacity-60 mr-2"
-					>Step {tutorial.index + 1} of {TUTORIAL_STEPS.length}</span
-				>{step.title}
-				{#if done}<span
+				<span class="text-12px opacity-60 mr-2">
+					Step {tutorial.index + 1} of {TUTORIAL_STEPS.length}
+				</span>{step.title}
+				{#if done}
+					<span
 						class="i-ph-check-circle-fill ml-1 inline-block align-[-2px] text-green-400"
 						aria-label="done"
-					></span>{/if}
+					></span>
+				{/if}
 			</h2>
 			<button
 				class="button button-xs shrink-0"
 				type="button"
 				onclick={() => tutorial.stop()}
-				aria-label="Close the tutorial">Close</button
+				aria-label="Close the tutorial"
 			>
+				Close
+			</button>
 		</div>
 		<p class="mt-2 text-14px leading-relaxed opacity-90 max-w-prose">{step.text}</p>
 		<div class="mt-3 flex flex-wrap items-center gap-2">
@@ -75,20 +79,26 @@
 				class="button button-sm"
 				type="button"
 				disabled={tutorial.index === 0}
-				onclick={() => tutorial.back()}>Back</button
+				onclick={() => tutorial.back()}
 			>
+				Back
+			</button>
 			{#if tutorial.last}
 				<button
 					class="button button-sm button-accent-solid"
 					type="button"
-					onclick={() => tutorial.stop()}>Done</button
+					onclick={() => tutorial.stop()}
 				>
+					Done
+				</button>
 			{:else}
 				<button
 					class="button button-sm {done ? 'button-accent-solid' : ''}"
 					type="button"
-					onclick={() => tutorial.next()}>Next</button
+					onclick={() => tutorial.next()}
 				>
+					Next
+				</button>
 			{/if}
 			{#if (step.cells || step.control) && step.control !== "keep" && !done}
 				<button class="button button-sm ml-auto" type="button" onclick={doIt}>Do it for me</button>

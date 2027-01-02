@@ -67,12 +67,14 @@
 					<span
 						class="rounded border px-2 py-0.5 text-11px uppercase tracking-wider {available
 							? 'border-green-400/60 text-green-400'
-							: 'border-accent/60 text-accent'}">{availability}</span
+							: 'border-accent/60 text-accent'}"
 					>
+						{availability}
+					</span>
 				</div>
 				<p class="font-mono tabular-nums">
 					<span class="text-40px leading-none text-white">{price}</span>
-					<span class="text-dim"> / month</span>
+					<span class="text-dim">/ month</span>
 				</p>
 				<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm border-t border-white/10 pt-4">
 					{#each ROWS as row (row.label)}
@@ -90,9 +92,8 @@
 						{:else}
 							<a class="button-accent-solid button-sm" href="/waitlist">Join the Waitlist</a>
 							<p class="mt-2 text-13px opacity-80">
-								No credit card required. Have an invite code? <a class="link-dim" href="/sign-up"
-									>Sign Up</a
-								>.
+								No credit card required. Have an invite code?
+								<a class="link-dim" href="/sign-up">Sign Up</a>.
 							</p>
 						{/if}
 					{:else}

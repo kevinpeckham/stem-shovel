@@ -637,26 +637,7 @@
 <svelte:window {onkeydown} {onkeyup} {onblur} />
 
 <div
-	class="
-		@container
-		device-chrome
-		gap-3
-		grid
-		max-w-full
-		overflow-x-hidden
-		pb-12
-		px-2
-		py-3
-		relative
-		w-full
-		@sm-px-3
-		@sm-py-4
-		@xl-gap-x-4
-		@xl-gap-y-4
-		@xl-pr-5
-		@xl-pl-10
-		@2xl-px-5
-		@xl-pt-5"
+	class="@container device-chrome gap-3 grid max-w-full overflow-x-hidden pb-12 px-2 py-3 relative w-full @sm-px-3 @sm-py-4 @xl-gap-x-4 @xl-gap-y-4 @xl-pr-5 @xl-pl-10 @2xl-px-5 @xl-pt-5"
 	aria-label="Piano"
 >
 	<!-- container queries guides for dev -->
@@ -690,15 +671,16 @@
 					<span>· {piano.tier === "hires" ? "hi-res" : "standard"} samples</span>
 				{/if}
 				{#if !piano.on}
-					<span
-						>· {piano.starting ? "starting…" : "off"}{#if piano.wake}
-							· audio {piano.wake.state} at {piano.wake.seconds.toFixed(1)} s{/if}</span
-					>
+					<span>
+						· {piano.starting ? "starting…" : "off"}{#if piano.wake}
+							· audio {piano.wake.state} at {piano.wake.seconds.toFixed(1)} s
+						{/if}
+					</span>
 				{/if}
 				{#if piano.arpeggiator.on}
-					<span class="text-accent"
-						>· arp{piano.arpeggiator.latched !== null ? " (latched)" : ""}</span
-					>
+					<span class="text-accent">
+						· arp{piano.arpeggiator.latched !== null ? " (latched)" : ""}
+					</span>
 				{/if}
 				{#if piano.midi.status === "on"}
 					<span>· MIDI: {piano.midi.inputs.join(", ") || "no inputs"}</span>
@@ -798,9 +780,11 @@
 						class="grid h-6 w-6 shrink-0 place-items-center rounded border border-current/30 text-sky-300 enabled:hover:bg-white/10 disabled:opacity-20"
 						type="button"
 						disabled={!find.found}
-						title={find.found
-							? `Next inversion (${find.found.inversion + 1} of ${find.found.positions}; ↑ and ↓ in the field)`
-							: "Type a chord's name to step through its inversions"}
+						title={
+							find.found
+								? `Next inversion (${find.found.inversion + 1} of ${find.found.positions}; ↑ and ↓ in the field)`
+								: "Type a chord's name to step through its inversions"
+						}
 						aria-label="Next inversion"
 						onclick={() => stepInversion(1)}
 					>
@@ -810,9 +794,9 @@
 						class="grid h-6 w-6 shrink-0 place-items-center rounded border border-current/30 text-sky-300 enabled:hover:bg-white/10 disabled:opacity-20"
 						type="button"
 						disabled={!find.found}
-						title={find.found
-							? `Play ${find.found.name} (Enter)`
-							: "Type a chord's name to play it"}
+						title={
+							find.found ? `Play ${find.found.name} (Enter)` : "Type a chord's name to play it"
+						}
 						aria-label={find.found ? `Play ${find.found.name}` : "Play the chord"}
 						onclick={() => void playFound()}
 					>
@@ -826,17 +810,7 @@
 	<div class="grid grid-cols-1 gap-x-3 gap-y-4 max-w-full overflow-x-hidden @xl-flex">
 		<!-- the controls -->
 		<div
-			class="
-		  grid-cols-[auto_1fr_auto_auto]
-			gap-2
-		 	w-full
-			grid
-			place-content-start
-			@xl-grid-cols-[auto_1fr_auto_auto_auto]
-
-			@2xl-grid-cols-[auto_1fr_auto_auto_auto_auto_auto]
-			@3xl-gap-3
-			@4xl-grid-cols-[auto_auto_auto_auto_auto_auto_auto_auto_1fr]"
+			class="grid-cols-[auto_1fr_auto_auto] gap-2 w-full grid place-content-start @xl-grid-cols-[auto_1fr_auto_auto_auto] @2xl-grid-cols-[auto_1fr_auto_auto_auto_auto_auto] @3xl-gap-3 @4xl-grid-cols-[auto_auto_auto_auto_auto_auto_auto_auto_1fr]"
 		>
 			<!-- power -->
 			<!-- The switch shows at every width (iOS wakes the audio from it, docs/piano.md); the label from the widest. -->
@@ -885,8 +859,10 @@
 						disabled={piano.octave <= PIANO_OCTAVE_MIN}
 						aria-label="Octave down"
 						title="Octave down (arrow down)"
-						onclick={() => piano.setOctave(piano.octave - 1)}>−</button
+						onclick={() => piano.setOctave(piano.octave - 1)}
 					>
+						−
+					</button>
 					<span
 						class="
 							bg-dark
@@ -903,16 +879,20 @@
 							@4xl-h-28px
 							@4xl-min-w-9
 							@4xl-text-14px
-							{piano.on ? 'text-blue-100/90' : 'text-blue-100/20'} font-500">C{piano.octave}</span
+							{piano.on ? 'text-blue-100/90' : 'text-blue-100/20'} font-500"
 					>
+						C{piano.octave}
+					</span>
 					<button
 						class="min-w-8 device-button-sm px-2 @xl-px-3 @4xl-min-w-8 @4xl-device-button-xs"
 						type="button"
 						disabled={piano.octave >= PIANO_OCTAVE_MAX}
 						aria-label="Octave up"
 						title="Octave up (arrow up)"
-						onclick={() => piano.setOctave(piano.octave + 1)}>+</button
+						onclick={() => piano.setOctave(piano.octave + 1)}
 					>
+						+
+					</button>
 				</div>
 			</div>
 
@@ -1043,9 +1023,11 @@
 							type="button"
 							aria-pressed={piano.labels}
 							aria-label="Keyboard letters on the keys"
-							title={piano.labels
-								? "Hide the computer-key letters on the keys"
-								: "Show the computer-key letters on the keys"}
+							title={
+								piano.labels
+									? "Hide the computer-key letters on the keys"
+									: "Show the computer-key letters on the keys"
+							}
 							onclick={() => piano.setLabels(!piano.labels)}
 						>
 							<span class="i-ph-keyboard text-14px" aria-hidden="true"></span>
@@ -1072,9 +1054,11 @@
 							<div class="device-button-group-label text-dark sr-only">Metronome</div>
 							<ContextMenu
 								ariaLabel="Metronome"
-								title={metronome.running
-									? `Metronome running at ${metronome.bpm} bpm`
-									: "Metronome: tempo, tap and start"}
+								title={
+									metronome.running
+										? `Metronome running at ${metronome.bpm} bpm`
+										: "Metronome: tempo, tap and start"
+								}
 								iconClass="i-ph-metronome"
 								position="bottom left"
 								buttonBaseClasses="device-button-xs"
@@ -1108,21 +1092,9 @@
 
 			<!-- volume -->
 			<label
-				class="
-					hidden
-					w-36
-					@4xl-grid
-					@4xl-grid-cols-1
-					@4xl-grid-rows-[auto_28px]
-					@4xl-h-57.25px
-					@4xl-max-w-280px
-					@4xl-ml-auto
-					@4xl-w-auto"
+				class="hidden w-36 @4xl-grid @4xl-grid-cols-1 @4xl-grid-rows-[auto_28px] @4xl-h-57.25px @4xl-max-w-280px @4xl-ml-auto @4xl-w-auto"
 			>
-				<span
-					class="
-					@4xl-device-button-group-label">Volume</span
-				>
+				<span class="@4xl-device-button-group-label">Volume</span>
 				<div class="flex items-center h-28px">
 					<!-- {Math.round(piano.volume * 100)}% -->
 					{@render volumeSlider()}
@@ -1158,9 +1130,11 @@
 					: 'top-0 flex-col justify-end pb-2'} {key.black
 					? `z-10 ${vertical ? 'w-62% rounded-r' : 'h-60% rounded-b'} ${on ? 'bg-accent text-oxford' : guided ? 'bg-sky-500 text-oxford' : outKey ? 'bg-slate-800 text-slate-500' : 'bg-slate-900 text-slate-300 hover-bg-slate-800'}`
 					: `${vertical ? 'w-full rounded-r-md' : 'h-full rounded-b-md'} ${on ? 'bg-accent text-oxford' : guided ? 'bg-sky-300 text-oxford' : outKey ? 'bg-slate-300 text-slate-500' : 'bg-slate-100 text-slate-500 hover-bg-white'}`}"
-				style={vertical
-					? `top: ${100 - key.left - key.width}%; height: ${key.width}%`
-					: `left: ${key.left}%; width: ${key.width}%`}
+				style={
+					vertical
+						? `top: ${100 - key.left - key.width}%; height: ${key.width}%`
+						: `left: ${key.left}%; width: ${key.width}%`
+				}
 				type="button"
 				data-note={key.midi}
 				data-guide={guided ? "" : undefined}
@@ -1191,12 +1165,14 @@
 						class="block h-3 leading-4 mb-2 {key.black
 							? 'text-blue-400'
 							: 'text-blue-400'} {degree === 1 || key.label === '1' ? '!text-purple-500' : ''}"
-						>{degree !== null ? degree : piano.labels ? key.label : ""}</span
 					>
+						{degree !== null ? degree : piano.labels ? key.label : ""}
+					</span>
 					<span
 						class="block h-4 text-10px leading-3 absolute top-2 w-full text-center text-blue-900"
-						>{key.midi % 12 === 0 ? noteLabel(key.midi) : ""}</span
 					>
+						{key.midi % 12 === 0 ? noteLabel(key.midi) : ""}
+					</span>
 				{/if}
 			</button>
 		{/each}
@@ -1208,25 +1184,27 @@
 			type="button"
 			aria-pressed={hiresState === "on"}
 			disabled={hiresState !== "off"}
-			title={hiresState === "on"
-				? piano.flac === false
-					? "The full samples are in: six velocity layers and the release samples, as mp3 (this browser does not decode FLAC)"
-					: "The lossless samples are in: six velocity layers and the release samples"
-				: piano.instrument !== "grand"
-					? "The Grand Piano's fullest samples; pressing this chooses the Grand Piano"
-					: hiresCached
-						? "The fullest samples, kept from last time (no download)"
-						: piano.flac === false
-							? `Download the fullest samples, ${mb(hiresBytes)}, once, as mp3 (this browser does not decode FLAC); the browser keeps them for next time`
-							: `Download the lossless samples, ${mb(hiresBytes)}, once; the browser keeps them for next time`}
+			title={
+				hiresState === "on"
+					? piano.flac === false
+						? "The full samples are in: six velocity layers and the release samples, as mp3 (this browser does not decode FLAC)"
+						: "The lossless samples are in: six velocity layers and the release samples"
+					: piano.instrument !== "grand"
+						? "The Grand Piano's fullest samples; pressing this chooses the Grand Piano"
+						: hiresCached
+							? "The fullest samples, kept from last time (no download)"
+							: piano.flac === false
+								? `Download the fullest samples, ${mb(hiresBytes)}, once, as mp3 (this browser does not decode FLAC); the browser keeps them for next time`
+								: `Download the lossless samples, ${mb(hiresBytes)}, once; the browser keeps them for next time`
+			}
 			onclick={() => piano.enableHires()}
 		>
 			<span
 				class={hiresState === "loading" ? "i-ph-circle-notch animate-spin" : "i-ph-file-audio-fill"}
 				aria-hidden="true"
 			></span>
-			<span class=""
-				>{hiresState === "on"
+			<span class="">
+				{hiresState === "on"
 					? "High Fidelity Enabled"
 					: hiresState === "loading"
 						? `High Fidelity ${percent(piano.loadingTiers.hires)}`
@@ -1338,19 +1316,23 @@
 				: ''}"
 			type="button"
 			aria-pressed={piano.arpeggiator.on}
-			title={(piano.arpeggiator.on
-				? "Arpeggiator on: held keys play one at a time; click to play them together"
-				: "Arpeggiator: held keys play one at a time in time with the tempo") +
+			title={
+				(piano.arpeggiator.on
+					? "Arpeggiator on: held keys play one at a time; click to play them together"
+					: "Arpeggiator: held keys play one at a time in time with the tempo") +
 				(piano.arpeggiator.latch
 					? "; latched (double-click to unlatch)"
-					: "; double-click to latch it on")}
+					: "; double-click to latch it on")
+			}
 			aria-label="Arpeggiator"
 			onclick={arpClick}
 		>
 			<span
-				class={piano.arpeggiator.on && piano.arpeggiator.latch
-					? "i-ph-lock-simple-fill"
-					: "i-ph-wave-sawtooth-bold"}
+				class={
+					piano.arpeggiator.on && piano.arpeggiator.latch
+						? "i-ph-lock-simple-fill"
+						: "i-ph-wave-sawtooth-bold"
+				}
 				aria-hidden="true"
 			></span>
 			<span class="hidden @5xl-inline">Arp</span>
@@ -1361,7 +1343,7 @@
 		<div class="px-3 pt-3 grid gap-3 text-blue-100/90">
 			<div class="grid grid-cols-2 gap-3">
 				<div>
-					<span class="block mb-2">Key <InfoTip text="The song's key" /> </span>
+					<span class="block mb-2">Key <InfoTip text="The song's key" /></span>
 					<ComboBox
 						ariaLabel="Key"
 						clearDefaultButtonClasses={true}
@@ -1373,9 +1355,9 @@
 					/>
 				</div>
 				<div>
-					<span class="block mb-2"
-						>Scale <InfoTip text="The scale for the arpeggiations to follow." /></span
-					>
+					<span class="block mb-2">
+						Scale <InfoTip text="The scale for the arpeggiations to follow." />
+					</span>
 					<ComboBox
 						ariaLabel="Scale"
 						clearDefaultButtonClasses={true}
@@ -1423,16 +1405,20 @@
 				type="button"
 				aria-pressed={activeSlot === n - 1}
 				aria-label="Preset {n}{p ? `: ${p.name}` : ' (empty)'}"
-				title={p
-					? `${p.name} (⌘-click or hold to save here)`
-					: `Empty preset ${n}: click to save the sound here`}
+				title={
+					p
+						? `${p.name} (⌘-click or hold to save here)`
+						: `Empty preset ${n}: click to save the sound here`
+				}
 				onclick={(e) => slotClick(e, n)}
 				onpointerdown={holdStart}
 				onpointerup={holdEnd}
 				onpointerleave={holdEnd}
 				onpointercancel={holdEnd}
-				oncontextmenu={(e) => e.preventDefault()}>{n}</button
+				oncontextmenu={(e) => e.preventDefault()}
 			>
+				{n}
+			</button>
 		{/each}
 	{/snippet}
 
@@ -1467,8 +1453,10 @@
 								class="device-button-xs w-8 border {saveSlot === n ? 'text-accent' : ''}"
 								type="button"
 								aria-pressed={saveSlot === n}
-								onclick={() => (saveSlot = saveSlot === n ? null : n)}>{n}</button
+								onclick={() => (saveSlot = saveSlot === n ? null : n)}
 							>
+								{n}
+							</button>
 						{/each}
 					</div>
 				</div>
@@ -1477,19 +1465,24 @@
 						class="device-button-xs px-3 border"
 						type="submit"
 						disabled={saving || (!account?.canEdit && !saveSlot)}
-						title={account?.canEdit
-							? "Keep the sound as a preset in the account"
-							: "Keep the sound on this slot in this browser"}
-						>{account?.canEdit ? "Save" : "Save in this browser"}</button
+						title={
+							account?.canEdit
+								? "Keep the sound as a preset in the account"
+								: "Keep the sound on this slot in this browser"
+						}
 					>
+						{account?.canEdit ? "Save" : "Save in this browser"}
+					</button>
 					{#if presetAdmin}
 						<button
 							class="device-button-xs px-3 border"
 							type="button"
 							disabled={saving || !saveSlot}
 							title="What every visitor's button holds until they save their own"
-							onclick={() => void saveSitePreset()}>Save as site default</button
+							onclick={() => void saveSitePreset()}
 						>
+							Save as site default
+						</button>
 					{/if}
 					<button
 						class="device-button-xs px-3 border"
@@ -1529,15 +1522,13 @@
 										: ''}"
 									type="button"
 									title="Load this preset"
-									onclick={() => loadPreset(p)}>{p.name}</button
+									onclick={() => loadPreset(p)}
 								>
-								<span class="text-11px opacity-50"
-									>{p.source === "site"
-										? "site"
-										: p.source === "browser"
-											? "this browser"
-											: ""}</span
-								>
+									{p.name}
+								</button>
+								<span class="text-11px opacity-50">
+									{p.source === "site" ? "site" : p.source === "browser" ? "this browser" : ""}
+								</span>
 								<button
 									class="opacity-70 hover-opacity-100 inline-grid place-items-center w-6 h-6 text-14px shrink-0"
 									type="button"
@@ -1590,8 +1581,10 @@
 										class="flex-1 min-w-0 text-left truncate hover-text-accent"
 										type="button"
 										title="Load the site's preset"
-										onclick={() => loadPreset(p)}>{p.name}</button
+										onclick={() => loadPreset(p)}
 									>
+										{p.name}
+									</button>
 								{:else}
 									<span class="flex-1 opacity-50">empty</span>
 								{/if}
@@ -1677,8 +1670,10 @@
 										: ''}"
 									type="button"
 									title="Load this preset"
-									onclick={() => loadPreset(p)}>{p.name}</button
+									onclick={() => loadPreset(p)}
 								>
+									{p.name}
+								</button>
 								{#if account.canEdit}
 									<div class="w-14 shrink-0" title="The button this preset sits on">
 										<ComboBox
@@ -1794,8 +1789,10 @@
 					aria-pressed={piano.dots}
 					disabled={!piano.key}
 					title="Mark the keys in the key, the root stronger"
-					onclick={() => piano.setDots(!piano.dots)}>Dots</button
+					onclick={() => piano.setDots(!piano.dots)}
 				>
+					Dots
+				</button>
 			</div>
 			<!-- toggle numbers -->
 			<div>
@@ -1808,8 +1805,10 @@
 					aria-pressed={piano.degrees}
 					disabled={!piano.key}
 					title="Number the keys by their degree in the key"
-					onclick={() => piano.setDegrees(!piano.degrees)}>1–7</button
+					onclick={() => piano.setDegrees(!piano.degrees)}
 				>
+					1–7
+				</button>
 			</div>
 
 			<hr class="border-current/10 col-span-full" />
@@ -1834,9 +1833,11 @@
 			<button
 				class="text-accent {buttonClasses}"
 				type="button"
-				title={piano.midi.inputs.length
-					? `Listening to ${piano.midi.inputs.join(", ")}`
-					: "Listening; plug a controller in"}
+				title={
+					piano.midi.inputs.length
+						? `Listening to ${piano.midi.inputs.join(", ")}`
+						: "Listening; plug a controller in"
+				}
 				onclick={() => piano.disconnectMidi()}
 			>
 				<span class="i-ph-usb" aria-hidden="true"></span>
@@ -1850,9 +1851,9 @@
 				onclick={() => void piano.connectMidi()}
 			>
 				<span class="i-ph-usb" aria-hidden="true"></span>
-				<span class=""
-					>{piano.midi.status === "denied" ? "MIDI refused" : "Enable MIDI Control"}</span
-				>
+				<span class="">
+					{piano.midi.status === "denied" ? "MIDI refused" : "Enable MIDI Control"}
+				</span>
 			</button>
 		{/if}
 	{/snippet}

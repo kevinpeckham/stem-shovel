@@ -69,7 +69,8 @@
 				maxlength={DEMO_NOTES_MAX}
 				placeholder="What this take is, what to listen for"
 				{...fields.notes.as("text", target.notes)}
-				defaultValue={target.notes}></textarea>
+				defaultValue={target.notes}
+			></textarea>
 		</label>
 		{#each fields.notes.issues() ?? [] as issue (issue.message)}
 			<p class="text-sm text-red-400">{issue.message}</p>

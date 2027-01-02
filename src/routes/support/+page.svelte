@@ -53,7 +53,8 @@
 						data-1p-ignore
 						data-lpignore="true"
 						data-bwignore
-						{...submitSupportSignedIn.fields.message.as("text")}></textarea>
+						{...submitSupportSignedIn.fields.message.as("text")}
+					></textarea>
 					{#each submitSupportSignedIn.fields.message.issues() ?? [] as issue (issue.message)}
 						<p class="mt-1 text-sm text-red-400">{issue.message}</p>
 					{/each}
@@ -111,8 +112,10 @@
 					</button>
 					<a
 						class="text-13px opacity-85 underline hover-text-accent underline-offset-4 hover-opacity-100"
-						href="/sign-in">Sign in to skip this step.</a
+						href="/sign-in"
 					>
+						Sign in to skip this step.
+					</a>
 				</div>
 			</form>
 		{:else}
@@ -158,7 +161,8 @@
 						data-1p-ignore
 						data-lpignore="true"
 						data-bwignore
-						{...submitSupport.fields.message.as("text")}></textarea>
+						{...submitSupport.fields.message.as("text")}
+					></textarea>
 					{#each submitSupport.fields.message.issues() ?? [] as issue (issue.message)}
 						<p class="mt-1 text-sm text-red-400">{issue.message}</p>
 					{/each}

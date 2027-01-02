@@ -51,9 +51,11 @@
 			: 'bg-white/5 hover:border-white/60'}"
 		aria-label="{label} clip{state.clipped ? ': clipped, click to reset' : ''}"
 		aria-pressed={state.clipped}
-		title={state.clipped
-			? "Clipped: click to reset"
-			: "Clip light (lights when the level reaches full scale; click to reset)"}
+		title={
+			state.clipped
+				? "Clipped: click to reset"
+				: "Clip light (lights when the level reaches full scale; click to reset)"
+		}
 		onclick={onreset}
 	></button>
 </div>

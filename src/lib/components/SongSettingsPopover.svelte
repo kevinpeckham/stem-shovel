@@ -161,8 +161,11 @@
 						settingsTab = tab.id;
 					}}
 				>
-					<span class="i-ph-check {settingsTab === tab.id ? '' : 'invisible'}" aria-hidden="true"
-					></span>{tab.label}
+					<span
+						class="i-ph-check {settingsTab === tab.id ? '' : 'invisible'}"
+						aria-hidden="true"
+					></span
+					>{tab.label}
 				</button>
 			{/each}
 		</div>
@@ -178,8 +181,10 @@
 					? 'bg-blue-300 text-oxford border-blue-300 hover-bg-blue-200 hover-border-blue-200'
 					: 'opacity-80 border-transparent hover-bg-blue-200 hover-border-blue-200'}"
 				aria-current={settingsTab === tab.id ? "page" : undefined}
-				onclick={() => (settingsTab = tab.id)}>{tab.label}</button
+				onclick={() => (settingsTab = tab.id)}
 			>
+				{tab.label}
+			</button>
 		{/each}
 	</nav>
 {/snippet}
@@ -194,11 +199,13 @@
 				>
 					<span class="min-w-0 truncate">
 						{d.label}
-						<span class="opacity-90"
-							>· {formatBytes(d.sizeBytes)}{#if d.status !== "ready"}
-								· uploading{:else if d.playbackStatus !== "ready"}
-								· converting to MP3…{/if}</span
-						>
+						<span class="opacity-90">
+							· {formatBytes(d.sizeBytes)}{#if d.status !== "ready"}
+								· uploading
+							{:else if d.playbackStatus !== "ready"}
+								· converting to MP3…
+							{/if}
+						</span>
 						<form
 							{...remove.enhance(async ({ submit }) => {
 								if (!confirm(`Remove the demo "${d.label}"?`)) return;

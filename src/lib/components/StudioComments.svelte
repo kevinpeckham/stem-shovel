@@ -63,8 +63,10 @@
 								class="underline tabular-nums hover-text-accent"
 								title="Move the playhead there"
 								aria-label="Go to {formatTime(c.at)}"
-								onclick={() => onjump(c.at!)}>at {formatTime(c.at)}</button
+								onclick={() => onjump(c.at!)}
 							>
+								at {formatTime(c.at)}
+							</button>
 						{/if}
 						{#if canDelete(c)}
 							<button
@@ -101,7 +103,8 @@
 					e.preventDefault();
 					post();
 				}
-			}}></textarea>
+			}}
+		></textarea>
 		<div class="flex items-center gap-3">
 			<label class="flex items-center gap-2 text-blue-100/90">
 				<input type="checkbox" class="accent-maximumYellow" bind:checked={pin} />

@@ -50,9 +50,9 @@
 		<section class="grid gap-3" aria-labelledby="location-events">
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
 				<h2 class="heading-2 mb-0" id="location-events">Practices here</h2>
-				<a class="link text-14px" href="/{data.account.slug}/practices?location={l.id}"
-					>All practices here</a
-				>
+				<a class="link text-14px" href="/{data.account.slug}/practices?location={l.id}">
+					All practices here
+				</a>
 			</div>
 			{#if data.events.length === 0}
 				<p class="text-14px text-dim">None yet.</p>

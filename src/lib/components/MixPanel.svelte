@@ -427,8 +427,8 @@
 							</div>
 							<p class="text-12px tabular-nums">
 								<span class="opacity-90">
-									{#if mix.uploader}{mix.uploader.name}{/if} · {formatDate(mix.createdAt)}</span
-								>
+									{#if mix.uploader}{mix.uploader.name}{/if} · {formatDate(mix.createdAt)}
+								</span>
 							</p>
 						</div>
 					</div>
@@ -494,8 +494,10 @@
 								aria-label="Add or Edit Notes"
 								type="button"
 								class="flex items-center justify-center w-4 h-4 bg-blue-300/5 opacity-90 rounded text-11px hover-bg-blue-300/15 hover-text-accent hover-opacity-100"
-								onclick={startNotes}><span class="i-ph-pencil"></span></button
+								onclick={startNotes}
 							>
+								<span class="i-ph-pencil"></span>
+							</button>
 						{/if}
 					</div>
 
@@ -506,7 +508,8 @@
 							maxlength={MIX_NOTES_MAX}
 							aria-label="Notes on this mix"
 							placeholder="What changed in this mix, what to listen for… (markdown)"
-							bind:value={notesDraft}></textarea>
+							bind:value={notesDraft}
+						></textarea>
 						<div class="flex gap-2">
 							<button
 								class="button button-xs"
@@ -515,12 +518,11 @@
 								onclick={saveNotes}
 							>
 								<span class="i-ph-floppy-disk-fill"></span>
-								{savingNotes ? "Saving…" : "Save"}</button
-							>
-							<button class="button button-xs" type="button" onclick={() => (editingNotes = false)}
-								><span class="i-ph-x"></span>
-								Cancel</button
-							>
+								{savingNotes ? "Saving…" : "Save"}
+							</button>
+							<button class="button button-xs" type="button" onclick={() => (editingNotes = false)}>
+								<span class="i-ph-x"></span> Cancel
+							</button>
 						</div>
 					{:else if mix.notesHtml}
 						<div class="chart-body text-15px opacity-90">{@html mix.notesHtml}</div>
@@ -542,8 +544,10 @@
 								aria-label="Add Comment"
 								type="button"
 								class="flex items-center justify-center w-4 h-4 bg-blue-300/5 opacity-90 rounded text-11px hover-bg-blue-300/15 hover-text-accent hover-opacity-100"
-								onclick={() => oncomment?.(mix, null)}><span class="i-ph-pencil"></span></button
+								onclick={() => oncomment?.(mix, null)}
 							>
+								<span class="i-ph-pencil"></span>
+							</button>
 						{/if}
 					</div>
 					{#if mixComments.length === 0}
@@ -569,19 +573,17 @@
 												onclick={() => seek(c.at ?? 0)}
 												title="Go to this position"
 											>
-												<span class="i-ph-map-pin mr-1" aria-hidden="true"></span>{formatTime(
-													c.at,
-													1,
-												)}
+												<span class="i-ph-map-pin mr-1" aria-hidden="true"></span
+												>{formatTime(c.at, 1)}
 											</button>
 										{/if}
 
 										<!-- metadata -->
 										<span class="text-12px opacity-70">
 											{c.authorName} · {formatDate(c.createdAt)}
-											{#if c.editedAt}<span class="ml-1 text-10px uppercase tracking-wider"
-													>edited</span
-												>{/if}
+											{#if c.editedAt}
+												<span class="ml-1 text-10px uppercase tracking-wider">edited</span>
+											{/if}
 										</span>
 									</div>
 
@@ -597,8 +599,10 @@
 												<button
 													type="button"
 													class="underline underline-offset-2 opacity-90 hover-text-accent hover-opacity-100"
-													onclick={() => oneditcomment?.(c)}>Edit</button
+													onclick={() => oneditcomment?.(c)}
 												>
+													Edit
+												</button>
 											{/if}
 											{#if canDeleteComment(c)}
 												<form
@@ -612,8 +616,9 @@
 													<button
 														class="underline underline-offset-2 opacity-90 hover-text-accent hover-opacity-100"
 														disabled={!!remove.pending}
-														>{remove.pending ? "Deleting…" : "Delete"}</button
 													>
+														{remove.pending ? "Deleting…" : "Delete"}
+													</button>
 												</form>
 											{/if}
 										</div>
@@ -658,13 +663,16 @@
 							<span
 								class="min-w-0 grow truncate {m.id === mix?.id
 									? 'opacity-100 text-blue-100'
-									: 'opacity-90'}">{m.label}</span
+									: 'opacity-90'}"
 							>
-							<span class="text-12px opacity-60 tabular-nums w-full sm-w-auto"
-								>{comments.filter((c) => c.mixId === m.id).length || ""}
-								{#if m.uploader}{m.uploader.name} ·
-								{/if}{formatDate(m.createdAt)}</span
-							>
+								{m.label}
+							</span>
+							<span class="text-12px opacity-60 tabular-nums w-full sm-w-auto">
+								{comments.filter((c) => c.mixId === m.id).length || ""}
+								{#if m.uploader}
+									{m.uploader.name} ·
+								{/if}{formatDate(m.createdAt)}
+							</span>
 						</button>
 					</li>
 				{/each}
@@ -676,9 +684,13 @@
 			{#each jobs as job (job.name)}
 				<li class="flex items-center gap-3">
 					<span class="min-w-0 grow truncate">{job.name}</span>
-					{#if job.error}<span class="text-red-300">{job.error}</span>{:else if job.decoding}<span
-							class="opacity-70">Reading the waveform…</span
-						>{:else}<span class="tabular-nums opacity-70">{Math.round(job.percent)}%</span>{/if}
+					{#if job.error}
+						<span class="text-red-300">{job.error}</span>
+					{:else if job.decoding}
+						<span class="opacity-70">Reading the waveform…</span>
+					{:else}
+						<span class="tabular-nums opacity-70">{Math.round(job.percent)}%</span>
+					{/if}
 				</li>
 			{/each}
 		</ul>

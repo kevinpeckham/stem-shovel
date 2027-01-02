@@ -30,15 +30,15 @@
 					</div>
 					{#if c.at !== null}
 						<p class="mt-1 text-12px opacity-70">
-							<span class="i-ph-map-pin mr-1 inline-block align-[-2px]" aria-hidden="true"
-							></span>{formatTime(c.at)}
+							<span class="i-ph-map-pin mr-1 inline-block align-[-2px]" aria-hidden="true"></span
+							>{formatTime(c.at)}
 						</p>
 					{/if}
 					<p class="mt-2 whitespace-pre-line text-15px">{c.body}</p>
 					{#if c.mine && onremove}
-						<button type="button" class="mt-2 text-12px link" onclick={() => onremove(c.id)}
-							>Delete</button
-						>
+						<button type="button" class="mt-2 text-12px link" onclick={() => onremove(c.id)}>
+							Delete
+						</button>
 					{/if}
 				</li>
 			{/each}

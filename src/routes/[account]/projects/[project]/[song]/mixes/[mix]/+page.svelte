@@ -221,8 +221,10 @@
 				<span class="opacity-60">·</span>
 				<a
 					class="underline underline-offset-2"
-					href="/{data.account.slug}/projects/{data.song.project.slug}">{data.song.project.name}</a
+					href="/{data.account.slug}/projects/{data.song.project.slug}"
 				>
+					{data.song.project.name}
+				</a>
 			</p>
 			<h1 class="app-page-heading">
 				{#if mix}Mix v{mix.version}{:else}Mixes{/if}
@@ -412,12 +414,14 @@
 
 {#snippet commentCard(id: string)}
 	{@const c = data.mixComments.find((x) => x.id === id)}
-	{#if c}<CommentCard
+	{#if c}
+		<CommentCard
 			comment={c}
 			pos={(s) => formatTime(s, 1)}
 			onseek={(s) => mixPanel?.seekTo(s)}
 			onedit={data.user?.id === c.userId ? () => editComment(c) : undefined}
-		/>{/if}
+		/>
+	{/if}
 {/snippet}
 
 {#if menuAt && mix}

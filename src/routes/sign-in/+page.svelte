@@ -124,9 +124,9 @@
 				If <strong>{linkSent}</strong> has an account, a sign-in link is on its way.
 			</p>
 			<p class="mt-2 text-15px">It works once and expires in {SIGN_IN_LINK_MINUTES} minutes.</p>
-			<button class="button mt-4" type="button" onclick={() => (linkSent = "")}
-				>Back to sign in</button
-			>
+			<button class="button mt-4" type="button" onclick={() => (linkSent = "")}>
+				Back to sign in
+			</button>
 		</section>
 	{:else}
 		{#if data.linkSpent}
@@ -158,17 +158,21 @@
 			</label>
 			{#if error}<p class="text-sm text-red-400">{error}</p>{/if}
 			<div class="flex flex-wrap items-center gap-x-4 gap-y-3">
-				<button class="button-accent whitespace-nowrap" disabled={busy}
-					>{busy ? "Signing in…" : "Sign in"}</button
-				>
+				<button class="button-accent whitespace-nowrap" disabled={busy}>
+					{busy ? "Signing in…" : "Sign in"}
+				</button>
 				<a
 					class="opacity-85 underline underline-offset-4 text-0.9em hover-text-accent whitespace-nowrap"
-					href="/sign-up">Create an account</a
+					href="/sign-up"
 				>
+					Create an account
+				</a>
 				<a
 					class="opacity-85 underline underline-offset-4 text-0.9em hover-text-accent whitespace-nowrap"
-					href="/forgot-password">Forgot password?</a
+					href="/forgot-password"
 				>
+					Forgot password?
+				</a>
 			</div>
 			<div class="flex items-center gap-3 text-13px text-dim" aria-hidden="true">
 				<span class="h-px grow bg-white/15"></span>or<span class="h-px grow bg-white/15"></span>

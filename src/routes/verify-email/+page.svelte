@@ -22,7 +22,8 @@
 			<p>
 				{problem === "token_expired" || problem === "invalid_token"
 					? "The verification link has expired or was already used."
-					: "Something went wrong verifying the address."} Sign in to get a fresh link.
+					: "Something went wrong verifying the address."}
+				Sign in to get a fresh link.
 			</p>
 			<a class="mt-3 inline-block button-accent" href="/sign-in">Sign in</a>
 		{:else if verified}

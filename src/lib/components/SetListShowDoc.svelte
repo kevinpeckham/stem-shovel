@@ -62,8 +62,10 @@
 				type="button"
 				role="tab"
 				aria-selected={tab === k}
-				onclick={() => (picked = k)}>{label}</button
+				onclick={() => (picked = k)}
 			>
+				{label}
+			</button>
 		{/each}
 	</div>
 {/snippet}
@@ -100,11 +102,15 @@
 		</div>
 	{/if}
 	<div class="chart-body text-18px">
-		{#if tab === "chart"}<ChartHtml
+		{#if tab === "chart"}
+			<ChartHtml
 				{html}
 				markdown={chartMarkdown ?? undefined}
 				numerals={spelling.numerals}
 				text={chartText}
-			/>{:else}{@html html}{/if}
+			/>
+		{:else}
+			{@html html}
+		{/if}
 	</div>
 </div>

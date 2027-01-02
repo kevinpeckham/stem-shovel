@@ -163,7 +163,8 @@
 								class="field min-h-28 text-14px"
 								placeholder="The plan for the night, then how it went (Markdown)"
 								maxlength="20000"
-								{...form.fields.notes.as("text", e.notes)}></textarea>
+								{...form.fields.notes.as("text", e.notes)}
+							></textarea>
 						</label>
 						{@render issues(form.fields.notes.issues())}
 					{:else if data.notesHtml}

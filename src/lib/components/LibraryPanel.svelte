@@ -90,10 +90,11 @@
 						></span>
 					</button>
 					<span class="min-w-0 grow truncate font-500">{item.label}</span>
-					<span class="shrink-0 tabular-nums opacity-70"
-						>{formatTime(item.durationSeconds)} · {item.channels === 1
-							? "mono"
-							: "stereo"}{item.sampleRate && sampleRate && item.sampleRate !== sampleRate
+					<span class="shrink-0 tabular-nums opacity-70">
+						{formatTime(item.durationSeconds)} ·
+						{item.channels === 1 ? "mono" : "stereo"}{item.sampleRate &&
+						sampleRate &&
+						item.sampleRate !== sampleRate
 							? ` · ${formatKhz(item.sampleRate)} kHz`
 							: ""}{item.uses
 							? ` · ${item.uses} ${item.uses === 1 ? "clip" : "clips"}`
@@ -103,8 +104,8 @@
 								? " · not loaded"
 								: item.status === "cold"
 									? " · on the server"
-									: ""}</span
-					>
+									: ""}
+					</span>
 				</li>
 			{/each}
 		</ul>

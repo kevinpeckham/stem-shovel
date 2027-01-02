@@ -40,22 +40,28 @@
 					class="device-button-sm px-2 !min-w-0 tabular-nums"
 					type="button"
 					aria-label="Tempo {d}"
-					onclick={() => metronome.setBpm(metronome.bpm + d)}>{d}</button
+					onclick={() => metronome.setBpm(metronome.bpm + d)}
 				>
+					{d}
+				</button>
 			{/each}
 			<button
 				class="device-button-sm px-4"
 				type="button"
 				title="Tap the tempo"
-				onclick={() => metronome.tap()}>Tap</button
+				onclick={() => metronome.tap()}
 			>
+				Tap
+			</button>
 			{#each [1, 5] as d (d)}
 				<button
 					class="device-button-sm px-2 !min-w-0 tabular-nums"
 					type="button"
 					aria-label="Tempo +{d}"
-					onclick={() => metronome.setBpm(metronome.bpm + d)}>+{d}</button
+					onclick={() => metronome.setBpm(metronome.bpm + d)}
 				>
+					+{d}
+				</button>
 			{/each}
 			<input
 				class="device-field w-18 ml-auto py-1 text-center text-13px tabular-nums"

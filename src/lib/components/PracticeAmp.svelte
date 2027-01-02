@@ -196,8 +196,10 @@
 		class="device-button-xs px-3 {on ? 'text-accent' : ''}"
 		type="button"
 		aria-pressed={on}
-		{onclick}>{label}</button
+		{onclick}
 	>
+		{label}
+	</button>
 {/snippet}
 
 {#snippet toggleXs(label: string, on: boolean, onclick: () => void)}
@@ -233,13 +235,21 @@
 			</div>
 
 			<div class="flex flex-wrap gap-3" role="group" aria-label="Input jack">
-				{#each [["line", "Line in"], ["mic", "Microphone"], ["chords", "Chord Player"]] as const as [id, label] (id)}
+				{#each
+					[
+						["line", "Line in"],
+						["mic", "Microphone"],
+						["chords", "Chord Player"],
+					] as const as [id, label] (id)
+				}
 					<button
 						class="button-outline {amp.source === id ? '!text-accent' : ''}"
 						type="button"
 						aria-pressed={amp.source === id}
-						onclick={() => void amp.setSource(id as AmpSource)}>{label}</button
+						onclick={() => void amp.setSource(id as AmpSource)}
 					>
+						{label}
+					</button>
 				{/each}
 			</div>
 		</div>
@@ -283,13 +293,20 @@
 				/>
 			</div>
 			<div class="flex gap-1 {amp.fromChords ? 'hidden' : ''}" role="group" aria-label="Plugged in">
-				{#each [["instrument", "Instrument"], ["line", "Line level"]] as const as [id, label] (id)}
+				{#each
+					[
+						["instrument", "Instrument"],
+						["line", "Line level"],
+					] as const as [id, label] (id)
+				}
 					<button
 						class="device-button-xs px-3 {amp.inputMode === id ? 'text-accent' : ''}"
 						type="button"
 						aria-pressed={amp.inputMode === id}
-						onclick={() => amp.setInputMode(id as AmpInputMode)}>{label}</button
+						onclick={() => amp.setInputMode(id as AmpInputMode)}
 					>
+						{label}
+					</button>
 				{/each}
 			</div>
 			<label class="block">
@@ -432,27 +449,7 @@
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<h2 class="sr-only">Amp</h2>
 	<div
-		class="
-			@container
-			border
-			border-current/10
-			bg-black
-			bg-gradient-to-br
-			from-slate-950/40
-			to-slate-950/60
-			grid
-			grid-cols-1
-			gap-y-6
-			px-8 pt-4
-			pb-24
-			w-full
-			max-w-full
-			overflow-hidden
-			relative
-			rounded-xl
-			shadow-md
-			shadow-oxford
-			h-auto"
+		class="@container border border-current/10 bg-black bg-gradient-to-br from-slate-950/40 to-slate-950/60 grid grid-cols-1 gap-y-6 px-8 pt-4 pb-24 w-full max-w-full overflow-hidden relative rounded-xl shadow-md shadow-oxford h-auto"
 		aria-label="Practice amp"
 		onpointerdowncapture={wake}
 	>
@@ -470,8 +467,10 @@
 								: 'opacity-90 text-accent'} {i === 'guitar' ? 'rounded-r-none' : 'rounded-l-none'}"
 							type="button"
 							aria-pressed={amp.instrument === i}
-							onclick={() => amp.setInstrument(i)}>{AMP_INSTRUMENT_LABELS[i]}</button
+							onclick={() => amp.setInstrument(i)}
 						>
+							{AMP_INSTRUMENT_LABELS[i]}
+						</button>
 					{/each}
 				</div>
 			</div>
@@ -550,24 +549,29 @@
 					aria-live="polite"
 				>
 					{#if !amp.on}
-						<span class="text-light"
-							>Off · touch the amp to turn it on · {amp.fromChords
+						<span class="text-light">
+							Off · touch the amp to turn it on ·
+							{amp.fromChords
 								? "chord player"
-								: `${amp.source === "line" ? "line in" : "microphone input"} · ${amp.inputMode} · trim ${trimText(amp.trimDb)}`}</span
-						>
+								: `${amp.source === "line" ? "line in" : "microphone input"} · ${amp.inputMode} · trim ${trimText(amp.trimDb)}`}
+						</span>
 					{:else if amp.fromChords}
 						<span>Chord player · dry in, the amp out · trim {trimText(amp.trimDb)}</span>
 					{:else}
 						<span
-							class={verdict.tone === "good"
-								? "text-green-300"
-								: verdict.tone === "bad"
-									? "text-red-300"
-									: ""}>Latency {verdict.label}</span
+							class={
+								verdict.tone === "good"
+									? "text-green-300"
+									: verdict.tone === "bad"
+										? "text-red-300"
+										: ""
+							}
 						>
-						{#if inputSources.labels[jack]}<span class="opacity-70"
-								>· {inputSources.labels[jack]}</span
-							>{/if}
+							Latency {verdict.label}
+						</span>
+						{#if inputSources.labels[jack]}
+							<span class="opacity-70">· {inputSources.labels[jack]}</span>
+						{/if}
 						{#if amp.outputLabel}<span class="opacity-70">· out: {amp.outputLabel}</span>{/if}
 					{/if}
 				</div>
@@ -592,53 +596,12 @@
 
 		<!-- the head: the knobs in labeled groups, lined up as the piano's buttons are (Kevin's order), a blank label keeping an unlabelled group level with the rest -->
 		<div
-			class="
-			bg-#BDA784
-			bg-gradient-br
-			from-dark/10
-			grid
-			grid-cols-1
-			gap-y-0
-			inner-shadow
-			max-w-full
-			min-h-240px
-			overflow-x-hidden
-			px-4
-			pt-4
-			pb-6
-			relative
-			rounded-lg
-			text-dark
-			to-black/15
-			via-black/5
-			w-full
-			xl-pr-200px"
+			class="bg-#BDA784 bg-gradient-br from-dark/10 grid grid-cols-1 gap-y-0 inner-shadow max-w-full min-h-240px overflow-x-hidden px-4 pt-4 pb-6 relative rounded-lg text-dark to-black/15 via-black/5 w-full xl-pr-200px"
 		>
-			<div
-				class="
-					flex
-					flex-wrap
-					gap-x-5
-					gap-y-5
-					items-start
-					"
-				role="group"
-				aria-label="Head"
-			>
+			<div class="flex flex-wrap gap-x-5 gap-y-5 items-start" role="group" aria-label="Head">
 				<!-- Power & Meters -->
 				<div
-					class="
-					flex
-					gap-x-4
-					gap-y-8
-					w-full
-					sm-grid
-					sm-grid-cols-2
-					xl-absolute
-					xl-grid-cols-1
-					xl-max-w-200px
-					xl-top-6
-					xl-right-6"
+					class="flex gap-x-4 gap-y-8 w-full sm-grid sm-grid-cols-2 xl-absolute xl-grid-cols-1 xl-max-w-200px xl-top-6 xl-right-6"
 				>
 					<!-- power & mute -->
 					<div class="flex items-center h-auto xl-ml-auto w-full max-w-fit">
@@ -653,9 +616,11 @@
 								aria-pressed={amp.on}
 								aria-busy={amp.starting}
 								aria-label={amp.on ? "Turn the amp off" : "Turn the amp on"}
-								title={amp.on
-									? "Turn the amp off (closes the input)"
-									: "Turn the amp on (or touch anything on it)"}
+								title={
+									amp.on
+										? "Turn the amp off (closes the input)"
+										: "Turn the amp on (or touch anything on it)"
+								}
 								onclick={power}
 							>
 								<!-- <span
@@ -703,9 +668,9 @@
 							<!-- meter group  -->
 							<div class="grid grid-cols-[20px_1fr_auto] items-center gap-x-3">
 								<!-- label -->
-								<span class="opacity-80 text-dark font-500 uppercase tracking-wide text-right"
-									>{meter}</span
-								>
+								<span class="opacity-80 text-dark font-500 uppercase tracking-wide text-right">
+									{meter}
+								</span>
 
 								<!-- meter -->
 								<div class="bg-dark rounded">

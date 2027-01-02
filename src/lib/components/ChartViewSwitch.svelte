@@ -41,7 +41,9 @@
 			role="radio"
 			aria-checked={view === v.id}
 			class={choice(view === v.id, index)}
-			onclick={() => onpick(v.id)}>{v.label}</button
+			onclick={() => onpick(v.id)}
 		>
+			{v.label}
+		</button>
 	{/each}
 </div>

@@ -489,7 +489,8 @@
 								maxlength="1000"
 								placeholder="Description (optional)"
 								aria-label="Description"
-								bind:value={draftDescription}></textarea>
+								bind:value={draftDescription}
+							></textarea>
 							<div class="flex gap-2">
 								<button class="button button-xs" type="submit" disabled={saving}>
 									{saving ? "Saving…" : "Save"}
@@ -498,8 +499,10 @@
 									class="button button-xs"
 									type="button"
 									onclick={() => (editing = null)}
-									disabled={saving}>Cancel</button
+									disabled={saving}
 								>
+									Cancel
+								</button>
 							</div>
 						</form>
 					{:else}
@@ -522,8 +525,10 @@
 								type="button"
 								disabled={charting !== null}
 								title="Read this score into a chart on the draft card, to save as the song's"
-								onclick={() => chartOf(t)}>{charting === n.id ? "Reading…" : "Use as chart"}</button
+								onclick={() => chartOf(t)}
 							>
+								{charting === n.id ? "Reading…" : "Use as chart"}
+							</button>
 						{/if}
 						<div class="flex items-center justify-between gap-1">
 							<ContextMenu

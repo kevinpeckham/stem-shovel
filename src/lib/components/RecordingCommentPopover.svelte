@@ -45,9 +45,7 @@
 	class="m-auto max-h-[calc(100vh-2rem)] overflow-y-auto w-[min(32rem,calc(100vw-2rem))] rounded-md border border-white/15 bg-oxford p-6 text-neutral-100 shadow-2xl shadow-black/60 [&::backdrop]:bg-black/60"
 >
 	<div class="mb-4 flex items-center justify-between gap-4">
-		<h2 class="heading-2 mb-0">
-			{draft.id ? "Edit comment" : "Add a comment"} on {name}
-		</h2>
+		<h2 class="heading-2 mb-0">{draft.id ? "Edit comment" : "Add a comment"} on {name}</h2>
 		<button
 			class="button button-xs"
 			type="button"
@@ -77,9 +75,9 @@
 				placeholder="1:23.4"
 				{playhead}
 			/>
-			<button class="button-accent justify-self-start" disabled={!!remoteForm.pending}
-				>{remoteForm.pending ? "Saving…" : "Save"}</button
-			>
+			<button class="button-accent justify-self-start" disabled={!!remoteForm.pending}>
+				{remoteForm.pending ? "Saving…" : "Save"}
+			</button>
 		</form>
 	{:else}
 		{@const remoteForm = createComment}
@@ -103,9 +101,9 @@
 				placeholder="1:23.4"
 				{playhead}
 			/>
-			<button class="button-accent justify-self-start" disabled={!!remoteForm.pending}
-				>{remoteForm.pending ? "Posting…" : "Post comment"}</button
-			>
+			<button class="button-accent justify-self-start" disabled={!!remoteForm.pending}>
+				{remoteForm.pending ? "Posting…" : "Post comment"}
+			</button>
 		</form>
 	{/if}
 </div>

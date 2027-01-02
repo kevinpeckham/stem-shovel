@@ -221,8 +221,10 @@
 	{#if backHref}
 		<a
 			class="flex items-center gap-1 text-0.85em mb-4 hover-underline underline-offset-2 opacity-80 hover-text-accent hover-opacity-100"
-			href={backHref}><span class="i-ph-arrow-left-fill underline-none">←</span>{backLabel}</a
+			href={backHref}
 		>
+			<span class="i-ph-arrow-left-fill underline-none">←</span>{backLabel}
+		</a>
 	{/if}
 	<header
 		class="grid grid-cols-1 sm-flex sm-justify-between items-center gap-3 sm-mb-5 xl-max-w-960px"
@@ -251,8 +253,10 @@
 							class="px-3 py-1.5 text-0.9em text-nowrap {view === v.id
 								? 'bg-blue-100/90 font-500 text-dark'
 								: 'tab-idle'}"
-							onclick={() => (view = v.id)}>{v.name}</button
+							onclick={() => (view = v.id)}
 						>
+							{v.name}
+						</button>
 					{/each}
 				</div>
 			{/if}
@@ -265,16 +269,18 @@
 					onclick={() => editor?.undo()}
 					disabled={!editor?.canUndo}
 					title="Undo (⌘Z / Ctrl+Z)"
-					><span class="i-ph-arrow-counter-clockwise mr-1" aria-hidden="true"></span>Undo</button
 				>
+					<span class="i-ph-arrow-counter-clockwise mr-1" aria-hidden="true"></span>Undo
+				</button>
 				<button
 					class=""
 					type="button"
 					onclick={() => editor?.redo()}
 					disabled={!editor?.canRedo}
 					title="Redo (⌘⇧Z / Ctrl+Y)"
-					><span class="i-ph-arrow-clockwise mr-1" aria-hidden="true"></span>Redo</button
 				>
+					<span class="i-ph-arrow-clockwise mr-1" aria-hidden="true"></span>Redo
+				</button>
 			</div>
 
 			<!-- discard & save pairing -->
@@ -372,10 +378,11 @@
 			data-1p-ignore
 			data-lpignore="true"
 			data-bwignore
-			placeholder="Enter idea notes here, app will save as you type."></textarea>
+			placeholder="Enter idea notes here, app will save as you type."
+		></textarea>
 	{:else}
-		<textarea class={md_classes} rows={Math.max(16, markdown.split("\n").length + 2)} disabled
-			>{markdown}</textarea
-		>
+		<textarea class={md_classes} rows={Math.max(16, markdown.split("\n").length + 2)} disabled>{
+			markdown
+		}</textarea>
 	{/if}
 {/if}

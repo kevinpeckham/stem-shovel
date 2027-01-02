@@ -120,9 +120,9 @@
 				<span class="rounded bg-oxford/85 px-2 py-1">The waveform is on its way…</span>
 			</p>
 		{/if}
-		<span class="absolute right-2 bottom-0 text-10px tabular-nums opacity-80"
-			>{formatTime(duration)}</span
-		>
+		<span class="absolute right-2 bottom-0 text-10px tabular-nums opacity-80">
+			{formatTime(duration)}
+		</span>
 	</div>
 	<RecordingNotes {notes} />
 	<section class="grid gap-2" aria-label="{heading} on {label}">
@@ -136,8 +136,10 @@
 					class="flex h-4 w-4 items-center justify-center rounded bg-blue-300/5 text-11px opacity-90 hover-bg-blue-300/15 hover-text-accent hover-opacity-100"
 					title="Comment on {label}"
 					aria-label="Add comment on {label}"
-					onclick={oncomment}><span class="i-ph-pencil"></span></button
+					onclick={oncomment}
 				>
+					<span class="i-ph-pencil"></span>
+				</button>
 			{/if}
 		</div>
 		{#if comments.length === 0}

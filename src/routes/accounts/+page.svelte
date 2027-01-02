@@ -50,9 +50,11 @@
 							<PlanBadge plan={a.plan} lifetimeFree={a.lifetimeFree} isFounder={a.isFounder} />
 							<span class="block text-13px text-dim">
 								<span class="uppercase tracking-wider">{a.role}</span>
-								· {a.projects}
-								{a.projects === 1 ? "project" : "projects"}{#if a.status !== "active"}
-									· <span class="uppercase tracking-wider">{a.status}</span>{/if}
+								· {a.projects} {a.projects === 1 ? "project" : "projects"}{#if
+									a.status !== "active"
+								}
+									· <span class="uppercase tracking-wider">{a.status}</span>
+								{/if}
 							</span>
 						</span>
 						<span class="flex items-center gap-4 text-13px">

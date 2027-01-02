@@ -25,7 +25,8 @@
 		<span class="truncate">
 			{stem.label}
 			<span class="text-dim">
-				· {stem.filename} · {job
+				· {stem.filename} ·
+				{job
 					? job.stage === "uploading"
 						? `${Math.round(job.percent)}%`
 						: job.stage

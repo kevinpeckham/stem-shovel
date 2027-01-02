@@ -117,21 +117,21 @@
 		/>
 		<span>
 			High-pass ({EQ_HIGH_PASS_HZ} Hz)
-			<span class="block text-sm text-dim">Cuts rumble: stage thumps, wind and handling noise.</span
-			>
+			<span class="block text-sm text-dim">
+				Cuts rumble: stage thumps, wind and handling noise.
+			</span>
 		</span>
 	</label>
 	{#each EQ_BANDS as band (band)}
 		{@const spec = EQ_BAND_SPECS[band]}
 		<div class="mb-3 border-t border-white/10 pt-2">
 			<div class="flex items-baseline justify-between gap-2 text-sm">
-				<span
-					>{spec.label}
-					{#if spec.kind !== "peaking"}<span class="text-dim">· shelf</span>{/if}</span
-				>
-				<span class="tabular-nums" data-testid="eq-{band}-value"
-					>{formatDb(settings[band].gain)}</span
-				>
+				<span>
+					{spec.label} {#if spec.kind !== "peaking"}<span class="text-dim">· shelf</span>{/if}
+				</span>
+				<span class="tabular-nums" data-testid="eq-{band}-value">
+					{formatDb(settings[band].gain)}
+				</span>
 			</div>
 			<input
 				type="range"
@@ -157,9 +157,9 @@
 					aria-label="{spec.label} center"
 					aria-valuetext={formatHz(settings[band].freq)}
 				/>
-				<span class="w-16 text-right tabular-nums" data-testid="eq-{band}-freq"
-					>{formatHz(settings[band].freq)}</span
-				>
+				<span class="w-16 text-right tabular-nums" data-testid="eq-{band}-freq">
+					{formatHz(settings[band].freq)}
+				</span>
 			</div>
 		</div>
 	{/each}
@@ -169,9 +169,11 @@
 			type="button"
 			disabled={!canAuto}
 			onclick={onauto}
-			title={canAuto
-				? "Set the EQ from this recording's measured sound against a live-mix curve; adjust from there"
-				: "Not measured yet"}
+			title={
+				canAuto
+					? "Set the EQ from this recording's measured sound against a live-mix curve; adjust from there"
+					: "Not measured yet"
+			}
 		>
 			<span class="i-ph-magic-wand" aria-hidden="true"></span>
 			Auto

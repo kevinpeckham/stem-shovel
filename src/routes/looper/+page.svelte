@@ -570,9 +570,9 @@
 				<button
 					class="button button-xs hidden lg-inline-flex"
 					type="button"
-					title={looperFloating
-						? "Put the looper back in the page"
-						: "Pop the looper out into a panel"}
+					title={
+						looperFloating ? "Put the looper back in the page" : "Pop the looper out into a panel"
+					}
 					aria-label={looperFloating ? "Dock the looper" : "Pop out the looper"}
 					onclick={() => setLooperFloating(!looperFloating)}
 				>
@@ -620,35 +620,39 @@
 							{/if}
 						</div>
 						<div class="mt-2 text-12px opacity-70 flex flex-wrap gap-x-2 tabular-nums">
-							<span
-								>{looper.bars}
-								{looper.bars === 1 ? "bar" : "bars"} · {looper.beatsPerBar}/4 · {looper.bpm} bpm · {looper.loopSeconds.toFixed(
-									1,
-								)} s</span
-							>
-							<span>· {looper.layers.length} {looper.layers.length === 1 ? "layer" : "layers"}</span
-							>
+							<span>
+								{looper.bars} {looper.bars === 1 ? "bar" : "bars"} · {looper.beatsPerBar}/4 ·
+								{looper.bpm} bpm · {looper.loopSeconds.toFixed(1)} s
+							</span>
+							<span>
+								· {looper.layers.length} {looper.layers.length === 1 ? "layer" : "layers"}
+							</span>
 							{#if looper.savedId}
-								<span
-									>· {looper.dirty ? "changed since the save" : "saved"}{looper.inRecorder
+								<span>
+									· {looper.dirty ? "changed since the save" : "saved"}{looper.inRecorder
 										? " · in the Idea Recorder"
-										: ""}</span
-								>
+										: ""}
+								</span>
 							{:else if looper.layers.length > 0}
 								<span>· unsaved</span>
 							{/if}
 							{#if looper.phase === "recording"}
-								<span class="text-red-300" role="status"
-									>· ● recording {LOOP_SOURCE_LABELS[looper.armed]} · pass {looper.passes + 1} · layer
-									lands in {Math.ceil(looper.secondsToPassEnd + LEAD_SECONDS)} s{looper.finishing
+								<span class="text-red-300" role="status">
+									· ● recording {LOOP_SOURCE_LABELS[looper.armed]} · pass {looper.passes + 1} ·
+									layer lands in
+									{Math.ceil(looper.secondsToPassEnd + LEAD_SECONDS)} s{looper.finishing
 										? " · the last"
-										: ""}</span
-								>
+										: ""}
+								</span>
 							{/if}
 							{#if armedError}
 								<span class="text-red-300">· {armedError}</span>
 							{/if}
-							{#if looper.restored > 0 && looper.phase === "idle" && looper.layers.length === looper.restored}
+							{#if
+								looper.restored > 0 &&
+								looper.phase === "idle" &&
+								looper.layers.length === looper.restored
+							}
 								<span>· back from last time</span>
 							{/if}
 						</div>
@@ -677,15 +681,17 @@
 								title={sourceLabel(source)}
 								level={looper.levels[source]}
 								onclick={() => orNotify(arm(source))}
-								menu={source === "mic"
-									? micMenu
-									: source === "line"
-										? lineMenu
-										: source === "computer"
-											? computerMenu
-											: source === "piano" || source === "chords"
-												? pianoMenu
-												: undefined}
+								menu={
+									source === "mic"
+										? micMenu
+										: source === "line"
+											? lineMenu
+											: source === "computer"
+												? computerMenu
+												: source === "piano" || source === "chords"
+													? pianoMenu
+													: undefined
+								}
 							>
 								{#snippet icon()}
 									{#if source === "drums"}<IconDrumKit />{/if}
@@ -708,14 +714,18 @@
 												value={inputSources.inputGainsDb[source]}
 												aria-label="{LOOP_SOURCE_LABELS[source]} gain in decibels"
 												oninput={(e) =>
-													inputSources.setInputGainDb(source, Number(e.currentTarget.value))}
+													inputSources.setInputGainDb(source, Number(e.currentTarget.value))
+												}
 											/>
 											<span
 												class="block text-11px leading-none text-dark/80 text-center -mt-0.5"
 												aria-hidden="true"
-												>Gain {inputSources.inputGainsDb[source] > 0 ? "+" : ""}{inputSources
-													.inputGainsDb[source]} dB</span
 											>
+												Gain {inputSources.inputGainsDb[source] > 0 ? "+" : ""}{
+													inputSources.inputGainsDb[source]
+												}
+												dB
+											</span>
 										</label>
 									{:else}
 										{@const inst =
@@ -744,8 +754,10 @@
 											/>
 											<span
 												class="block text-11px leading-none text-dark/80 text-center -mt-0.5"
-												aria-hidden="true">Volume {Math.round(inst.volume * 100)}%</span
+												aria-hidden="true"
 											>
+												Volume {Math.round(inst.volume * 100)}%
+											</span>
 										</label>
 									{/if}
 								{/snippet}
@@ -793,10 +805,12 @@
 								label="Save"
 								position="bottom right"
 								buttonBaseClasses="device-button-sm px-3"
-								buttonClasses={uploading.length > 0 ||
-								(looper.layers.length > 0 && (looper.dirty || !looper.savedId))
-									? "text-accent"
-									: ""}
+								buttonClasses={
+									uploading.length > 0 ||
+									(looper.layers.length > 0 && (looper.dirty || !looper.savedId))
+										? "text-accent"
+										: ""
+								}
 								popoverClasses="min-w-72 @xl-min-w-96 max-w-lg !max-h-[calc(100%-0.5rem)] overflow-y-auto"
 								items={[
 									{ id: "save-heading", kind: "heading", label: "Save" },
@@ -829,9 +843,11 @@
 								: 'device-button-stop'}"
 							type="button"
 							aria-pressed={looper.phase !== "idle"}
-							title={looper.phase === "idle"
-								? "Play the loop"
-								: "Stop the loop (a pass still recording is dropped)"}
+							title={
+								looper.phase === "idle"
+									? "Play the loop"
+									: "Stop the loop (a pass still recording is dropped)"
+							}
 							onclick={() => looper.toggle()}
 						>
 							{looper.phase === "idle" ? "Play" : "Stop"}
@@ -843,9 +859,11 @@
 							type="button"
 							aria-pressed={looper.phase === "recording"}
 							disabled={looper.layers.length >= MAX_LOOP_LAYERS || looper.finishing}
-							title={looper.phase === "recording"
-								? "Recording: press again to make this pass the last layer (Stop drops a pass under way)"
-								: "Record a layer from the chosen source, from the next bar 1 (after the count-in when stopped); every full pass becomes a layer until you press Record again"}
+							title={
+								looper.phase === "recording"
+									? "Recording: press again to make this pass the last layer (Stop drops a pass under way)"
+									: "Record a layer from the chosen source, from the next bar 1 (after the count-in when stopped); every full pass becomes a layer until you press Record again"
+							}
 							onclick={() => orNotify(looper.toggleRecord())}
 						>
 							Record
@@ -898,15 +916,19 @@
 												type="button"
 												aria-pressed={layer.muted}
 												aria-label="Mute {layer.label}"
-												onclick={() => looper.toggleMute(layer.id)}>M</button
+												onclick={() => looper.toggleMute(layer.id)}
 											>
+												M
+											</button>
 											<button
 												class="device-button-xs px-2 {layer.solo ? 'text-accent' : ''}"
 												type="button"
 												aria-pressed={layer.solo}
 												aria-label="Solo {layer.label}"
-												onclick={() => looper.toggleSolo(layer.id)}>S</button
+												onclick={() => looper.toggleSolo(layer.id)}
 											>
+												S
+											</button>
 											<input
 												class="w-14 @xl-w-20 accent-maximumYellow"
 												type="range"
@@ -915,7 +937,8 @@
 												value={Math.round(layer.gain * 100)}
 												aria-label="{layer.label} level"
 												oninput={(e) =>
-													looper.setGain(layer.id, Number(e.currentTarget.value) / 100)}
+													looper.setGain(layer.id, Number(e.currentTarget.value) / 100)
+												}
 											/>
 										</span>
 									</span>
@@ -970,9 +993,9 @@
 						<button
 							class="button button-xs hidden lg-inline-flex"
 							type="button"
-							title={notesFloating
-								? "Put the notes back in the page"
-								: "Pop the notes out into a panel"}
+							title={
+								notesFloating ? "Put the notes back in the page" : "Pop the notes out into a panel"
+							}
 							aria-label={notesFloating ? "Dock the notes" : "Pop out the notes"}
 							onclick={() => setNotesFloating(!notesFloating)}
 						>
@@ -1036,8 +1059,10 @@
 					disabled={looper.locked}
 					aria-label="Tap the tempo"
 					title="Tap the tempo"
-					onclick={() => looper.tap()}>Tap</button
+					onclick={() => looper.tap()}
 				>
+					Tap
+				</button>
 			</div>
 			<div class="grid grid-cols-2 gap-3">
 				<label class="block">
@@ -1100,9 +1125,9 @@
 	{#snippet pianoMenu()}
 		<div class="px-3 pt-3 pb-4 grid gap-3">
 			<p class="text-12px opacity-70">
-				Your audio output reports {looper.ready ? `${looper.outputLatencyMs} ms` : "its"} latency (Bluetooth
-				adds a lot). A piano or chords layer played by hand is timed against the loop as you hear it,
-				so it is shifted earlier by this much.
+				Your audio output reports {looper.ready ? `${looper.outputLatencyMs} ms` : "its"} latency
+				(Bluetooth adds a lot). A piano or chords layer played by hand is timed against the loop as
+				you hear it, so it is shifted earlier by this much.
 			</p>
 			<label class="flex items-center gap-2 text-13px text-blue-100/90">
 				<input
@@ -1124,8 +1149,10 @@
 				</p>
 				<a
 					class="device-button-sm px-3 text-accent justify-self-start"
-					href="/sign-in?next=%2Flooper">Sign in</a
+					href="/sign-in?next=%2Flooper"
 				>
+					Sign in
+				</a>
 			{:else if data.loops.length === 0}
 				<p class="text-13px text-blue-100/90">
 					No loops yet. Export this loop and it will be listed here.
@@ -1141,13 +1168,11 @@
 								onclick={() => void loadLoop(loop)}
 							>
 								<span class="text-14px text-blue-100 truncate">{loop.title}</span>
-								<span class="text-12px opacity-70"
-									>{loop.layers}
-									{loop.layers === 1 ? "layer" : "layers"} · {loop.bars}
-									{loop.bars === 1 ? "bar" : "bars"} · {loop.bpm} bpm · {new Date(
-										loop.createdAt,
-									).toLocaleDateString()}</span
-								>
+								<span class="text-12px opacity-70">
+									{loop.layers} {loop.layers === 1 ? "layer" : "layers"} · {loop.bars}
+									{loop.bars === 1 ? "bar" : "bars"} · {loop.bpm} bpm ·
+									{new Date(loop.createdAt).toLocaleDateString()}
+								</span>
 							</button>
 						</li>
 					{/each}
@@ -1188,9 +1213,11 @@
 							/>
 						</label>
 					</div>
-					{#if looper.locked}<p class="text-12px opacity-70">
+					{#if looper.locked}
+						<p class="text-12px opacity-70">
 							The loop has layers, so a take is fitted to its length.
-						</p>{/if}
+						</p>
+					{/if}
 					<ul class="grid gap-1 max-h-60 overflow-y-auto" aria-label="Recent takes">
 						{#each data.takes as take (take.id)}
 							<li>
@@ -1204,13 +1231,12 @@
 									onclick={() => void importTake(take)}
 								>
 									<span class="text-14px text-blue-100 truncate">{take.title}</span>
-									<span class="text-12px opacity-70"
-										>{take.durationSeconds
+									<span class="text-12px opacity-70">
+										{take.durationSeconds
 											? `${take.durationSeconds.toFixed(1)} s`
-											: "—"}{take.sources > 0 ? ` · ${take.sources} sources` : ""} · {new Date(
-											take.createdAt,
-										).toLocaleDateString()}</span
-									>
+											: "—"}{take.sources > 0 ? ` · ${take.sources} sources` : ""} ·
+										{new Date(take.createdAt).toLocaleDateString()}
+									</span>
 								</button>
 							</li>
 						{/each}
@@ -1251,9 +1277,9 @@
 										onclick={() => void importStem(stem)}
 									>
 										<span class="text-14px text-blue-100 truncate">{stem.label}</span>
-										<span class="text-12px opacity-70"
-											>{stem.durationSeconds ? `${stem.durationSeconds.toFixed(1)} s` : "—"}</span
-										>
+										<span class="text-12px opacity-70">
+											{stem.durationSeconds ? `${stem.durationSeconds.toFixed(1)} s` : "—"}
+										</span>
 									</button>
 								</li>
 							{/each}
@@ -1275,8 +1301,9 @@
 				</p>
 				<div class="flex flex-wrap gap-2">
 					<a class="device-button-sm px-3 text-accent" href="/sign-in?next=%2Flooper">Sign in</a>
-					{#if !data.signedIn}<a class="device-button-sm px-3" href="/sign-up">Create an account</a
-						>{/if}
+					{#if !data.signedIn}
+						<a class="device-button-sm px-3" href="/sign-up">Create an account</a>
+					{/if}
 				</div>
 			{:else}
 				<label class="block">
@@ -1316,8 +1343,10 @@
 							type="button"
 							disabled={looper.layers.length === 0 || saving}
 							title="Save as a separate loop, leaving the saved one as it is"
-							onclick={() => void saveLoop(true)}>Save as new loop</button
+							onclick={() => void saveLoop(true)}
 						>
+							Save as new loop
+						</button>
 					{/if}
 					<button
 						class="device-button-sm px-3"
@@ -1338,17 +1367,20 @@
 					</span>
 				{/if}
 				{#if queue.items.some((u) => u.status === "failed")}
-					<span class="text-13px text-red-400" role="status"
-						>A save failed: {queue.items.find((u) => u.status === "failed")?.error}</span
-					>
+					<span class="text-13px text-red-400" role="status">
+						A save failed: {queue.items.find((u) => u.status === "failed")?.error}
+					</span>
 					<button
 						class="device-button-xs px-3 justify-self-start"
 						type="button"
 						onclick={() =>
 							queue.items
 								.filter((u) => u.status === "failed")
-								.forEach((u) => queue.retry(u.localId))}>Retry</button
+								.forEach((u) => queue.retry(u.localId))
+						}
 					>
+						Retry
+					</button>
 				{/if}
 			{/if}
 		</div>

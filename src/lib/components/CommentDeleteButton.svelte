@@ -25,6 +25,7 @@
 	})}
 >
 	<input {...remove.fields.id.as("hidden", id)} />
-	<button class="link" disabled={!!remove.pending}>{remove.pending ? "Deleting…" : "Delete"}</button
-	>
+	<button class="link" disabled={!!remove.pending}>
+		{remove.pending ? "Deleting…" : "Delete"}
+	</button>
 </form>

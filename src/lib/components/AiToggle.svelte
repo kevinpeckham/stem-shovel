@@ -28,8 +28,8 @@
 			The project is marked "no AI", so this song is too: nothing here is sent to a model or
 			transcribed. Change it on the project.
 		{:else if noAi}
-			Nothing from this {kind} is sent to a model or transcribed; the AI buttons are hidden. For artists
-			whose contracts rule it out.
+			Nothing from this {kind} is sent to a model or transcribed; the AI buttons are hidden. For
+			artists whose contracts rule it out.
 		{:else}
 			Members may use the AI features on this {kind}{kind === "project" ? " and its songs" : ""}:
 			tempo and key checks, chord transcription, chart drafts. Switch it off for artists whose

@@ -994,22 +994,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	onpointerdown={() => void openPending()}
-	class="
-		@container
-		rounded
-		device-chrome
-		grid
-		grid-cols-1
-		place-content-start
-		gap-2
-		pt-2
-		pb-3
-		px-3
-		@xl-border-current/40
-		@xl-gap-4
-		@xl-pt-5
-		@xl-px-5
-		@xl-py-5"
+	class="@container rounded device-chrome grid grid-cols-1 place-content-start gap-2 pt-2 pb-3 px-3 @xl-border-current/40 @xl-gap-4 @xl-pt-5 @xl-px-5 @xl-py-5"
 >
 	<!-- the idea's title and, once there is a take, its number and name -->
 	<div class="grid grid-cols-[1fr_auto] @xl-grid-cols-1 gap-2 @xl-gap-3 max-w-60ch">
@@ -1065,9 +1050,11 @@
 					class="device-field min-w-full"
 					type="text"
 					maxlength="120"
-					placeholder={loaded || phase === "recording" || phase === "requesting"
-						? "Label this take (optional)"
-						: "Label the next take (optional)"}
+					placeholder={
+						loaded || phase === "recording" || phase === "requesting"
+							? "Label this take (optional)"
+							: "Label the next take (optional)"
+					}
 					autocomplete="off"
 					data-1p-ignore
 					data-lpignore="true"
@@ -1097,10 +1084,11 @@
 					class="font-mono text-20px @xl-text-34px @2xl-text-38px @4xl-text-44px leading-none tabular-nums"
 					aria-live="off"
 				>
-					{formatTime(hasTake ? playhead : elapsed, 1)}{#if hasTake}<span
-							class="text-[0.5em] opacity-60"
-							aria-label="Length">&#8239;/&#8239;{formatTime(takeLength, 0)}</span
-						>{/if}
+					{formatTime(hasTake ? playhead : elapsed, 1)}{#if hasTake}
+						<span class="text-[0.5em] opacity-60" aria-label="Length">
+							&#8239;/&#8239;{formatTime(takeLength, 0)}
+						</span>
+					{/if}
 				</div>
 
 				<!-- status indicator -->
@@ -1113,15 +1101,15 @@
 					></span>
 
 					<!-- status text -->
-					<span class="font-mono"
-						>{phase === "recording"
+					<span class="font-mono">
+						{phase === "recording"
 							? "Recording"
 							: hasTake && !playbackPaused
 								? "Playing"
 								: phase === "requesting"
 									? "Loading"
-									: "Ready"}</span
-					>
+									: "Ready"}
+					</span>
 
 					<!-- status light -->
 					<span
@@ -1153,9 +1141,11 @@
 				onseek={(f) => {
 					if (hasTake) playhead = f * takeLength;
 				}}
-				range={hasTake && loopRegion && takeLength > 0
-					? { from: loopRegion.start / takeLength, to: loopRegion.end / takeLength }
-					: null}
+				range={
+					hasTake && loopRegion && takeLength > 0
+						? { from: loopRegion.start / takeLength, to: loopRegion.end / takeLength }
+						: null
+				}
 				onrange={hasTake ? selectRegion : undefined}
 			/>
 
@@ -1237,18 +1227,22 @@
 						iconClass={source === "drums" ? null : SOURCE_ICONS[source]}
 						pressed={sourcesOn[source]}
 						disabled={busy}
-						title={sourcesOn[source]
-							? `${(isOutside(source) ? inputSources.labels[source] : null) ?? RECORDER_SOURCE_LABELS[source]}: in the take (press to leave it out)`
-							: `${RECORDER_SOURCE_LABELS[source]}: out of the take (press to record it)`}
+						title={
+							sourcesOn[source]
+								? `${(isOutside(source) ? inputSources.labels[source] : null) ?? RECORDER_SOURCE_LABELS[source]}: in the take (press to leave it out)`
+								: `${RECORDER_SOURCE_LABELS[source]}: out of the take (press to record it)`
+						}
 						level={isOutside(source) ? inputSources.levels[source] : instLevels[source]}
 						onclick={() => void toggleSource(source)}
-						menu={source === "mic"
-							? micMenu
-							: source === "line"
-								? lineMenu
-								: source === "computer"
-									? computerMenu
-									: undefined}
+						menu={
+							source === "mic"
+								? micMenu
+								: source === "line"
+									? lineMenu
+									: source === "computer"
+										? computerMenu
+										: undefined
+						}
 					>
 						{#snippet icon()}
 							{#if source === "drums"}<IconDrumKit />{/if}
@@ -1270,14 +1264,18 @@
 										value={inputSources.inputGainsDb[source]}
 										aria-label="{RECORDER_SOURCE_LABELS[source]} gain in decibels"
 										oninput={(e) =>
-											inputSources.setInputGainDb(source, Number(e.currentTarget.value))}
+											inputSources.setInputGainDb(source, Number(e.currentTarget.value))
+										}
 									/>
 									<span
 										class="block text-11px leading-none text-dark/80 text-center -mt-0.5"
 										aria-hidden="true"
-										>Gain {inputSources.inputGainsDb[source] > 0 ? "+" : ""}{inputSources
-											.inputGainsDb[source]} dB</span
 									>
+										Gain {inputSources.inputGainsDb[source] > 0 ? "+" : ""}{
+											inputSources.inputGainsDb[source]
+										}
+										dB
+									</span>
 								</label>
 							{:else}
 								{@const inst = source === "drums" ? drumMachine : source === "amp" ? amp : piano}
@@ -1298,8 +1296,10 @@
 									/>
 									<span
 										class="block text-11px leading-none text-dark/80 text-center -mt-0.5"
-										aria-hidden="true">Volume {Math.round(inst.volume * 100)}%</span
+										aria-hidden="true"
 									>
+										Volume {Math.round(inst.volume * 100)}%
+									</span>
 								</label>
 							{/if}
 						{/snippet}
@@ -1318,26 +1318,7 @@
 				<span class="sr-only">Position</span>
 				<input
 					type="range"
-					class="
-						accent-slate-800
-						appearance-none
-						bg-oxford-950
-						cursor-pointer
-						h-1
-						w-full
-					 shadow-sm
-						rounded-full
-						bg-oxford-950
-
-						[&::-webkit-slider-thumb]:appearance-none
-				    [&::-webkit-slider-thumb]:size-5
-				    [&::-webkit-slider-thumb]:-mt-.5
-				    [&::-webkit-slider-thumb]:rounded-full
-				    [&::-webkit-slider-thumb]:bg-slate-800
-				    [&::-webkit-slider-thumb]:shadow
-				    [&::-webkit-slider-thumb]:transition-transform
-				    [&::-webkit-slider-thumb]:hover:scale-110
-						"
+					class="accent-slate-800 appearance-none bg-oxford-950 cursor-pointer h-1 w-full shadow-sm rounded-full bg-oxford-950 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:-mt-.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-slate-800 [&::-webkit-slider-thumb]:shadow [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110"
 					min="0"
 					max={takeLength || 0}
 					step="0.1"
@@ -1358,13 +1339,15 @@
 					: 'device-button-record'}"
 				onclick={phase === "recording" ? stop : start}
 				disabled={withSources && !anySourceOn && phase !== "recording"}
-				title={phase === "recording"
-					? "Stop Recording"
-					: withSources && !anySourceOn
-						? "Switch on a source first"
-						: loaded
-							? "Record the next take"
-							: "Record a take"}
+				title={
+					phase === "recording"
+						? "Stop Recording"
+						: withSources && !anySourceOn
+							? "Switch on a source first"
+							: loaded
+								? "Record the next take"
+								: "Record a take"
+				}
 				type="button"
 			>
 				{phase === "recording" ? "Stop" : "Record"}
@@ -1383,8 +1366,7 @@
 					playhead = 0;
 					playbackPaused = true;
 				}}
-			>
-			</button>
+			></button>
 		</div>
 
 		<!-- play / pause button -->
@@ -1398,8 +1380,7 @@
 				aria-label={playbackPaused ? "Play the take" : "Pause the take"}
 				title={playbackPaused ? "Play the take" : "Pause the take"}
 				onclick={togglePlayback}
-			>
-			</button>
+			></button>
 		</div>
 
 		<div
@@ -1421,8 +1402,7 @@
 					onclick={() => {
 						volume = volume <= 0 ? 0 : Math.round((volume - 0.1) * 10) / 10;
 					}}
-				>
-				</button>
+				></button>
 
 				<button
 					class="block device-button-bump-up !max-w-fit !min-w-fit text-slate-800"
@@ -1432,8 +1412,7 @@
 					onclick={() => {
 						volume = volume < 1 ? Math.round((volume + 0.1) * 10) / 10 : 1;
 					}}
-				>
-				</button>
+				></button>
 			</div>
 
 			<!-- toggle loopMode -->
@@ -1444,9 +1423,11 @@
 					disabled={!hasTake}
 					aria-label="Toggle looping playback mode"
 					aria-pressed={loopMode === "looping"}
-					title={loopRegion
-						? `Loop the selection${loopMode === "looping" ? ": on" : ""} · Escape clears the selection`
-						: `Loop the take${loopMode === "looping" ? ": on" : ""} · drag across the waveform to loop part of it`}
+					title={
+						loopRegion
+							? `Loop the selection${loopMode === "looping" ? ": on" : ""} · Escape clears the selection`
+							: `Loop the take${loopMode === "looping" ? ": on" : ""} · drag across the waveform to loop part of it`
+					}
 					onclick={() => {
 						loopMode = loopMode === "looping" ? "not-looping" : "looping";
 						if (
@@ -1456,8 +1437,7 @@
 						)
 							playhead = loopRegion.start;
 					}}
-				>
-				</button>
+				></button>
 			</div>
 			<!-- context menu -->
 			<div class="device-window-bezel-sm ml-auto">

@@ -1183,8 +1183,10 @@
 							e.preventDefault();
 							e.stopPropagation();
 						}
-					}}>{c.ramp ? "⟋" : ""}{c.bpm}</button
+					}}
 				>
+					{c.ramp ? "⟋" : ""}{c.bpm}
+				</button>
 			{/each}
 			{#each engine.meterChanges as c, i (`${c.start}#${i}`)}
 				<button
@@ -1213,8 +1215,10 @@
 							e.preventDefault();
 							e.stopPropagation();
 						}
-					}}>{c.beatsPerBar}/{c.beatUnit ?? 4}</button
+					}}
 				>
+					{c.beatsPerBar}/{c.beatUnit ?? 4}
+				</button>
 			{/each}
 			<!-- Key changes: a flag each (violet); double-click edits, Delete on a focused one removes it. -->
 			{#each engine.keyChanges as c, i (`${c.start}#${i}`)}
@@ -1237,8 +1241,10 @@
 							e.preventDefault();
 							e.stopPropagation();
 						}
-					}}>{c.key}</button
+					}}
 				>
+					{c.key}
+				</button>
 			{/each}
 			<!-- Sections (D4): a band from each section marker to the next (or the song's end); the flag carries the name for assistive tech. -->
 			{#each engine.sections as sec (sec.id)}
@@ -1299,8 +1305,10 @@
 							e.preventDefault();
 							e.stopPropagation();
 						}
-					}}>{m.name}</button
+					}}
 				>
+					{m.name}
+				</button>
 			{/each}
 			{#each ticks as tick (tick.x)}
 				<div
@@ -1313,8 +1321,10 @@
 						class="absolute {engine.sections.length
 							? 'top-3.5'
 							: 'top-0.5'} text-10px tabular-nums opacity-70 pl-1 leading-none"
-						style:left="{tick.x}px">{tick.label}</span
+						style:left="{tick.x}px"
 					>
+						{tick.label}
+					</span>
 				{/if}
 			{/each}
 		</div>
@@ -1398,8 +1408,10 @@
 								aria-pressed={!!laneShown[track.id]}
 								aria-label="Automation for {track.name}"
 								title="Automation: a lane of points under the clips for the volume, the pan, the mute, a send or an insert"
-								onclick={() => toggleLane(track.id)}>A</button
+								onclick={() => toggleLane(track.id)}
 							>
+								A
+							</button>
 						{/if}
 						<!-- Take lanes for comping (D4), once a clip on the track holds alternate takes. -->
 						{#if compClipOf(track.id)}
@@ -1409,8 +1421,10 @@
 								aria-pressed={!!takesShown[track.id]}
 								aria-label="Takes for {track.name}"
 								title="Takes: a lane per take under the clip; swipe a region to use that take there"
-								onclick={() => toggleTakes(track.id)}>T</button
+								onclick={() => toggleTakes(track.id)}
 							>
+								T
+							</button>
 						{/if}
 						<!-- context menu (StudioTrackMenu: the same actions as the Stage's strip) -->
 						<StudioTrackMenu {track} {index} {onrender} {onfreeze} {onunfreeze} />
@@ -1455,15 +1469,19 @@
 							class="device-fader-button-sm"
 							aria-pressed={track.muted}
 							aria-label="Mute {track.name}"
-							onclick={() => engine.toggleMute(track.id)}>M</button
+							onclick={() => engine.toggleMute(track.id)}
 						>
+							M
+						</button>
 						<button
 							type="button"
 							class="device-fader-button-sm"
 							aria-pressed={track.solo}
 							aria-label="Solo {track.name}"
-							onclick={() => engine.toggleSolo(track.id)}>S</button
+							onclick={() => engine.toggleSolo(track.id)}
 						>
+							S
+						</button>
 						{#if isMidi(track)}
 							<span
 								class="device-fader-button-sm"
@@ -1499,9 +1517,11 @@
 							resetTo={1}
 							size={26}
 							label="{track.name} level"
-							title={isMidi(track)
-								? "Level (scales the notes' velocity)"
-								: "Level (double-click for unity)"}
+							title={
+								isMidi(track)
+									? "Level (scales the notes' velocity)"
+									: "Level (double-click for unity)"
+							}
 							format={levelText(track)}
 							oninput={(v) => engine.setGain(track.id, v)}
 						/>
@@ -1594,9 +1614,11 @@
 									: ''} {dim ? 'opacity-50' : ''} {clip.muted ? 'opacity-35 saturate-50' : ''}"
 								style:left="{shown.start * pxPerSecond}px"
 								style:width="{Math.max(6, shown.duration * pxPerSecond)}px"
-								style:transform={dragging && drag!.mode === "move"
-									? `translate(${drag!.dt * pxPerSecond}px, ${rowsToPx(rowIndexOf(track.id), drag!.rows)}px)`
-									: undefined}
+								style:transform={
+									dragging && drag!.mode === "move"
+										? `translate(${drag!.dt * pxPerSecond}px, ${rowsToPx(rowIndexOf(track.id), drag!.rows)}px)`
+										: undefined
+								}
 								data-clip={clip.id}
 								data-selected={selectedIds.includes(clip.id) || undefined}
 								data-muted={clip.muted || undefined}
@@ -1784,7 +1806,7 @@
 									role="button"
 									tabindex="-1"
 									aria-label="Take {take?.label ?? sourceId} for {comp.name ||
-										'clip'}: swipe a region to use it"
+									'clip'}: swipe a region to use it"
 									onpointerdown={(e) => onswipedown(e, comp, sourceId)}
 									onpointermove={onswipemove}
 									onpointerup={onswipeup}
@@ -1802,8 +1824,9 @@
 									></canvas>
 									<span
 										class="absolute left-1 top-0.5 text-10px leading-none px-1 rounded bg-black/40"
-										>{take?.label ?? "take"}</span
 									>
+										{take?.label ?? "take"}
+									</span>
 									{#if swipe?.clipId === comp.id && swipe.sourceId === sourceId}
 										<div
 											class="absolute inset-y-0 bg-accent/30 border-x border-accent pointer-events-none"
@@ -1863,8 +1886,10 @@
 					<span
 						class="min-w-0 grow truncate px-1 text-12px font-500 {row.kind === 'master'
 							? 'text-maximumYellow'
-							: 'text-blue-300'}">{row.name}</span
+							: 'text-blue-300'}"
 					>
+						{row.name}
+					</span>
 					<button
 						type="button"
 						class="device-fader-button-sm {laneShown[row.id] ? 'text-accent' : ''}"
@@ -1873,8 +1898,10 @@
 						title="Automation: a lane of points for the {row.kind === 'master'
 							? 'master'
 							: 'bus'}'s volume, mute or inserts"
-						onclick={() => toggleLane(row.id)}>A</button
+						onclick={() => toggleLane(row.id)}
 					>
+						A
+					</button>
 				</div>
 				{#if laneShown[row.id]}
 					<ComboBox
@@ -1895,10 +1922,12 @@
 					{@const param = choice.key}
 					<div class="relative bg-black/20" style:height="{AUTO_H}px" data-automation-for={row.id}>
 						<AutomationLane
-							points={(row.kind === "master"
-								? engine.arrangement.masterAutomation
-								: engine.arrangement.buses?.find((b) => b.id === row.id)?.automation)?.[param] ??
-								[]}
+							points={
+								(row.kind === "master"
+									? engine.arrangement.masterAutomation
+									: engine.arrangement.buses?.find((b) => b.id === row.id)?.automation
+								)?.[param] ?? []
+							}
 							range={choice.range}
 							{pxPerSecond}
 							width={laneWidth}

@@ -99,7 +99,7 @@
 				<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2">
 					<span class="min-w-0">
 						<span class="font-500">{p.name}</span>
-						<span class="text-dim"> · {p.email}</span>
+						<span class="text-dim">· {p.email}</span>
 						<span class="ml-2 text-11px uppercase tracking-wider text-dim">{p.role}</span>
 					</span>
 					<form
@@ -211,7 +211,7 @@
 				<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2">
 					<span>
 						{inv.email}
-						<span class="text-dim"> · invited, expires {formatDate(inv.expiresAt)}</span>
+						<span class="text-dim">· invited, expires {formatDate(inv.expiresAt)}</span>
 					</span>
 					<form
 						{...revoke.enhance(async ({ submit }) => {

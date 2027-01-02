@@ -142,15 +142,16 @@
 		<!-- The image's baseline is its bottom edge, where the wordmark's letters sit. -->
 		<span
 			class="absolute left-4 top-12 sm-left-6 md-left-7 lg-left-0 lg-top-0 lg-relative text-12px uppercase leading-none tracking-wider opacity-80 text-blue-100"
-			>Beta</span
 		>
+			Beta
+		</span>
 	</a>
 
 	<nav aria-label="Primary" class="justify-end flex items-center gap-0.5 sm-gap-4 text-15px">
 		{#if !member && accountSlug && viewedName}
-			<a class="opacity-60 truncate hover:opacity-100" href="/{accountSlug}/projects"
-				>{viewedName}</a
-			>
+			<a class="opacity-60 truncate hover:opacity-100" href="/{accountSlug}/projects">
+				{viewedName}
+			</a>
 		{/if}
 		{#if user && member}
 			<!-- The band's music: projects, sessions and ideas, behind the note. -->
@@ -452,17 +453,19 @@
 						<span
 							class="sm-ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-accent sm-px-1.5 py-0.5 text-11px font-700 leading-none text-oxford"
 							aria-label="{unread} unread {unread === 1 ? 'notification' : 'notifications'}"
-							>{unread > 99 ? "99+" : unread}</span
 						>
+							{unread > 99 ? "99+" : unread}
+						</span>
 					{/if}
 					{#if member?.actingAs}
 						<span
 							class="rounded bg-red-400/20 px-1.5 py-0.5 text-10px uppercase tracking-wider text-red-300"
 							title="You are not a member here; as a super admin you act as its owner, and every action is logged"
-							><span class="sm-hidden" aria-hidden="true">AOR</span><span class="max-sm-sr-only"
-								>acting as owner</span
-							></span
 						>
+							<span class="sm-hidden" aria-hidden="true">AOR</span><span class="max-sm-sr-only">
+								acting as owner
+							</span>
+						</span>
 					{/if}
 					<span
 						class="hidden sm-inline i-ph-caret-down text-12px transition-transform {open
@@ -492,8 +495,11 @@
 							href="/dashboard"
 							onclick={() => (openMenu = null)}
 						>
-							<span class="i-ph-squares-four mr-2 inline-block align-[-2px]" aria-hidden="true"
-							></span>User Dashboard
+							<span
+								class="i-ph-squares-four mr-2 inline-block align-[-2px]"
+								aria-hidden="true"
+							></span
+							>User Dashboard
 						</a>
 						<a
 							class="flex items-center px-4 py-1.5 hover:bg-white/10 hover:text-accent {accent(
@@ -507,8 +513,9 @@
 							{#if unread > 0}
 								<span
 									class="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-11px font-700 leading-none text-oxford"
-									>{unread > 99 ? "99+" : unread}</span
 								>
+									{unread > 99 ? "99+" : unread}
+								</span>
 							{/if}
 						</a>
 						{#if member}
@@ -524,8 +531,8 @@
 								href="/{member.slug}/settings"
 								onclick={() => (openMenu = null)}
 							>
-								<span class="i-ph-gear mr-2 inline-block align-[-2px]" aria-hidden="true"
-								></span>Account settings
+								<span class="i-ph-gear mr-2 inline-block align-[-2px]" aria-hidden="true"></span
+								>Account settings
 							</a>
 						{/if}
 						{#if own.length > 1 || (member?.actingAs && own.length > 0)}
@@ -544,7 +551,8 @@
 									<span
 										class="i-ph-arrows-left-right mr-2 inline-block align-[-2px]"
 										aria-hidden="true"
-									></span>{m.name}
+									></span
+									>{m.name}
 									<span class="ml-1 text-11px uppercase tracking-wider opacity-60">{m.role}</span>
 								</a>
 							{/each}
@@ -557,8 +565,11 @@
 							href="/accounts"
 							onclick={() => (openMenu = null)}
 						>
-							<span class="i-ph-users-three mr-2 inline-block align-[-2px]" aria-hidden="true"
-							></span>Your accounts
+							<span
+								class="i-ph-users-three mr-2 inline-block align-[-2px]"
+								aria-hidden="true"
+							></span
+							>Your accounts
 						</a>
 						{#if own.length > 0}
 							<a
@@ -567,8 +578,11 @@
 								href="/accounts?new=1"
 								onclick={() => (openMenu = null)}
 							>
-								<span class="i-ph-plus-circle mr-2 inline-block align-[-2px]" aria-hidden="true"
-								></span>New account
+								<span
+									class="i-ph-plus-circle mr-2 inline-block align-[-2px]"
+									aria-hidden="true"
+								></span
+								>New account
 							</a>
 						{/if}
 						<a
@@ -579,8 +593,8 @@
 							href="/settings/security"
 							onclick={() => (openMenu = null)}
 						>
-							<span class="i-ph-lock-key mr-2 inline-block align-[-2px]" aria-hidden="true"
-							></span>Security
+							<span class="i-ph-lock-key mr-2 inline-block align-[-2px]" aria-hidden="true"></span
+							>Security
 						</a>
 						<a
 							class="block px-4 py-1.5 hover:bg-white/10 hover:text-accent {accent(
@@ -590,8 +604,8 @@
 							href="/settings/notifications"
 							onclick={() => (openMenu = null)}
 						>
-							<span class="i-ph-bell mr-2 inline-block align-[-2px]" aria-hidden="true"
-							></span>Notifications
+							<span class="i-ph-bell mr-2 inline-block align-[-2px]" aria-hidden="true"></span
+							>Notifications
 						</a>
 						<a
 							class="block px-4 py-1.5 hover:bg-white/10 hover:text-accent {accent(
@@ -610,8 +624,11 @@
 								href="/admin"
 								onclick={() => (openMenu = null)}
 							>
-								<span class="i-ph-shield-check mr-2 inline-block align-[-2px]" aria-hidden="true"
-								></span>Admin
+								<span
+									class="i-ph-shield-check mr-2 inline-block align-[-2px]"
+									aria-hidden="true"
+								></span
+								>Admin
 							</a>
 						{/if}
 						<form class="mt-1 border-t border-white/10 pt-1" {...signOut}>
@@ -619,8 +636,8 @@
 								class="block w-full px-4 py-1.5 text-left hover:bg-white/10 hover:text-accent"
 								role="menuitem"
 							>
-								<span class="i-ph-sign-out mr-2 inline-block align-[-2px]" aria-hidden="true"
-								></span>Sign out
+								<span class="i-ph-sign-out mr-2 inline-block align-[-2px]" aria-hidden="true"></span
+								>Sign out
 							</button>
 						</form>
 					</div>
@@ -631,15 +648,17 @@
 				class="nav-link hidden sm-inline-block {active('/pricing')
 					? 'text-accent !decoration-current'
 					: ''}"
-				href="/pricing">Pricing</a
+				href="/pricing"
 			>
+				Pricing
+			</a>
 			<!-- A phone has room for the icon alone; above it the link reads "Sign In" and the icon goes (Kevin, 2026-11-12). -->
 			<a class="nav-link" href="/sign-in?next={encodeURIComponent(current)}" aria-label="Sign In">
 				<span class="block i-ph-user-circle text-18px sm-hidden" aria-hidden="true"></span>
 				<span class="hidden sm-inline">Sign In</span>
 			</a>
 			<!-- The call to action: a small solid accent button. A phone has room for one link beside the logo, so Pricing and Sign up hide there (both are in the footer and on the front page). -->
-			<a class="button-accent-solid button-sm hidden sm-flex" href="/sign-up"> Sign Up </a>
+			<a class="button-accent-solid button-sm hidden sm-flex" href="/sign-up">Sign Up</a>
 		{/if}
 	</nav>
 </header>

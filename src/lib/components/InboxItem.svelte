@@ -65,8 +65,9 @@
 			{#if item.priority === "high"}
 				<span
 					class="ml-2 rounded border border-accent/60 px-1.5 py-0.5 text-10px uppercase tracking-wider text-accent"
-					>Important</span
 				>
+					Important
+				</span>
 			{/if}
 		</span>
 		<span class="block text-sm opacity-90">{item.body}</span>

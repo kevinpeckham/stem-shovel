@@ -34,8 +34,9 @@
 		disabled={!opens}
 		onclick={() => (open = !open)}
 	>
-		<span class="w-10 shrink-0 text-right text-28px font-700 tabular-nums opacity-60">{number}</span
-		>
+		<span class="w-10 shrink-0 text-right text-28px font-700 tabular-nums opacity-60">
+			{number}
+		</span>
 		<span class="min-w-0 flex-1">
 			<span class="block text-28px font-700 leading-tight sm:text-34px">{row.title}</span>
 			{#if row.note}

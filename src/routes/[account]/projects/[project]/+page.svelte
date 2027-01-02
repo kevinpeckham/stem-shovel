@@ -265,21 +265,27 @@
 					<div class="flex items-end h-full">
 						<span
 							class="ml-2 inline-block rounded border border-white/20 px-1.5 py-0.5 text-10px uppercase tracking-wider opacity-70"
-							title="Archived: out of the projects list; restore it in settings">archived</span
+							title="Archived: out of the projects list; restore it in settings"
 						>
+							archived
+						</span>
 					</div>
 				{/if}
 			</h1>
 
 			<!-- Artists / Account -->
 			<div class="gap-4 items-center">
-				<span class="opacity-90 text-15px"
-					>a project from: <a
+				<span class="opacity-90 text-15px">
+					a project from:
+					<a
 						class="underline hover-text-accent underline-offset-4"
-						href="/{data.account.slug}/projects">{data.account.name}</a
-					></span
-				>
-				{#if performers}<div
+						href="/{data.account.slug}/projects"
+					>
+						{data.account.name}
+					</a>
+				</span>
+				{#if performers}
+					<div
 						class="text-15px font-400 opacity-90"
 						aria-label="Artists"
 						title={performers.length >= VARIOUS_ARTISTS_FROM ? performers.join(", ") : undefined}
@@ -312,9 +318,9 @@
 				<button
 					class="button sm-button-sm relative"
 					type="button"
-					title={chatUnread
-						? `Chat: ${chatUnread} new across the songs`
-						: "The songs' chats in one feed"}
+					title={
+						chatUnread ? `Chat: ${chatUnread} new across the songs` : "The songs' chats in one feed"
+					}
 					aria-label="Chat{chatUnread ? ` (${chatUnread} new)` : ''}"
 					aria-pressed={chatOpen}
 					onclick={() => (chatOpen = !chatOpen)}
@@ -419,25 +425,27 @@
 						<span class="text-sm text-dim">URL</span>
 						<span class="slug-field">
 							<!-- The whole start as a tip: a long account name is cut at its left. -->
-							<span class="slug-prefix text-dim" title="/{data.account.slug}/projects/"
-								>/{data.account.slug}/projects/</span
-							>
+							<span class="slug-prefix text-dim" title="/{data.account.slug}/projects/">
+								/{data.account.slug}/projects/
+							</span>
 							<input class="slug-input" {...fields.slug.as("text", data.project.slug)} required />
 						</span>
 						{#each fields.slug.issues() ?? [] as issue (issue.message)}
 							<p class="mt-1 text-sm text-red-400">{issue.message}</p>
 						{/each}
-						<span class="mt-1 block text-xs text-dim"
-							>Change it and the old address keeps working as a redirect.</span
-						>
+						<span class="mt-1 block text-xs text-dim">
+							Change it and the old address keeps working as a redirect.
+						</span>
 						{#if slug !== slugify(name)}
 							<button
 								class="mt-1 text-xs link-dim"
 								type="button"
 								onclick={() => {
 									fields.slug.set(slugify(name));
-								}}>Use name</button
+								}}
 							>
+								Use name
+							</button>
 						{/if}
 					</label>
 				</div>
@@ -504,8 +512,10 @@
 				name={data.project.name}
 				status={data.project.status}
 				songCount={data.project.songs.length}
-				canDelete={(data.memberships?.find((m) => m.accountId === data.account.id)?.role ?? "") in
-					{ owner: 1, admin: 1 }}
+				canDelete={
+					(data.memberships?.find((m) => m.accountId === data.account.id)?.role ?? "") in
+					{ owner: 1, admin: 1 }
+				}
 			/>
 		</div>
 	{/if}
@@ -543,9 +553,9 @@
 				<p class="app-section-subheading text-balance max-w-prose">No songs yet.</p>
 			</div>
 			{#if data.canEdit}
-				<button class="button" type="button" popovertarget="add-song"
-					><span class="i-ph-plus"></span>Add Song</button
-				>
+				<button class="button" type="button" popovertarget="add-song">
+					<span class="i-ph-plus"></span>Add Song
+				</button>
 			{:else}
 				<div>No songs yet.</div>
 			{/if}
@@ -588,17 +598,19 @@
 						<button
 							type="button"
 							class="shrink-0 grid w-12 h-auto place-items-center rounded-md border border-white/15 bg-blue-300/5 hover-bg-white/10 hover-text-accent disabled:opacity-30"
-							aria-label={demo && playing === demo.id && !paused
-								? `Pause the demo of ${song.title}`
-								: `Play the demo of ${song.title}`}
+							aria-label={
+								demo && playing === demo.id && !paused
+									? `Pause the demo of ${song.title}`
+									: `Play the demo of ${song.title}`
+							}
 							title={demo ? "Play the demo" : "No demo yet"}
 							disabled={!demo}
 							onclick={() => demo && player?.play(demo.id)}
 						>
 							<span
-								class={demo && playing === demo.id && !paused
-									? "i-ph-pause-fill"
-									: "i-ph-play-fill"}
+								class={
+									demo && playing === demo.id && !paused ? "i-ph-pause-fill" : "i-ph-play-fill"
+								}
 								aria-hidden="true"
 							></span>
 						</button>
@@ -615,8 +627,7 @@
 										class="i-ph-lock flex bg-accent opacity-70"
 										title="Private"
 										aria-label="Private"
-									>
-									</span>
+									></span>
 								{/if}
 								{song.title}
 							</div>
@@ -661,7 +672,8 @@
 									`/api/projects/${data.project.id}/charts.zip`,
 									"the charts zip",
 									`${data.project.name} charts.zip`,
-								)}
+								)
+							}
 						>
 							<span class="i-ph-file-zip" aria-hidden="true"></span>
 							Download All Charts
@@ -677,7 +689,8 @@
 									`/api/projects/${data.project.id}/documentation.zip`,
 									"the documentation zip",
 									`${data.project.name} documentation.zip`,
-								)}
+								)
+							}
 						>
 							<span class="i-ph-file-zip" aria-hidden="true"></span>
 							Download All Song Documentation
@@ -700,9 +713,9 @@
 
 	{#if data.canEdit && (inProgress.length > 0 || ideas.length > 0)}
 		<div class="mt-10 flex flex-wrap items-center gap-3">
-			<button class="button button-accent" type="button" popovertarget="add-song"
-				><span class="i-ph-plus"></span>Add New Song</button
-			>
+			<button class="button button-accent" type="button" popovertarget="add-song">
+				<span class="i-ph-plus"></span>Add New Song
+			</button>
 			{#if data.canEdit}
 				<a
 					class="button"
@@ -790,7 +803,9 @@
 
 {#snippet opens()}
 	<!-- The tile opens the song page (Kevin: say so). -->
-	<span class="i-ph-arrow-up-right absolute top-3 right-3 text-16px opacity-50" aria-hidden="true"
+	<span
+		class="i-ph-arrow-up-right absolute top-3 right-3 text-16px opacity-50"
+		aria-hidden="true"
 	></span>
 {/snippet}
 
@@ -824,9 +839,9 @@
 			type="button"
 			class="shrink-0 grid w-12 h-auto place-items-center rounded-md border border-white/15 bg-blue-300/5 hover-bg-white/10 hover-text-accent disabled:opacity-30"
 			aria-label={playing === song.id && !paused ? `Pause ${song.title}` : `Play ${song.title}`}
-			title={play
-				? `Play ${play.source === "Stems mix" ? "the stems mix" : play.source}`
-				: "No mix yet"}
+			title={
+				play ? `Play ${play.source === "Stems mix" ? "the stems mix" : play.source}` : "No mix yet"
+			}
 			disabled={!play}
 			onclick={() => player?.play(song.id)}
 		>
@@ -845,8 +860,12 @@
 			<div>
 				<div class="app-tile-heading">
 					{#if song.isPrivate && !data.project.isPrivate}
-						<span class="i-ph-lock flex bg-accent opacity-70" title="Private" aria-label="Private"
-						></span>{/if}{song.title}
+						<span
+							class="i-ph-lock flex bg-accent opacity-70"
+							title="Private"
+							aria-label="Private"
+						></span>
+					{/if}{song.title}
 				</div>
 				{#if song.description}
 					<div class="app-tile-text">{song.description}</div>
@@ -854,11 +873,12 @@
 			</div>
 
 			<div class="app-tile-meta">
-				v{song.version} · {ready === 0
-					? "no stems"
-					: `${ready} ${ready === 1 ? "stem" : "stems"}`}{#if song.durationSeconds}, {formatTime(
-						song.durationSeconds,
-					)}{/if}{#if gathered(song, false)}{" · "}{gathered(song, false)}{/if}
+				v{song.version} ·
+				{ready === 0 ? "no stems" : `${ready} ${ready === 1 ? "stem" : "stems"}`}{#if
+					song.durationSeconds
+				}
+					, {formatTime(song.durationSeconds)}
+				{/if}{#if gathered(song, false)}{" · "}{gathered(song, false)}{/if}
 			</div>
 		</a>
 		{@render chatBadge(song)}

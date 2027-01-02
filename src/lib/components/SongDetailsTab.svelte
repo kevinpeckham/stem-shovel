@@ -83,23 +83,25 @@
 	<label class="block">
 		<span class="text-sm opacity-90">URL</span>
 		<span class="slug-field">
-			<span class="slug-prefix opacity-90" title="/projects/{song.project.slug}/"
-				>/projects/{song.project.slug}/</span
-			>
+			<span class="slug-prefix opacity-90" title="/projects/{song.project.slug}/">
+				/projects/{song.project.slug}/
+			</span>
 			<input class="slug-input" {...fields.slug.as("text", song.slug)} required />
 		</span>
 		{@render issues(fields.slug.issues())}
-		<span class="mt-1 block text-xs opacity-80"
-			>Change it and the old address keeps working as a redirect.</span
-		>
+		<span class="mt-1 block text-xs opacity-80">
+			Change it and the old address keeps working as a redirect.
+		</span>
 		{#if details.slug !== slugify(details.title)}
 			<button
 				class="mt-1 text-xs link"
 				type="button"
 				onclick={() => {
 					fields.slug.set(slugify(details.title));
-				}}>Use title</button
+				}}
 			>
+				Use title
+			</button>
 		{/if}
 	</label>
 {/snippet}
@@ -109,10 +111,9 @@
 	{#each CREDIT_ROLES as role (role)}
 		{@const credits = song.credits.filter((c) => c.role === role)}
 		<div class="block">
-			<span class="text-sm opacity-90"
-				>{CREDIT_ROLE_LABELS[role].many}
-				<span class="opacity-60">(optional)</span></span
-			>
+			<span class="text-sm opacity-90">
+				{CREDIT_ROLE_LABELS[role].many} <span class="opacity-60">(optional)</span>
+			</span>
 			{#if credits.length > 0}
 				<ul class="mt-1 flex flex-wrap gap-2" aria-label={CREDIT_ROLE_LABELS[role].many}>
 					{#each credits as c (c.id)}
@@ -153,8 +154,10 @@
 					class="button button-xs shrink-0"
 					type="button"
 					disabled={details.creditBusy || !details.creditDraft[role].trim()}
-					onclick={() => details.addCredit(role)}>Add</button
+					onclick={() => details.addCredit(role)}
 				>
+					Add
+				</button>
 			</div>
 		</div>
 	{/each}
@@ -201,8 +204,9 @@
 	>
 		<span class="i-ph-info mt-px shrink-0 text-14px" aria-hidden="true"></span>
 		<span>
-			Positions read and are typed as {POSITION_MODE_LABELS[mode].toLowerCase()} — the transport's readout
-			sets the format. Any of time (1:23.4), timecode (01:23:15.72) or bars (12|3) is accepted anywhere.
+			Positions read and are typed as {POSITION_MODE_LABELS[mode].toLowerCase()} — the transport's
+			readout sets the format. Any of time (1:23.4), timecode (01:23:15.72) or bars (12|3) is
+			accepted anywhere.
 		</span>
 	</p>
 {/snippet}
@@ -240,7 +244,8 @@
 		<textarea
 			class="mt-1 field text-sm"
 			rows="3"
-			{...fields.description.as("text", song.description)}></textarea>
+			{...fields.description.as("text", song.description)}
+		></textarea>
 		{@render issues(fields.description.issues())}
 	</label>
 {/snippet}

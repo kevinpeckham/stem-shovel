@@ -14,11 +14,17 @@
 		<div class="flex items-baseline justify-between gap-4 text-sm">
 			<span class="truncate">{job.file.name}</span>
 			<span class="shrink-0 text-dim">
-				{#if job.status === "error"}failed{:else if job.status === "done"}{formatBytes(
-						job.file.size,
-					)}{:else if job.status === "decoding"}decoding…{:else if job.status === "uploading"}{Math.round(
-						job.percent,
-					)}%{:else}queued{/if}
+				{#if job.status === "error"}
+					failed
+				{:else if job.status === "done"}
+					{formatBytes(job.file.size)}
+				{:else if job.status === "decoding"}
+					decoding…
+				{:else if job.status === "uploading"}
+					{Math.round(job.percent)}%
+				{:else}
+					queued
+				{/if}
 			</span>
 		</div>
 		<div class="mt-2 h-1 overflow-hidden rounded bg-white/10">

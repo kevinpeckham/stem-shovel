@@ -458,17 +458,18 @@
 				role="status"
 			>
 				The last attempt to load this song in this tab did not finish, which usually means the
-				browser ran out of memory ({engine.lastLoadDied.stems} stems, about {formatBytes(
-					engine.lastLoadDied.bytes,
-				)} once decoded). Try it on a computer, or with fewer stems.
+				browser ran out of memory ({engine.lastLoadDied.stems} stems, about
+				{formatBytes(engine.lastLoadDied.bytes)} once decoded). Try it on a computer, or with fewer
+				stems.
 			</p>
 		{:else if overBudget}
 			<p
 				class="mb-3 rounded border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm"
 				role="status"
 			>
-				{engine.stems.length} stems, about {formatBytes(engine.estimatedBytes)} once decoded: more than
-				this device may have free. If the page goes blank or reloads while loading, try it on a computer.
+				{engine.stems.length} stems, about {formatBytes(engine.estimatedBytes)} once decoded: more
+				than this device may have free. If the page goes blank or reloads while loading, try it on a
+				computer.
 			</p>
 		{/if}
 		{#if floatTransport && transportPast && rowsInView}
@@ -527,8 +528,10 @@
 						type="button"
 						aria-pressed={view === "tracks"}
 						title="Tracks: a row per stem with its waveform"
-						onclick={() => setView("tracks")}>Tracks</button
+						onclick={() => setView("tracks")}
 					>
+						Tracks
+					</button>
 					<button
 						class="rounded-r border border-l-0 border-current/40 px-2 py-0.5 media-touch:h-9 media-touch:px-3 media-touch:text-13px {view ===
 						'stage'
@@ -537,8 +540,10 @@
 						type="button"
 						aria-pressed={view === "stage"}
 						title="Stage: every stem a puck, left to right is pan, up is level"
-						onclick={() => setView("stage")}>Stage</button
+						onclick={() => setView("stage")}
 					>
+						Stage
+					</button>
 				</span>
 			</div>
 			{#if view === "tracks"}
@@ -600,30 +605,40 @@
 				: 'hidden'}"
 			aria-live="polite"
 		>
-			{#if engine.status === "idle"}{idleNote}{:else if engine.status === "loading"}
+			{#if engine.status === "idle"}
+				{idleNote}
+			{:else if engine.status === "loading"}
 				Decoding stem {Math.min(engine.loaded + 1, engine.total)} of {engine.total}… play and seek
 				enable when every stem is ready.
 			{:else if engine.status === "ready"}
 				{manifest.stems.length}
-				{manifest.stems.length === 1 ? "stem" : "stems"}{#if engine.mode === "streamed"}, streamed
-					(a {Math.round(engine.estimatedBytes / manifest.stems.length / 1024 / 1024)} MB window a stem){#if engine.buffering},
-						buffering…{:else}
-						<span class="i-ph-check ml-0.5 inline-block text-green-300 align-[-2px]"></span>{/if}
+				{manifest.stems.length === 1 ? "stem" : "stems"}{#if engine.mode === "streamed"}
+					, streamed (a {Math.round(engine.estimatedBytes / manifest.stems.length / 1024 / 1024)} MB
+					window a stem){#if engine.buffering}
+						, buffering…
+					{:else}
+						<span class="i-ph-check ml-0.5 inline-block text-green-300 align-[-2px]"></span>
+					{/if}
 					<button
 						class="link-dim ml-2"
 						type="button"
 						title="Decode every stem into memory instead (instant seeking; about 60 MB per four-minute stereo stem)"
-						onclick={() => switchMode("buffered")}>play buffered</button
+						onclick={() => switchMode("buffered")}
 					>
-				{:else}, {formatBytes(engine.decodedBytes)} decoded in memory
+						play buffered
+					</button>
+				{:else}
+					, {formatBytes(engine.decodedBytes)} decoded in memory
 					<span class="i-ph-check ml-0.5 inline-block text-green-300 align-[-2px]"></span>
 					{#if typeof AudioDecoder !== "undefined"}
 						<button
 							class="link-dim ml-2"
 							type="button"
 							title="Decode a window around the playhead instead of the whole song (docs: Streaming)"
-							onclick={() => switchMode("streamed")}>stream instead</button
+							onclick={() => switchMode("streamed")}
 						>
+							stream instead
+						</button>
 					{/if}
 				{/if}
 				<KeepOnDevice {...keep.props} />

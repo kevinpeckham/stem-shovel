@@ -58,22 +58,25 @@
 				class="inline-flex shrink-0 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-11px font-700 leading-none text-oxford"
 				title={freshName}
 				aria-label={freshName}
-				data-demo-new-comments>{fresh > 99 ? "99+" : fresh}</span
+				data-demo-new-comments
 			>
+				{fresh > 99 ? "99+" : fresh}
+			</span>
 		{/if}
 	</span>
-	<span class="block truncate text-xs opacity-85"
-		>{formatBytes(sizeBytes)}{#if createdAt}{" · "}<span
-				class="tabular-nums"
-				title="Uploaded {formatDate(createdAt)}"
-				data-demo-uploaded>{formatDate(createdAt)}</span
-			>{/if}{#if count > 0}{" · "}<span class="text-dim">{countText}</span
-			>{/if}{#if hasNotes}{" · "}<span
+	<span class="block truncate text-xs opacity-85">
+		{formatBytes(sizeBytes)}{#if createdAt}
+			{" · "}<span class="tabular-nums" title="Uploaded {formatDate(createdAt)}" data-demo-uploaded>
+				{formatDate(createdAt)}
+			</span>
+		{/if}{#if count > 0}{" · "}<span class="text-dim">{countText}</span>{/if}{#if hasNotes}
+			{" · "}<span
 				class="i-ph-note inline-block align-[-2px] text-dim"
 				role="img"
 				title="Has notes"
 				aria-label="Has notes"
 				data-demo-has-notes
-			></span>{/if}</span
-	>
+			></span>
+		{/if}
+	</span>
 </button>

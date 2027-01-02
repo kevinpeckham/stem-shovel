@@ -60,8 +60,9 @@
 >
 	<div class="mb-4 flex items-center justify-between gap-4">
 		<h2 class="heading-2 mb-0">
-			{comments.draft.id ? "Edit comment" : "Add a comment"}{#if comments.demoTarget}{" "}
-				on demo "{comments.demoTarget.label}"{/if}
+			{comments.draft.id ? "Edit comment" : "Add a comment"}{#if comments.demoTarget}
+				{" "} on demo "{comments.demoTarget.label}"
+			{/if}
 		</h2>
 		<button
 			class="button button-xs"
@@ -95,9 +96,9 @@
 				{playhead}
 			/>
 			{#if comments.error}<p class="text-sm text-red-400" role="alert">{comments.error}</p>{/if}
-			<button class="button-accent justify-self-start" disabled={!!remoteForm.pending}
-				>{remoteForm.pending ? "Saving…" : "Save"}</button
-			>
+			<button class="button-accent justify-self-start" disabled={!!remoteForm.pending}>
+				{remoteForm.pending ? "Saving…" : "Save"}
+			</button>
 		</form>
 	{:else}
 		{@const remoteForm = createComment}
@@ -124,9 +125,9 @@
 				{playhead}
 			/>
 			{#if comments.error}<p class="text-sm text-red-400" role="alert">{comments.error}</p>{/if}
-			<button class="button-accent justify-self-start" disabled={!!remoteForm.pending}
-				>{remoteForm.pending ? "Posting…" : "Post comment"}</button
-			>
+			<button class="button-accent justify-self-start" disabled={!!remoteForm.pending}>
+				{remoteForm.pending ? "Posting…" : "Post comment"}
+			</button>
 		</form>
 	{/if}
 </div>

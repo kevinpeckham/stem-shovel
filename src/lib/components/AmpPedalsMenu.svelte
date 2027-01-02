@@ -242,7 +242,8 @@
 				aria-label="Phaser or flanger"
 				value={p.phaser.mode}
 				onchange={(e) =>
-					amp.setPedal("phaser", { mode: e.currentTarget.value as "phaser" | "flanger" })}
+					amp.setPedal("phaser", { mode: e.currentTarget.value as "phaser" | "flanger" })
+				}
 			>
 				<option value="phaser">Phaser</option>
 				<option value="flanger">Flanger</option>
@@ -295,8 +296,9 @@
 					type="button"
 					aria-pressed={p.rotary.speed === speed}
 					onclick={() => amp.setPedal("rotary", { speed })}
-					>{speed === "off" ? "Off" : speed === "slow" ? "Slow" : "Fast"}</button
 				>
+					{speed === "off" ? "Off" : speed === "slow" ? "Slow" : "Fast"}
+				</button>
 			{/each}
 		</div>
 	{/snippet}

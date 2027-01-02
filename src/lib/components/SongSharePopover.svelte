@@ -91,8 +91,9 @@
 	</div>
 	<p class="mb-3 text-sm text-dim">
 		{#if aim}
-			Sends a link that opens this {aim.kind}{#if isPrivate}, as a viewing link made for the
-				recipient (it appears below and can be revoked){/if}. Links made below land on the {aim.kind}
+			Sends a link that opens this {aim.kind}{#if isPrivate}
+				, as a viewing link made for the recipient (it appears below and can be revoked)
+			{/if}. Links made below land on the {aim.kind}
 			too.
 		{:else if isPrivate}
 			Sends a viewing link to this song, made for the recipient (it appears below and can be
@@ -104,9 +105,9 @@
 	{#if aim && !isPrivate}
 		<div class="mb-3 flex flex-wrap items-center gap-3 text-sm">
 			<code class="min-w-0 truncate font-mono text-12px opacity-80">{aim.url}</code>
-			<button type="button" class="link text-12px" onclick={() => copyLink(aim.url)}
-				>Copy link</button
-			>
+			<button type="button" class="link text-12px" onclick={() => copyLink(aim.url)}>
+				Copy link
+			</button>
 		</div>
 	{/if}
 	<form class="grid gap-3" onsubmit={sendShare}>

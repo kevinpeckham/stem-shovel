@@ -50,9 +50,11 @@
 		markdown={data.markdown}
 		docKey={data.post.id}
 		label={data.post.title}
-		hint={data.post.published
-			? "This post is live: a save shows at once. Select text for formatting, and the ⋮ next to a block changes its type."
-			: "A draft: only admins see it until you publish it from the post's settings. Select text for formatting, and the ⋮ next to a block changes its type."}
+		hint={
+			data.post.published
+				? "This post is live: a save shows at once. Select text for formatting, and the ⋮ next to a block changes its type."
+				: "A draft: only admins see it until you publish it from the post's settings. Select text for formatting, and the ⋮ next to a block changes its type."
+		}
 		backHref="/blog/{data.post.slug}"
 		backLabel={data.post.title}
 		{version}

@@ -64,7 +64,9 @@
 					loading="lazy"
 				/>
 			{:else}
-				<span class="{KIND[e.kind].icon} mt-0.5 shrink-0 text-20px opacity-70" aria-hidden="true"
+				<span
+					class="{KIND[e.kind].icon} mt-0.5 shrink-0 text-20px opacity-70"
+					aria-hidden="true"
 				></span>
 			{/if}
 			<span class="grid min-w-0">

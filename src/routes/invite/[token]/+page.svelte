@@ -33,8 +33,10 @@
 			<p>You already have access to {data.project.name}.</p>
 			<a
 				class="mt-3 inline-block button-accent"
-				href="/{data.account?.slug}/projects/{data.project.slug}">Open it</a
+				href="/{data.account?.slug}/projects/{data.project.slug}"
 			>
+				Open it
+			</a>
 		{:else if data.status === "member"}
 			<p>You are already a member of {data.account?.name}.</p>
 			<a class="mt-3 inline-block button-accent" href="/{data.account?.slug}/projects">Open it</a>

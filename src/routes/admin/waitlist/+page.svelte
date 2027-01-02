@@ -21,9 +21,9 @@
 <section>
 	<h1 class="app-page-heading">Waitlist</h1>
 	<p class="mt-2 mb-8 text-sm opacity-90">
-		{counts.confirmed} confirmed · {counts.pending} waiting for confirmation · {counts.invited} invited
-		· {counts.updates} said yes to project updates. "Invite" makes a single-use new-account code (30 days)
-		and emails it; only confirmed addresses can be invited.
+		{counts.confirmed} confirmed · {counts.pending} waiting for confirmation ·
+		{counts.invited} invited · {counts.updates} said yes to project updates. "Invite" makes a
+		single-use new-account code (30 days) and emails it; only confirmed addresses can be invited.
 	</p>
 	{#if data.entries.length === 0}
 		<p class="mt-4 text-dim">Nobody yet.</p>
@@ -43,12 +43,14 @@
 						<span class="block text-13px text-dim">
 							<span class="uppercase tracking-wider">{e.status}</span>
 							· {formatDate(e.createdAt)}{#if e.confirmedAt}
-								· confirmed {formatDate(e.confirmedAt)}{/if}{#if e.updatesOk}
-								· updates ok{/if}{#if e.inviteCode}
-								· code {formatInviteCode(e.inviteCode.code)}{e.inviteCode.uses > 0
-									? " (used)"
-									: ""}{/if}{#if e.source}
-								· from {e.source}{/if}
+								· confirmed {formatDate(e.confirmedAt)}
+							{/if}{#if e.updatesOk}
+								· updates ok
+							{/if}{#if e.inviteCode}
+								· code {formatInviteCode(e.inviteCode.code)}{e.inviteCode.uses > 0 ? " (used)" : ""}
+							{/if}{#if e.source}
+								· from {e.source}
+							{/if}
 						</span>
 					</span>
 					<form

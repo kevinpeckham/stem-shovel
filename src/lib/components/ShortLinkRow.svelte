@@ -67,17 +67,16 @@
 	<div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 sm:flex-nowrap">
 		<div class="min-w-0">
 			<div class="truncate font-mono text-15px">
-				<span class="i-ph-link mr-1 inline-block align-[-2px] text-accent" aria-hidden="true"
-				></span>{address(link.code).replace(/^https?:\/\//, "")}
+				<span class="i-ph-link mr-1 inline-block align-[-2px] text-accent" aria-hidden="true"></span
+				>{address(link.code).replace(/^https?:\/\//, "")}
 			</div>
 			<div class="mt-0.5 truncate text-sm" title={link.target}>
 				{where.name ?? where.path}
 				{#if where.name}<span class="text-dim">· {where.path}</span>{/if}
 			</div>
 			<div class="mt-0.5 text-13px text-dim">
-				{where.name ? "" : `${SHORT_LINK_KIND_LABELS[link.kind]} · `}{visits} · made {formatDate(
-					link.createdAt,
-				)} · expires
+				{where.name ? "" : `${SHORT_LINK_KIND_LABELS[link.kind]} · `}{visits} · made
+				{formatDate(link.createdAt)} · expires
 				{link.expiresAt ? formatDate(link.expiresAt) : "never"}
 			</div>
 		</div>
@@ -91,11 +90,13 @@
 					// Opening starts from the link as it is, never from the last attempt.
 					if (!editing) clearForm(setShortLinkSlug.for(link.id));
 					editing = !editing;
-				}}>Custom address</button
+				}}
 			>
-			<button type="button" class="text-red-400 hover:underline" disabled={busy} onclick={revoke}
-				>Revoke</button
-			>
+				Custom address
+			</button>
+			<button type="button" class="text-red-400 hover:underline" disabled={busy} onclick={revoke}>
+				Revoke
+			</button>
 		</div>
 	</div>
 	{#if editing}

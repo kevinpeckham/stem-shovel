@@ -113,9 +113,11 @@
 				class="button button-xs"
 				type="button"
 				disabled={reading.busy}
-				title={reading.edited
-					? "Drop the corrected read and let the AI read the file again"
-					: "Let the AI read the file again"}
+				title={
+					reading.edited
+						? "Drop the corrected read and let the AI read the file again"
+						: "Let the AI read the file again"
+				}
 				onclick={readAgain}
 			>
 				<span class="i-ph-arrow-clockwise" aria-hidden="true"></span>
@@ -136,9 +138,11 @@
 					class="button button-xs"
 					type="button"
 					disabled={reading.busy || readDirty}
-					title={readDirty
-						? "Save the read first"
-						: "Ask the AI to check the song's key, tempo and meter against this read"}
+					title={
+						readDirty
+							? "Save the read first"
+							: "Ask the AI to check the song's key, tempo and meter against this read"
+					}
 					onclick={() => {
 						reading = null;
 						oncheck?.();
@@ -178,7 +182,8 @@
 				spellcheck="false"
 				aria-label="What the AI read, one bar per measure"
 				disabled={reading.busy}
-				bind:value={reading.text}></textarea>
+				bind:value={reading.text}
+			></textarea>
 			<ChartReadout markdown={reading.text} defaults={chartDefaults} warnings={false} />
 		{/if}
 	</div>

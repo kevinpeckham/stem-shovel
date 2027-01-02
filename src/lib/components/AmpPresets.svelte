@@ -371,17 +371,19 @@
 				/>
 			</label>
 			<div>
-				<span class="block mt-2 mb-2 text-14px font-600"
-					>Slot ({AMP_INSTRUMENT_LABELS[instrument]})</span
-				>
+				<span class="block mt-2 mb-2 text-14px font-600">
+					Slot ({AMP_INSTRUMENT_LABELS[instrument]})
+				</span>
 				<div class="flex gap-3" role="group" aria-label="Save to slot">
 					{#each SLOT_NUMBERS as n (n)}
 						<button
 							class="button-outline"
 							type="button"
 							aria-pressed={saveSlot === n}
-							onclick={() => (saveSlot = saveSlot === n ? null : n)}>{n}</button
+							onclick={() => (saveSlot = saveSlot === n ? null : n)}
 						>
+							{n}
+						</button>
 					{/each}
 				</div>
 			</div>
@@ -390,13 +392,15 @@
 					class="button-outline"
 					type="submit"
 					disabled={saving || (!account?.canEdit && !saveSlot)}
-					title={account?.canEdit
-						? "Keep the rig as a preset in the account"
-						: "Keep the rig on this slot in this browser"}
+					title={
+						account?.canEdit
+							? "Keep the rig as a preset in the account"
+							: "Keep the rig on this slot in this browser"
+					}
 				>
 					<span class="i-ph-floppy-disk" aria-hidden="true"></span>
-					Save</button
-				>
+					Save
+				</button>
 				<button
 					class="button-outline"
 					type="button"
@@ -412,8 +416,10 @@
 						type="button"
 						disabled={saving || !saveSlot}
 						title="What every visitor's button holds until they save their own"
-						onclick={() => void saveSitePreset()}>Save site default</button
+						onclick={() => void saveSitePreset()}
 					>
+						Save site default
+					</button>
 				{/if}
 			</div>
 			{#if !account}
@@ -443,11 +449,13 @@
 									: ''}"
 								type="button"
 								title="Load this preset"
-								onclick={() => loadPreset(p)}>{p.name}</button
+								onclick={() => loadPreset(p)}
 							>
-							<span class="text-11px opacity-50"
-								>{p.source === "site" ? "site" : p.source === "browser" ? "this browser" : ""}</span
-							>
+								{p.name}
+							</button>
+							<span class="text-11px opacity-50">
+								{p.source === "site" ? "site" : p.source === "browser" ? "this browser" : ""}
+							</span>
 
 							{@render iconButton("i-ph-link", `Copy a link to ${p.name}`, () => void copyLink(p))}
 
@@ -473,9 +481,9 @@
 		<hr class="border border-current/20" />
 		{#if presetAdmin}
 			<div>
-				<span class="block mb-1 text-14px font-600"
-					>Site Defaults ({AMP_INSTRUMENT_LABELS[instrument]})</span
-				>
+				<span class="block mb-1 text-14px font-600">
+					Site Defaults ({AMP_INSTRUMENT_LABELS[instrument]})
+				</span>
 				<ul class="m-0 p-0 list-none grid gap-1" aria-label="Site presets">
 					{#each SLOT_NUMBERS as n (n)}
 						{@const p = site[instrument][n - 1] ?? null}
@@ -486,8 +494,10 @@
 									class="flex-1 min-w-0 text-left truncate hover-text-accent"
 									type="button"
 									title="Load the site's preset"
-									onclick={() => loadPreset(p)}>{p.name}</button
+									onclick={() => loadPreset(p)}
 								>
+									{p.name}
+								</button>
 							{:else}
 								<span class="flex-1 opacity-50">empty</span>
 							{/if}
@@ -529,10 +539,9 @@
 		<hr class="border border-current/20" />
 		{#if account}
 			<div>
-				<span class="block mb-1 text-14px font-600"
-					>Saved In {account.name} · {mine.length}
-					{AMP_INSTRUMENT_LABELS[instrument].toLowerCase()}</span
-				>
+				<span class="block mb-1 text-14px font-600">
+					Saved In {account.name} · {mine.length} {AMP_INSTRUMENT_LABELS[instrument].toLowerCase()}
+				</span>
 				{#if mine.length > 5}
 					<input
 						class="w-full rounded-md bg-slate-900 border border-current/20 px-2 py-1 text-13px mb-2"
@@ -552,8 +561,10 @@
 									: ''}"
 								type="button"
 								title="Load this preset"
-								onclick={() => loadPreset(p)}>{p.name}</button
+								onclick={() => loadPreset(p)}
 							>
+								{p.name}
+							</button>
 							{#if account.canEdit}
 								<div class="w-14 shrink-0" title="The button this preset sits on">
 									<ComboBox
@@ -589,8 +600,9 @@
 <div>
 	<span
 		class="block mb-2 text-11px uppercase tracking-wider text-dark/80 select-none leading-tight sr-only"
-		>Presets</span
 	>
+		Presets
+	</span>
 	<div class="flex flex-wrap items-center gap-2">
 		<div class="flex gap-1" role="group" aria-label="Presets">
 			{#each SLOT_NUMBERS as n (n)}
@@ -607,16 +619,19 @@
 					type="button"
 					aria-pressed={activeSlot === n - 1}
 					aria-label="Preset {n}{p ? `: ${p.name}` : ' (empty)'}"
-					title={p
-						? `${p.name} (⌘-click or hold to save here)`
-						: `Empty preset ${n}: click to save the rig here`}
+					title={
+						p
+							? `${p.name} (⌘-click or hold to save here)`
+							: `Empty preset ${n}: click to save the rig here`
+					}
 					onclick={(e) => slotClick(e, n)}
 					onpointerdown={holdStart}
 					onpointerup={holdEnd}
 					onpointerleave={holdEnd}
 					onpointercancel={holdEnd}
 					oncontextmenu={(e) => e.preventDefault()}
-					>{n}
+				>
+					{n}
 					<div
 						class="
 							absolute
@@ -651,9 +666,9 @@
 		</div>
 
 		{#if presetLine}
-			<span class="text-12px text-dark/80 truncate"
-				>{presetLine.name}{presetLine.edited ? " · edited" : ""}</span
-			>
+			<span class="text-12px text-dark/80 truncate">
+				{presetLine.name}{presetLine.edited ? " · edited" : ""}
+			</span>
 		{/if}
 	</div>
 </div>

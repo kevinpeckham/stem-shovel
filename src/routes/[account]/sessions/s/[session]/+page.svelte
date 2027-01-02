@@ -179,7 +179,8 @@
 						`/api/recording-sessions/${session.id}/mp3.zip`,
 						"the session's MP3s",
 						`${name} MP3s.zip`,
-					)}
+					)
+				}
 			>
 				<span class="i-ph-file-zip" aria-hidden="true"></span> Download MP3s
 			</button>

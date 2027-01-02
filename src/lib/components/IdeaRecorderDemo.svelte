@@ -94,7 +94,8 @@
 			data-1p-ignore
 			data-lpignore="true"
 			data-bwignore
-			bind:value={notes}></textarea>
+			bind:value={notes}
+		></textarea>
 	</label>
 
 	<p class="text-13px opacity-80 text-balance xl-col-span-2 text-blue-100 max-w-prose">

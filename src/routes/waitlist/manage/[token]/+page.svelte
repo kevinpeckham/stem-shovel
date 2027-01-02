@@ -30,10 +30,8 @@
 	<section class="max-w-article mt-8">
 		{#if data.status === "removed"}
 			<p class="opacity-90">
-				You have left the waitlist and will get no more email from it. <a
-					class="underline underline-offset-2"
-					href="/waitlist">Join again</a
-				> any time.
+				You have left the waitlist and will get no more email from it.
+				<a class="underline underline-offset-2" href="/waitlist">Join again</a> any time.
 			</p>
 		{:else}
 			<form

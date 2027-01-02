@@ -115,16 +115,17 @@
 					class="field min-h-20 text-14px"
 					placeholder="Tunings, who brings what, what the venue said"
 					maxlength="4000"
-					{...form.fields.notes.as("text", data.setList.notes)}></textarea>
+					{...form.fields.notes.as("text", data.setList.notes)}
+				></textarea>
 			</label>
 			{#each form.fields.notes.issues() ?? [] as issue (issue.message)}
 				<p class="text-sm text-red-400">{issue.message}</p>
 			{/each}
 			<div class="flex flex-wrap items-center gap-3">
 				<button class="button button-sm" disabled={!!form.pending}>Save</button>
-				<span class="text-12px text-dim"
-					>Changed {formatWhen(new Date(data.setList.updatedAt))}</span
-				>
+				<span class="text-12px text-dim">
+					Changed {formatWhen(new Date(data.setList.updatedAt))}
+				</span>
 			</div>
 		</form>
 

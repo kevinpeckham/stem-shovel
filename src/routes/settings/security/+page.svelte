@@ -284,8 +284,10 @@
 						onclick={() => {
 							changingEmail = false;
 							emailError = "";
-						}}>Cancel</button
+						}}
 					>
+						Cancel
+					</button>
 				</div>
 			</form>
 		{:else}
@@ -304,8 +306,8 @@
 				<span
 					class="i-ph-shield-check mr-1 inline-block align-[-2px] text-accent"
 					aria-hidden="true"
-				></span>On. Signing in asks for a six-digit code from your authenticator app, or a backup
-				code.
+				></span
+				>On. Signing in asks for a six-digit code from your authenticator app, or a backup code.
 			{:else}
 				Off. With it on, signing in needs your password and a six-digit code from an authenticator
 				app (1Password, Google Authenticator, Authy and the like), so a stolen password alone is not
@@ -442,11 +444,15 @@
 					>
 						<div class="min-w-0">
 							<div class="truncate font-500">
-								<span class="i-ph-key mr-1 inline-block align-[-2px] text-accent" aria-hidden="true"
-								></span>{p.name || "Passkey"}
+								<span
+									class="i-ph-key mr-1 inline-block align-[-2px] text-accent"
+									aria-hidden="true"
+								></span
+								>{p.name || "Passkey"}
 							</div>
 							<div class="text-13px text-dim">
-								{#if p.createdAt}Added {formatDate(p.createdAt)} ·
+								{#if p.createdAt}
+									Added {formatDate(p.createdAt)} ·
 								{/if}{p.backedUp ? "synced across your devices" : "on one device only"}
 							</div>
 						</div>
@@ -495,8 +501,10 @@
 						onclick={() => {
 							addingPasskey = false;
 							passkeyError = "";
-						}}>Cancel</button
+						}}
 					>
+						Cancel
+					</button>
 				</div>
 			</form>
 		{:else}

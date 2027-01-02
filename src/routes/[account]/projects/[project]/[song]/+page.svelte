@@ -445,12 +445,17 @@
 					{#if data.song.noAi || data.song.project.noAi}
 						<span
 							class="ml-2 inline-block rounded border border-white/20 px-1.5 py-0.5 align-middle text-10px uppercase tracking-wider opacity-70"
-							title="No AI touches this song">no AI</span
-						>{/if}<span
+							title="No AI touches this song"
+						>
+							no AI
+						</span>
+					{/if}<span
 						class="ml-2 inline-block rounded border border-white/20 px-1.5 py-0.5 align-middle text-10px uppercase tracking-wider opacity-70"
 						title={STAGE_PHASE[stage]}
-						data-song-stage={stage}>{STAGE_LABEL[stage]}</span
+						data-song-stage={stage}
 					>
+						{STAGE_LABEL[stage]}
+					</span>
 				</h1>
 
 				<div class="flex flex-wrap gap-2 text-15px opacity-90">
@@ -460,26 +465,29 @@
 					{/if}
 
 					{#if data.account.name}
-						<span
-							>account: <a
+						<span>
+							account:
+							<a
 								class="underline underline-offset-2"
 								href="/{data.account.slug}/projects"
 								aria-label="Account"
 							>
-								{data.account.name}</a
-							></span
-						>
+								{data.account.name}
+							</a>
+						</span>
 						<span>|</span>
 					{/if}
 
-					<span class="opacity-90 text-15px"
-						>a song in the <a
+					<span class="opacity-90 text-15px">
+						a song in the
+						<a
 							class="underline underline-offset-2"
 							href="/{data.account.slug}/projects/{data.song.project.slug}"
-							>{data.song.project.name}</a
 						>
-						project</span
-					>
+							{data.song.project.name}
+						</a>
+						project
+					</span>
 				</div>
 			</div>
 
@@ -494,11 +502,13 @@
 						: 'bg-accent text-oxford border-accent opacity-100'}"
 					type="button"
 					aria-pressed={layout.mode !== "minimised"}
-					title={layout.mode === "minimised"
-						? playerEngine?.playing
-							? "The player is playing; show it"
-							: "Show the player"
-						: "Minimise the player"}
+					title={
+						layout.mode === "minimised"
+							? playerEngine?.playing
+								? "The player is playing; show it"
+								: "Show the player"
+							: "Minimise the player"
+					}
 					aria-label={layout.mode === "minimised" ? "Show the player" : "Minimise the player"}
 					onclick={() => layout.toggle()}
 				>
@@ -551,8 +561,10 @@
 					{#if data.comments.length}
 						<span
 							class="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-oxford-800 px-1 text-center text-9px leading-4 text-light ring-1 ring-current/40"
-							aria-hidden="true">{data.comments.length}</span
+							aria-hidden="true"
 						>
+							{data.comments.length}
+						</span>
 					{/if}
 				</button>
 				<!-- The Attachments panel's button (Kevin): closed by default, lit while open, the file count on the badge. -->
@@ -572,8 +584,10 @@
 					{#if fileCount}
 						<span
 							class="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-oxford-800 px-1 text-center text-9px leading-4 text-light ring-1 ring-current/40"
-							aria-hidden="true">{fileCount}</span
+							aria-hidden="true"
 						>
+							{fileCount}
+						</span>
 					{/if}
 				</button>
 				<!-- The Practice Amp's panel (docs/practice-amp.md): an instrument through the amp, alongside the song. -->
@@ -791,9 +805,9 @@
 			canEdit={data.canEdit}
 			aiAvailable={data.aiAvailable}
 			busy={chordDraft.draftBusy || !!chordDraft.chordBusy || !!chordDraft.progress}
-			onGenerate={data.manifest.stems.length > 0
-				? () => void chordDraft.generateChart()
-				: undefined}
+			onGenerate={
+				data.manifest.stems.length > 0 ? () => void chordDraft.generateChart() : undefined
+			}
 			progress={chordDraft.progress}
 			oncancel={chordDraft.cancelDraft}
 			hasDraft={!!chordDraft.draft}
@@ -874,14 +888,16 @@
 <!-- A located comment's card is drawn in the demo's list and in its waveform bubble at once: the delete form is keyed by where. -->
 {#snippet demoCommentCard(id: string, where: "list" | "marker" = "list")}
 	{@const c = data.demoComments.find((x) => x.id === id)}
-	{#if c}<SongCommentCard
+	{#if c}
+		<SongCommentCard
 			comment={c}
 			{comments}
 			list={where === "marker" ? "demo-marker" : "demo"}
 			pos={(s) => formatTime(s, 1)}
 			onseek={(s) => demoPanel?.seekTo(s)}
 			onedit={() => comments.editDemo(c)}
-		/>{/if}
+		/>
+	{/if}
 {/snippet}
 <SongPointerMenus
 	menus={pointerMenus}
@@ -896,14 +912,16 @@
 
 {#snippet commentCard(id: string)}
 	{@const c = data.comments.find((x) => x.id === id)}
-	{#if c}<SongCommentCard
+	{#if c}
+		<SongCommentCard
 			comment={c}
 			{comments}
 			list="timeline"
 			pos={showPos}
 			onseek={(s) => playerEngine?.seek(s)}
 			onedit={() => comments.edit(c)}
-		/>{/if}
+		/>
+	{/if}
 {/snippet}
 
 {#snippet draftCard()}
@@ -956,8 +974,9 @@
 {#snippet stemBadge(stem: StemState)}
 	{@const details = stemDetailsLine(stemRows.get(stem.id))}
 	<!-- What the stem is and who played it, beside its name (docs/stem-engine.md, "A stem's details"). -->
-	{#if details}<span class="min-w-0 truncate text-12px text-dim" data-stem-details>{details}</span
-		>{/if}
+	{#if details}
+		<span class="min-w-0 truncate text-12px text-dim" data-stem-details>{details}</span>
+	{/if}
 	{#if stemRows.get(stem.id)?.midiUrl}
 		<MidiBadge
 			active={!!midi.views[stem.id]}
@@ -1006,11 +1025,12 @@
 				fps={data.song.frameRate}
 				onengine={(e) => (heldEngine = e)}
 				contextItems={(_stem, seconds) =>
-					data.canEdit ? [commentHere(() => comments.open({ at: changes.editPos(seconds) }))] : []}
+					data.canEdit ? [commentHere(() => comments.open({ at: changes.editPos(seconds) }))] : []
+				}
 				{afterRows}
-				songId={data.song.arrangementId
-					? `${data.song.id}:${data.song.arrangementId}`
-					: data.song.id}
+				songId={
+					data.song.arrangementId ? `${data.song.id}:${data.song.arrangementId}` : data.song.id
+				}
 				onreorder={data.canEdit ? stemActions.saveOrder : undefined}
 				onaddsection={data.canEdit ? addSectionAt : undefined}
 				bind:this={player}

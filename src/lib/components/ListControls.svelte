@@ -54,15 +54,19 @@
 						type="button"
 						class={pill(chosen === "", true)}
 						aria-pressed={chosen === ""}
-						onclick={() => view.setFilter(f.id, "")}>All</button
+						onclick={() => view.setFilter(f.id, "")}
 					>
+						All
+					</button>
 					{#each f.options as o (o.value)}
 						<button
 							type="button"
 							class={pill(chosen === o.value)}
 							aria-pressed={chosen === o.value}
-							onclick={() => view.setFilter(f.id, o.value)}>{o.label}</button
+							onclick={() => view.setFilter(f.id, o.value)}
 						>
+							{o.label}
+						</button>
 					{/each}
 				</span>
 			</div>

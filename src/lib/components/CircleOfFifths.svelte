@@ -366,16 +366,20 @@
 				text-anchor="middle"
 				dominant-baseline="central"
 				x={c1.x}
-				y={c1.y}>{note.label}</text
+				y={c1.y}
 			>
+				{note.label}
+			</text>
 			<text
 				class="pointer-events-none {low ? 'fill-oxford' : 'fill-current opacity-90'}"
 				font-size={px(16, slot)}
 				text-anchor="middle"
 				dominant-baseline="central"
 				x={c2.x}
-				y={c2.y}>{note.label}</text
+				y={c2.y}
 			>
+				{note.label}
+			</text>
 			{#if showKeys}
 				{@const k1 = at(slot, R_MAJOR_TEXT, KEY_DY_MAJOR)}
 				{@const k2 = at(slot, R_MINOR_TEXT, KEY_DY_MINOR)}
@@ -386,8 +390,10 @@
 					dominant-baseline="central"
 					x={k1.x}
 					y={k1.y}
-					data-note-key={i}>{keyLabels[(i - keyIndex + 12) % 12]?.major ?? ""}</text
+					data-note-key={i}
 				>
+					{keyLabels[(i - keyIndex + 12) % 12]?.major ?? ""}
+				</text>
 				<text
 					class="pointer-events-none fill-blue-400"
 					font-size={px(9, slot)}
@@ -395,8 +401,10 @@
 					dominant-baseline="central"
 					x={k2.x}
 					y={k2.y}
-					data-note-key="{i}:low">{keyLabels[(i - keyIndex + 12) % 12]?.minor ?? ""}</text
+					data-note-key="{i}:low"
 				>
+					{keyLabels[(i - keyIndex + 12) % 12]?.minor ?? ""}
+				</text>
 			{/if}
 		{/each}
 	{:else}
@@ -450,8 +458,10 @@
 				text-anchor="middle"
 				dominant-baseline="central"
 				x={c1.x}
-				y={c1.y}>{majorName(i, p)}</text
+				y={c1.y}
 			>
+				{majorName(i, p)}
+			</text>
 			<text
 				class="pointer-events-none {pressed.has(idOf(p, 'minor'))
 					? 'fill-oxford'
@@ -462,8 +472,10 @@
 				text-anchor="middle"
 				dominant-baseline="central"
 				x={c2.x}
-				y={c2.y}>{minorName(i, p)}</text
+				y={c2.y}
 			>
+				{minorName(i, p)}
+			</text>
 			{#if showNumerals}
 				{@const n1 = at(slot, R_MAJOR_TEXT, NUMERAL_DY)}
 				{@const n2 = at(slot, R_MINOR_TEXT, NUMERAL_DY + 3)}
@@ -477,8 +489,10 @@
 					text-anchor="middle"
 					dominant-baseline="central"
 					x={n1.x}
-					y={n1.y}>{numeral(i, "major")}</text
+					y={n1.y}
 				>
+					{numeral(i, "major")}
+				</text>
 				<text
 					class="pointer-events-none tracking-wide {pressed.has(idOf(p, 'minor'))
 						? 'fill-oxford'
@@ -489,8 +503,10 @@
 					text-anchor="middle"
 					dominant-baseline="central"
 					x={n2.x}
-					y={n2.y}>{numeral(i, "minor")}</text
+					y={n2.y}
 				>
+					{numeral(i, "minor")}
+				</text>
 			{/if}
 			{#if showKeys}
 				{@const k1 = at(slot, R_MAJOR_TEXT, KEY_DY_MAJOR)}
@@ -501,16 +517,20 @@
 					text-anchor="middle"
 					dominant-baseline="central"
 					x={k1.x}
-					y={k1.y}>{keyLabels[(i - keyIndex + 12) % 12]?.major ?? ""}</text
+					y={k1.y}
 				>
+					{keyLabels[(i - keyIndex + 12) % 12]?.major ?? ""}
+				</text>
 				<text
 					class="pointer-events-none fill-blue-400"
 					font-size={px(9, slot)}
 					text-anchor="middle"
 					dominant-baseline="central"
 					x={k2.x}
-					y={k2.y}>{keyLabels[(i - keyIndex + 12) % 12]?.minor ?? ""}</text
+					y={k2.y}
 				>
+					{keyLabels[(i - keyIndex + 12) % 12]?.minor ?? ""}
+				</text>
 			{/if}
 			{#if showSignatures && p.signature && slot.kind === "arc" && slot.scale >= 1}
 				{@const s = at(slot, SIGNATURE_R)}
@@ -525,8 +545,10 @@
 						? a + 180
 						: a} {s.x} {s.y})"
 					x={s.x}
-					y={s.y}>{p.signature}</text
+					y={s.y}
 				>
+					{p.signature}
+				</text>
 			{/if}
 		{/each}
 	{/if}
@@ -544,8 +566,10 @@
 		dominant-baseline="central"
 		x={box.cx}
 		y={readoutY}
-		data-readout-name>{centre}</text
+		data-readout-name
 	>
+		{centre}
+	</text>
 	{#if written}
 		<text
 			class="pointer-events-none fill-current opacity-80"
@@ -555,10 +579,13 @@
 			dominant-baseline="central"
 			x={box.cx}
 			y={namesY.toFixed(1)}
-			>{#each readoutNotes as n, i (n.midi)}{#if i > 0}{" "}{/if}<tspan
-					class={i === activeIndex ? "fill-accent font-bold" : ""}>{n.name}</tspan
-				>{/each}</text
 		>
+			{#each readoutNotes as n, i (n.midi)}
+				<tspan class={i === activeIndex ? "fill-accent font-bold" : ""}>
+					{i > 0 ? ` ${n.name}` : n.name}
+				</tspan>
+			{/each}
+		</text>
 	{/if}
 	{#if showNotes && (noteReadout === "staff" || both)}
 		{@const w = 34 * box.scale}
@@ -586,9 +613,9 @@
 				/>
 			{/if}
 			<ellipse
-				class={i === activeIndex
-					? "pointer-events-none fill-white"
-					: "pointer-events-none fill-accent"}
+				class={
+					i === activeIndex ? "pointer-events-none fill-white" : "pointer-events-none fill-accent"
+				}
 				cx={x.toFixed(1)}
 				cy={staffY(n.step).toFixed(1)}
 				rx={(2.9 * box.scale).toFixed(1)}
@@ -602,8 +629,10 @@
 					text-anchor="end"
 					dominant-baseline="central"
 					x={(x - 3.6 * box.scale).toFixed(1)}
-					y={staffY(n.step).toFixed(1)}>{n.accidental}</text
+					y={staffY(n.step).toFixed(1)}
 				>
+					{n.accidental}
+				</text>
 			{/if}
 		{/each}
 	{/if}
@@ -652,8 +681,10 @@
 					dominant-baseline="central"
 					x={(left - 5 * box.scale).toFixed(1)}
 					y={rowY(1).toFixed(1)}
-					data-base-fret>{diagram.base}fr</text
+					data-base-fret
 				>
+					{diagram.base}fr
+				</text>
 			{/if}
 			{#if diagram.barre}
 				<line
@@ -694,8 +725,10 @@
 					dominant-baseline="central"
 					x={left + string * gap}
 					y={(top - 5.5 * box.scale).toFixed(1)}
-					data-muted>×</text
+					data-muted
 				>
+					×
+				</text>
 			{/each}
 		</g>
 	{/if}
@@ -768,8 +801,10 @@
 			x={box.cx}
 			y={y.toFixed(1)}
 			data-view-label
-			{@attach measureView}>{viewLabel}</text
+			{@attach measureView}
 		>
+			{viewLabel}
+		</text>
 	{/if}
 	{#if onstepreadout}
 		<!-- The middle's view arrows (docs/chord-player.md, "The middle's view arrows"): at the foot of the hole, under

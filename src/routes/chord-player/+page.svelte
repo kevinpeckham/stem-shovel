@@ -104,9 +104,11 @@
 			<button
 				class="button button-xs hidden lg-inline-flex"
 				type="button"
-				title={deviceFloating
-					? "Put the chord player back in the page"
-					: "Pop the chord player out into a panel"}
+				title={
+					deviceFloating
+						? "Put the chord player back in the page"
+						: "Pop the chord player out into a panel"
+				}
 				aria-label={deviceFloating ? "Dock the chord player" : "Pop out the chord player"}
 				onclick={() => setDeviceFloating(!deviceFloating)}
 			>
@@ -146,9 +148,9 @@
 					<button
 						class="button button-xs hidden lg-inline-flex"
 						type="button"
-						title={notesFloating
-							? "Put the notes back in the page"
-							: "Pop the notes out into a panel"}
+						title={
+							notesFloating ? "Put the notes back in the page" : "Pop the notes out into a panel"
+						}
 						aria-label={notesFloating ? "Dock the notes" : "Pop out the notes"}
 						onclick={() => setNotesFloating(!notesFloating)}
 					>

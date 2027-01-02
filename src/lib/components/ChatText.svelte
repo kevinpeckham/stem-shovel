@@ -28,12 +28,18 @@
 			type="button"
 			class="rounded border border-current/30 px-1 text-13px tabular-nums hover-border-accent hover-text-accent"
 			title="Go to {token.text}"
-			onclick={() => onseek?.(token.seconds)}>{token.text}</button
+			onclick={() => onseek?.(token.seconds)}
 		>
+			{token.text}
+		</button>
 	{:else if token.kind === "mention"}
 		<span
 			class="font-600 text-accent {token.id === meId ? 'rounded bg-accent/20 px-0.5' : ''}"
-			data-chat-mention={token.id === meId ? "me" : ""}>{token.text}</span
+			data-chat-mention={token.id === meId ? "me" : ""}
 		>
-	{:else}{token.text}{/if}
+			{token.text}
+		</span>
+	{:else}
+		{token.text}
+	{/if}
 {/each}

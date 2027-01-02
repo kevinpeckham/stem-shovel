@@ -88,24 +88,24 @@
 		</label>
 		<label class="flex items-center gap-2 text-blue-100/90">
 			<input type="checkbox" class="accent-maximumYellow" bind:checked={options.dawproject} />
-			A DAWproject (.dawproject) for Bitwig, Cubase or Studio One: the tracks, clips, fades, levels and
-			automation with the recordings
+			A DAWproject (.dawproject) for Bitwig, Cubase or Studio One: the tracks, clips, fades, levels
+			and automation with the recordings
 		</label>
 		<label class="flex items-center gap-2 text-blue-100/90">
 			<input type="checkbox" class="accent-maximumYellow" bind:checked={options.bundle} />
-			A session bundle for Logic, Pro Tools, Ableton Live, Audacity or Reaper: every clip as a Broadcast
-			WAV stamped with its position, a stem per track from zero, a MIDI file with the tempo map, meters,
-			key, markers and the MIDI parts, and Audacity labels, with a README
+			A session bundle for Logic, Pro Tools, Ableton Live, Audacity or Reaper: every clip as a
+			Broadcast WAV stamped with its position, a stem per track from zero, a MIDI file with the
+			tempo map, meters, key, markers and the MIDI parts, and Audacity labels, with a README
 		</label>
 		<label class="flex items-center gap-2 text-blue-100/90">
 			<input type="checkbox" class="accent-maximumYellow" bind:checked={options.sandyne} />
-			A Sandyne project (.sand) with its samples, for the free Sandyne DAW: the tracks, clips, fades,
-			levels and the MIDI parts' notes
+			A Sandyne project (.sand) with its samples, for the free Sandyne DAW: the tracks, clips,
+			fades, levels and the MIDI parts' notes
 		</label>
 		<label class="flex items-center gap-2 text-blue-100/90">
 			<input type="checkbox" class="accent-maximumYellow" bind:checked={options.reaper} />
-			A Reaper project (.rpp) with its media: the tracks, folders for the buses, clips, fades, levels,
-			pans, volume and pan envelopes, the MIDI parts' notes, the tempo map and markers
+			A Reaper project (.rpp) with its media: the tracks, folders for the buses, clips, fades,
+			levels, pans, volume and pan envelopes, the MIDI parts' notes, the tempo map and markers
 		</label>
 		<label class="ml-6 flex items-center gap-2 text-blue-100/90">
 			<input
@@ -163,8 +163,8 @@
 		</div>
 		<label class="flex items-center gap-2 text-blue-100/90">
 			<input type="checkbox" class="accent-maximumYellow" bind:checked={options.normalize} />
-			Normalize to {LOUDNESS_TARGET_LUFS} LUFS with peaks under {TRUE_PEAK_CEILING_DBTP} dBTP (the streaming
-			services' level)
+			Normalize to {LOUDNESS_TARGET_LUFS} LUFS with peaks under {TRUE_PEAK_CEILING_DBTP} dBTP (the
+			streaming services' level)
 		</label>
 		<label class="flex items-center gap-2 text-blue-100/90">
 			<input type="checkbox" class="accent-maximumYellow" bind:checked={zip} />

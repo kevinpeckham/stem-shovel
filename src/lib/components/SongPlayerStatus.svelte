@@ -23,14 +23,19 @@
 
 <!-- The check marks are inline-block: an icon class sets no display, and in a line of text an inline one has no width (it was unseen) while its line box, set 2 px down, made the line 2 px taller, so the rows under it stepped as it came and went with "buffering…". -->
 {#snippet streamed(engine: StemEngine)}
-	streamed{#if engine.buffering}, buffering…{:else}
-		<span class="i-ph-check ml-0.5 inline-block text-green-300 align-[-2px]"></span>{/if}
+	streamed{#if engine.buffering}
+		, buffering…
+	{:else}
+		<span class="i-ph-check ml-0.5 inline-block text-green-300 align-[-2px]"></span>
+	{/if}
 	<button
 		class="link ml-1"
 		type="button"
 		title="Decode every stem into memory instead: instant seeking, about 60 MB per four-minute stereo stem"
-		onclick={() => onmode("buffered")}>play buffered</button
+		onclick={() => onmode("buffered")}
 	>
+		play buffered
+	</button>
 {/snippet}
 
 {#snippet buffered(engine: StemEngine)}
@@ -41,8 +46,10 @@
 			class="link ml-1"
 			type="button"
 			title="Decode a window around the playhead instead of the whole song, so a song of any size fits"
-			onclick={() => onmode("streamed")}>stream</button
+			onclick={() => onmode("streamed")}
 		>
+			stream
+		</button>
 	{/if}
 {/snippet}
 

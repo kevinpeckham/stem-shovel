@@ -57,7 +57,20 @@
 		})}
 	>
 		<ul class="surface divide-y divide-white/10 text-15px">
-			{#each [["auto", "Automatic", "Stream a song only when its decoded size passes what the device can be expected to hold (a quarter of its memory where Chrome reports it, else a gigabyte)."], ["always", "Always stream", "Stream every song where the browser can, whatever its size. For testing the streamed player on every song."]] as [value, label, blurb] (value)}
+			{#each
+				[
+					[
+						"auto",
+						"Automatic",
+						"Stream a song only when its decoded size passes what the device can be expected to hold (a quarter of its memory where Chrome reports it, else a gigabyte).",
+					],
+					[
+						"always",
+						"Always stream",
+						"Stream every song where the browser can, whatever its size. For testing the streamed player on every song.",
+					],
+				] as [value, label, blurb] (value)
+			}
 				<li>
 					<label class="flex cursor-pointer items-start gap-3 px-5 py-3 hover:bg-white/5">
 						<input

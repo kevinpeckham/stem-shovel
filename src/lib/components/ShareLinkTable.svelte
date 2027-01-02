@@ -56,9 +56,9 @@
 {#snippet row(l: AccountShareLink)}
 	<span class="min-w-0 flex flex-col gap-1">
 		<span class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-			<span class="rounded border border-current/30 px-1 text-10px uppercase tracking-wider"
-				>{l.kind}</span
-			>
+			<span class="rounded border border-current/30 px-1 text-10px uppercase tracking-wider">
+				{l.kind}
+			</span>
 			{#if l.path}
 				<a class="link" href={l.path}>{l.title}</a>
 			{:else}
@@ -105,9 +105,9 @@
 	{#if closed.length > 0}
 		<h2 class="mt-10 heading-2">No longer open</h2>
 		<details>
-			<summary class="cursor-pointer text-sm"
-				>Revoked, expired and used up ({closed.length})</summary
-			>
+			<summary class="cursor-pointer text-sm">
+				Revoked, expired and used up ({closed.length})
+			</summary>
 			<div class="mt-3 opacity-70">{@render rows(closed)}</div>
 		</details>
 	{/if}

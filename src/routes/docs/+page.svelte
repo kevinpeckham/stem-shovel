@@ -36,9 +36,9 @@
 	{#if data.docs.length === 0}
 		<p class="text-dim max-w-article">
 			Nothing written yet.{#if data.canEdit}
-				<button class="ml-1 link-dim" type="button" popovertarget="add-doc"
-					>Add the first page.</button
-				>
+				<button class="ml-1 link-dim" type="button" popovertarget="add-doc">
+					Add the first page.
+				</button>
 			{/if}
 		</p>
 	{:else}

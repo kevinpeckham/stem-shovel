@@ -73,10 +73,13 @@
 		{:else}
 			<p class="app-page-subheading text-balance">
 				Stem Shovel is invitation-only. You need an invitation link or an invite code from an
-				account admin. Need an invite? <a
+				account admin. Need an invite?
+				<a
 					class="inline-block ml-2 underline underline-offset-4 text-accent opacity-90 hover-opacity-100"
-					href="/waitlist">Join the waitlist</a
-				>.
+					href="/waitlist"
+				>
+					Join the waitlist
+				</a>.
 			</p>
 		{/if}
 	</header>
@@ -109,11 +112,9 @@
 					<span class="grow">
 						<span class="flex flex-wrap items-baseline justify-between gap-2">
 							<span class="text-18px font-700 text-white">Free</span>
-							<span class="font-mono tabular-nums"
-								><span class="text-20px text-white">$0</span><span class="text-dim">
-									/ month</span
-								></span
-							>
+							<span class="font-mono tabular-nums">
+								<span class="text-20px text-white">$0</span><span class="text-dim">/ month</span>
+							</span>
 						</span>
 						<span class="mt-1 block text-sm opacity-80">
 							Free forever. No credit card required to get started.
@@ -127,26 +128,26 @@
 				</label>
 				<div class="infobox-sm">
 					<span class="block mb-2 font-700">Note</span>
-					<span class="opacity-90"
-						>A Professional plan with more storage and more members is launching soon.</span
-					>
+					<span class="opacity-90">
+						A Professional plan with more storage and more members is launching soon.
+					</span>
 					<a class="block my-3 link" href="/pricing">See pricing</a>
 				</div>
 				<label class="flex items-start gap-4 text-sm my-5 text-balance">
 					<input class="mt-0.5" type="checkbox" bind:checked={acceptTerms} required />
 					<div class="opacity-90">
-						I accept the <a class="link opacity-100" href="/docs/plan-terms" target="_blank"
-							>Free plan terms</a
-						>, the
+						I accept the
+						<a class="link opacity-100" href="/docs/plan-terms" target="_blank">Free plan terms</a>,
+						the
 						<a class="link opacity-100" href="/docs/copyright-policy" target="_blank">copyright</a>
 						and
-						<a class="link opacity-100" href="/docs/copyright-policy" target="_blank"
-							>acceptable use</a
-						>
+						<a class="link opacity-100" href="/docs/copyright-policy" target="_blank">
+							acceptable use
+						</a>
 						policies and the
-						<a class="link opacity-100" href="/docs/privacy-policy" target="_blank"
-							>privacy policy</a
-						>.
+						<a class="link opacity-100" href="/docs/privacy-policy" target="_blank">
+							privacy policy
+						</a>.
 					</div>
 				</label>
 				<div class="flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -177,8 +178,10 @@
 						<button
 							class="ml-2 normal-case tracking-normal link"
 							type="button"
-							onclick={() => (step = "plan")}>Change plan</button
+							onclick={() => (step = "plan")}
 						>
+							Change plan
+						</button>
 					</p>
 				{/if}
 				{#if !data.invitation && !data.open}
@@ -218,9 +221,9 @@
 						required
 					/>
 					{#if data.invitation}
-						<span class="mt-1 block text-13px text-dim"
-							>The address the invitation was sent to.</span
-						>
+						<span class="mt-1 block text-13px text-dim">
+							The address the invitation was sent to.
+						</span>
 					{/if}
 				</label>
 				<label class="block">
@@ -258,27 +261,28 @@
 					<label class="flex items-start gap-2 text-sm">
 						<input class="mt-0.5" type="checkbox" bind:checked={acceptTerms} required />
 						<span class="text-balance opacity-90">
-							I accept the <a class="link opacity-100" href="/docs/plan-terms" target="_blank"
-								>plan terms</a
-							>, the
-							<a class="link opacity-100" href="/docs/copyright-policy" target="_blank">copyright</a
-							>
+							I accept the
+							<a class="link opacity-100" href="/docs/plan-terms" target="_blank">plan terms</a>,
+							the
+							<a class="link opacity-100" href="/docs/copyright-policy" target="_blank">
+								copyright
+							</a>
 							and
-							<a class="link opacity-100" href="/docs/copyright-policy" target="_blank"
-								>acceptable use</a
-							>
+							<a class="link opacity-100" href="/docs/copyright-policy" target="_blank">
+								acceptable use
+							</a>
 							policies and the
-							<a class="link opacity-100" href="/docs/privacy-policy" target="_blank"
-								>privacy policy</a
-							>.
+							<a class="link opacity-100" href="/docs/privacy-policy" target="_blank">
+								privacy policy
+							</a>.
 						</span>
 					</label>
 				{/if}
 				{#if error}<p class="text-sm text-red-400" role="alert">{error}</p>{/if}
 				<div class="flex flex-wrap items-center gap-x-4 gap-y-3">
-					<button class="button-accent whitespace-nowrap" disabled={busy || !acceptTerms}
-						>{busy ? "Creating…" : "Create account"}</button
-					>
+					<button class="button-accent whitespace-nowrap" disabled={busy || !acceptTerms}>
+						{busy ? "Creating…" : "Create account"}
+					</button>
 					<a class="text-sm link whitespace-nowrap" href="/sign-in">I already have an account</a>
 				</div>
 			</form>

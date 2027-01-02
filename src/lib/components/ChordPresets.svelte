@@ -203,8 +203,10 @@
 			disabled={!p}
 			aria-label="Preset {n}{p ? `: ${p.name}` : ' (empty)'}"
 			title={p ? p.name : `Empty preset ${n}`}
-			onclick={() => p && onload(p)}>{n}</button
+			onclick={() => p && onload(p)}
 		>
+			{n}
+		</button>
 	{/each}
 	<ContextMenu
 		ariaLabel="Manage presets"
@@ -242,9 +244,9 @@
 								value={p?.source === "account" ? (p.id ?? "") : ""}
 								onchange={(e) => void pick(n, e.currentTarget.value)}
 							>
-								<option value=""
-									>{p && p.source !== "account" ? `${p.name} (${p.source})` : "— empty —"}</option
-								>
+								<option value="">
+									{p && p.source !== "account" ? `${p.name} (${p.source})` : "— empty —"}
+								</option>
 								{#each saved as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
 							</select>
 						{:else}
@@ -256,22 +258,28 @@
 								type="button"
 								disabled={busy}
 								title="The sound playing now, onto this button"
-								onclick={() => void saveHere(n)}>Save here</button
+								onclick={() => void saveHere(n)}
 							>
+								Save here
+							</button>
 							{#if p && (p.source === "account" || p.source === "browser")}
 								<button
 									class="device-button-sm px-2 !h-7 text-12px"
 									type="button"
 									disabled={busy}
-									onclick={() => void rename(n)}>Rename</button
+									onclick={() => void rename(n)}
 								>
+									Rename
+								</button>
 							{/if}
 							{#if p?.source === "browser"}
 								<button
 									class="device-button-sm px-2 !h-7 text-12px"
 									type="button"
-									onclick={() => clearBrowser(n)}>Clear</button
+									onclick={() => clearBrowser(n)}
 								>
+									Clear
+								</button>
 							{/if}
 						</div>
 					</div>
@@ -293,19 +301,25 @@
 							<button
 								class="device-button-sm px-2 !h-7 text-12px"
 								type="button"
-								onclick={() => void siteSaveHere(n)}>Save here</button
+								onclick={() => void siteSaveHere(n)}
 							>
+								Save here
+							</button>
 							{#if s}
 								<button
 									class="device-button-sm px-2 !h-7 text-12px"
 									type="button"
-									onclick={() => void siteRename(n)}>Rename</button
+									onclick={() => void siteRename(n)}
 								>
+									Rename
+								</button>
 								<button
 									class="device-button-sm px-2 !h-7 text-12px"
 									type="button"
-									onclick={() => void siteClear(n)}>Clear</button
+									onclick={() => void siteClear(n)}
 								>
+									Clear
+								</button>
 							{/if}
 						</li>
 					{/each}

@@ -50,8 +50,7 @@
 								to listen to <strong>{inv.project.name}</strong>, a project of {inv.account.name},
 								and comment on it.
 							{:else}
-								to join <strong>{inv.account.name}</strong> as {article(inv.role)}
-								{inv.role}.
+								to join <strong>{inv.account.name}</strong> as {article(inv.role)} {inv.role}.
 							{/if}
 						</p>
 						<p class="text-12px opacity-70">Expires {formatDate(inv.expiresAt)}</p>

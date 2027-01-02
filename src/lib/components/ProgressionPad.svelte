@@ -146,9 +146,11 @@
 			class="device-button-sm px-3 {pad.jot ? 'text-accent' : ''}"
 			type="button"
 			aria-pressed={pad.jot}
-			title={pad.jot
-				? "Chords played on the circle are written to the pad; click to stop jotting"
-				: "Write chords played on the circle to the pad"}
+			title={
+				pad.jot
+					? "Chords played on the circle are written to the pad; click to stop jotting"
+					: "Write chords played on the circle to the pad"
+			}
 			onclick={() => pad.setJot(!pad.jot)}
 		>
 			<span class="i-ph-pencil-simple-line" aria-hidden="true"></span>
@@ -214,9 +216,11 @@
 			type="button"
 			aria-pressed={pad.learn}
 			aria-label="Learn mode"
-			title={pad.learn
-				? "Learn mode on: the circle outlines the next chord and waits for it; click to stop"
-				: "Learn the progression: the circle outlines each chord in turn and waits for you to play it"}
+			title={
+				pad.learn
+					? "Learn mode on: the circle outlines the next chord and waits for it; click to stop"
+					: "Learn the progression: the circle outlines each chord in turn and waits for you to play it"
+			}
 			disabled={pad.entries.length === 0}
 			onclick={() => pad.setLearn(!pad.learn)}
 		>
@@ -285,11 +289,11 @@
 			class="device-screen min-h-12 px-3 py-2 flex flex-wrap items-center gap-y-2 gap-x-1 text-14px"
 		>
 			{#if pad.entries.length === 0}
-				<span class="opacity-60 text-13px py-1"
-					>{pad.jot
+				<span class="opacity-60 text-13px py-1">
+					{pad.jot
 						? "Play chords on the circle to jot them here: each lasts until the next, a long silence is a rest."
-						: "Switch Jot on and play chords on the circle to write them here."}</span
-				>
+						: "Switch Jot on and play chords on the circle to write them here."}
+				</span>
 			{:else}
 				{#each measures as bar, m (m)}
 					{#if m > 0}<span class="opacity-40 px-1 select-none" aria-hidden="true">|</span>{/if}
@@ -326,9 +330,9 @@
 	<!-- the picked entry -->
 	{#if selectedEntry}
 		<div class="flex flex-wrap items-center gap-2 text-13px" role="group" aria-label="Picked entry">
-			<span class="text-dark opacity-80 min-w-16"
-				>{selectedEntry.kind === "chord" ? selectedEntry.label : "Rest"}</span
-			>
+			<span class="text-dark opacity-80 min-w-16">
+				{selectedEntry.kind === "chord" ? selectedEntry.label : "Rest"}
+			</span>
 			<div class="flex gap-px" role="group" aria-label="Beats">
 				{#each BEATS as n (n)}
 					<button
@@ -340,8 +344,10 @@
 						type="button"
 						aria-pressed={selectedEntry.beats === n}
 						aria-label={beatsLabel(n)}
-						onclick={() => pad.setBeats(pad.selected, n)}>{n}</button
+						onclick={() => pad.setBeats(pad.selected, n)}
 					>
+						{n}
+					</button>
 				{/each}
 			</div>
 			{#if selectedEntry.kind === "chord"}
@@ -349,15 +355,19 @@
 					class="device-button-sm px-3"
 					type="button"
 					title="A rest in its place"
-					onclick={() => pad.toRest(pad.selected)}>Rest</button
+					onclick={() => pad.toRest(pad.selected)}
 				>
+					Rest
+				</button>
 			{/if}
 			<button
 				class="device-button-sm px-3"
 				type="button"
 				title="Drop it from the pad"
-				onclick={() => pad.removeAt(pad.selected)}>Remove</button
+				onclick={() => pad.removeAt(pad.selected)}
 			>
+				Remove
+			</button>
 			<button
 				class="device-button-sm px-2"
 				type="button"
@@ -389,7 +399,8 @@
 						void makeProgression();
 					}
 				}}
-				aria-label="Describe the progression you want"></textarea>
+				aria-label="Describe the progression you want"
+			></textarea>
 		</label>
 		<p class="text-12px opacity-70 -mt-1">
 			It lands on the pad in your key and meter, and the model sets the player up for it when the
@@ -440,9 +451,9 @@
 						}}
 					>
 						<span class="font-600">{demo.name}</span>
-						<span class="text-12px opacity-70"
-							>{demo.hint} · {demo.bpm} bpm, {demo.beatsPerBar}/4</span
-						>
+						<span class="text-12px opacity-70">
+							{demo.hint} · {demo.bpm} bpm, {demo.beatsPerBar}/4
+						</span>
 					</button>
 				</li>
 			{/each}
@@ -458,23 +469,29 @@
 					class="device-button-sm px-3"
 					type="button"
 					disabled={saving || !pad.hasContent}
-					onclick={() => save(false)}>{openRow ? `Save ${openRow.name}` : "Save"}</button
+					onclick={() => save(false)}
 				>
+					{openRow ? `Save ${openRow.name}` : "Save"}
+				</button>
 				{#if openRow}
 					<button
 						class="device-button-sm px-3"
 						type="button"
 						disabled={saving || !pad.hasContent}
-						onclick={() => save(true)}>Save as new</button
+						onclick={() => save(true)}
 					>
+						Save as new
+					</button>
 				{/if}
 				<button
 					class="device-button-sm px-3"
 					type="button"
 					title="A new pad: the chords and notes cleared, the saved one left as it is"
 					disabled={saving || (!pad.hasContent && !openRow)}
-					onclick={() => pad.newPad()}>New</button
+					onclick={() => pad.newPad()}
 				>
+					New
+				</button>
 			</div>
 		{/if}
 		{#if saved.length === 0}
@@ -493,8 +510,10 @@
 								.length === 1
 								? 'chord'
 								: 'chords'}{p.notes.trim() ? ', notes' : ''})"
-							onclick={() => open(p)}>{p.name}</button
+							onclick={() => open(p)}
 						>
+							{p.name}
+						</button>
 						{#if account?.canEdit}
 							<button
 								class="device-button-sm px-2 !min-w-0"

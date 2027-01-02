@@ -52,7 +52,8 @@
 			<p class="mt-1">
 				Write each line of bars between pipes, one bar per space, with a heading above each section:
 			</p>
-			<pre class="mt-1 whitespace-pre-wrap font-mono">## Verse
+			<pre class="mt-1 whitespace-pre-wrap font-mono">
+## Verse
 | D | A | Bm | G |</pre>
 			<p class="mt-1">
 				<a class="link" href="/docs/writing-a-chord-chart">How to write a chart</a>

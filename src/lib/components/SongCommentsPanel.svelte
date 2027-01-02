@@ -87,13 +87,16 @@
 			<h3 class="font-600">{c.title}</h3>
 			<span class="text-12px opacity-70">
 				{c.authorName} · {formatDate(c.createdAt)}
-				{#if c.editedAt}<button
+				{#if c.editedAt}
+					<button
 						type="button"
 						class="ml-1 rounded border border-current/30 px-1 text-9px uppercase tracking-wider hover:border-current/70"
 						title="Edited {formatDate(c.editedAt)}: see the earlier versions"
 						onclick={() => onhistory({ kind: "comment", commentId: c.id, label: `“${c.title}”` })}
-						>edited</button
-					>{/if}
+					>
+						edited
+					</button>
+				{/if}
 			</span>
 		</div>
 		{#if c.at !== null}

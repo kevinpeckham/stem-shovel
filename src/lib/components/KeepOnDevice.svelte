@@ -38,8 +38,10 @@
 				class="link"
 				type="button"
 				title="Keep the stems' playback files on this device so the song opens without downloading them again"
-				onclick={onkeep}>keep on this device</button
+				onclick={onkeep}
 			>
+				keep on this device
+			</button>
 			<InfoTip
 				label="About keeping a song on this device"
 				class="ml-1 align-[-2px]"
@@ -51,21 +53,26 @@
 
 <!-- What this device keeps: the size, any stems missing (a stem replaced since the keep) and the link that updates or removes it. -->
 {#snippet keptLine(k: { bytes: number; missing: number })}
-	kept on this device ({formatBytes(k.bytes)}{#if k.missing > 0}, {k.missing}
-		{k.missing === 1 ? "stem" : "stems"} missing{/if})
+	kept on this device ({formatBytes(k.bytes)}{#if k.missing > 0}
+		, {k.missing} {k.missing === 1 ? "stem" : "stems"} missing
+	{/if})
 	{#if k.missing > 0}
 		<button
 			class="link ml-1"
 			type="button"
 			title="Download the missing stems' playback files to this device"
-			onclick={onkeep}>update</button
+			onclick={onkeep}
 		>
+			update
+		</button>
 	{:else}
 		<button
 			class="link ml-1"
 			type="button"
 			title="Remove this song's playback files from this device"
-			onclick={onremove}>remove</button
+			onclick={onremove}
 		>
+			remove
+		</button>
 	{/if}
 {/snippet}

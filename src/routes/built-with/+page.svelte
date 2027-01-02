@@ -334,8 +334,10 @@
 							<a
 								class="font-600 text-white hover:text-accent hover:underline underline-offset-4"
 								href={item.url}
-								rel="noopener">{item.name}</a
+								rel="noopener"
 							>
+								{item.name}
+							</a>
 							<p class="mt-1 text-sm opacity-80">{item.what}</p>
 						</li>
 					{/each}

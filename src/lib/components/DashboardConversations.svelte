@@ -52,8 +52,10 @@
 						<span
 							class="mt-0.5 inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-11px font-700 leading-none text-oxford"
 							aria-label="{chat.unread} new"
-							title="{chat.unread} new">{chat.unread > 99 ? "99+" : chat.unread}</span
+							title="{chat.unread} new"
 						>
+							{chat.unread > 99 ? "99+" : chat.unread}
+						</span>
 					</li>
 				{/each}
 			</ul>

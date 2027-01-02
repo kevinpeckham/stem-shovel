@@ -81,8 +81,10 @@
 				: 'button button-xs opacity-80 hover-bg-blue-200 hover-border-blue-200'} inline-flex items-center min-h-7 {edge(
 				index,
 			)}"
-			onclick={() => docs.show(kind)}>{DOC_LABELS[kind]}</button
+			onclick={() => docs.show(kind)}
 		>
+			{DOC_LABELS[kind]}
+		</button>
 	{/each}
 </div>
 <div class="flex items-stretch gap-2 {canEdit || docs.notesMine ? '' : 'hidden'}">
@@ -99,9 +101,9 @@
 <button
 	class="button button-xs hidden lg-inline-flex"
 	type="button"
-	title={docs.mode === "floating"
-		? "Put the docs back in their column"
-		: "Pop the docs out into a panel"}
+	title={
+		docs.mode === "floating" ? "Put the docs back in their column" : "Pop the docs out into a panel"
+	}
 	aria-label={docs.mode === "floating" ? "Dock the docs" : "Pop out the docs"}
 	onclick={() => void docs.setMode(docs.mode === "floating" ? "docked" : "floating")}
 >

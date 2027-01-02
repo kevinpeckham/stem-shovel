@@ -161,7 +161,8 @@
 			aria-label="Songs, one per line"
 			maxlength="20000"
 			disabled={busy}
-			bind:value={pasted}></textarea>
+			bind:value={pasted}
+		></textarea>
 		<div class="flex flex-wrap items-center gap-2">
 			<span class="mr-auto text-13px text-dim">
 				{pastedLines}

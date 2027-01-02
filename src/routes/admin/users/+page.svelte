@@ -116,10 +116,10 @@
 					<span class="text-13px uppercase tracking-wider text-dim">
 						{founder ? "founder · " : ""}{u.isSuperAdmin ? "super admin · " : ""}{u.isSystemAdmin
 							? "system admin · "
-							: ""}{u.emailVerified ? "verified" : "unverified"}{u.isActive ? "" : " · suspended"}
-						· 2FA {u.twoFactorEnabled ? "on" : "off"}
-						· {u.lastSignInAt ? `signed in ${formatDate(u.lastSignInAt)}` : "never signed in"}
-						· {activityGroupText(u)}
+							: ""}{u.emailVerified ? "verified" : "unverified"}{u.isActive ? "" : " · suspended"} ·
+						2FA {u.twoFactorEnabled ? "on" : "off"} ·
+						{u.lastSignInAt ? `signed in ${formatDate(u.lastSignInAt)}` : "never signed in"} ·
+						{activityGroupText(u)}
 					</span>
 					{#if data.superAdmin && owned.length > 0}
 						<!-- Founder is an account flag; this sets it on every account the user owns. -->
@@ -139,9 +139,11 @@
 							<button
 								class="link-dim"
 								disabled={!!founderAct.pending}
-								title={founder
-									? "Revoke founder status on every account this user owns"
-									: "Founder on every account this user owns: never charged, unlimited data, every feature"}
+								title={
+									founder
+										? "Revoke founder status on every account this user owns"
+										: "Founder on every account this user owns: never charged, unlimited data, every feature"
+								}
 								{...founderAct.fields.action.as("submit", founder ? "unfounder" : "founder")}
 							>
 								{founder ? "Revoke founder" : "Make founder"}

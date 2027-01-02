@@ -152,8 +152,10 @@
 		href={arrangementHref(page.url, a.id)}
 		data-sveltekit-reset="false"
 		aria-current={active ? "page" : undefined}
-		class="button button-xs whitespace-nowrap {extra} {active ? ACTIVE : IDLE}">{a.name}</a
+		class="button button-xs whitespace-nowrap {extra} {active ? ACTIVE : IDLE}"
 	>
+		{a.name}
+	</a>
 {/snippet}
 
 {#snippet editorControls()}

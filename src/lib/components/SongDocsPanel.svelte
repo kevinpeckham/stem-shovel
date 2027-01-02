@@ -94,11 +94,11 @@
 	{#if song.chartSource && docsHtml.chart}
 		{@const source = song.chartSource}
 		<p class="mb-4 text-sm text-dim">
-			{chartSourceText(source, sourceGone)}{#if readAgain}<button
-					class="ml-2 link"
-					type="button"
-					onclick={() => readAgain(source)}>Read again</button
-				>{/if}
+			{chartSourceText(source, sourceGone)}{#if readAgain}
+				<button class="ml-2 link" type="button" onclick={() => readAgain(source)}>
+					Read again
+				</button>
+			{/if}
 		</p>
 	{/if}
 	{@render above?.()}
@@ -114,19 +114,25 @@
 				class="button button-sm"
 				type="button"
 				disabled={busy || !!song.arrangementId}
-				title={song.arrangementId
-					? MAIN_ONLY
-					: "The tempo, the chords, the sections and the bar lines, saved to the song"}
-				onclick={onGenerate}>Generate from the stems</button
+				title={
+					song.arrangementId
+						? MAIN_ONLY
+						: "The tempo, the chords, the sections and the bar lines, saved to the song"
+				}
+				onclick={onGenerate}
 			>
+				Generate from the stems
+			</button>
 		{/if}
 		{#if onimport}
 			<button
 				class="button button-sm"
 				type="button"
 				title="Use a MusicXML, PDF or image score from the attachments as the chart"
-				onclick={onimport}>Import from a score</button
+				onclick={onimport}
 			>
+				Import from a score
+			</button>
 		{/if}
 	</div>
 {/snippet}

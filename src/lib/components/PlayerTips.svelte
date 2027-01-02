@@ -15,8 +15,8 @@
 	<span><kbd>Home</kbd> to the start</span>
 	<span>click a waveform to jump there</span>
 	{#if canComment}
-		<span
-			><kbd>⌘</kbd>-click, <kbd>Ctrl</kbd>-click or right-click a waveform to leave a comment there</span
-		>
+		<span>
+			<kbd>⌘</kbd>-click, <kbd>Ctrl</kbd>-click or right-click a waveform to leave a comment there
+		</span>
 	{/if}
 </div>

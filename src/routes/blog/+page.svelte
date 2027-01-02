@@ -36,9 +36,9 @@
 	{#if data.posts.length === 0}
 		<p class="text-dim max-w-article">
 			Nothing written yet.{#if data.canEdit}
-				<button class="ml-1 link-dim" type="button" popovertarget="add-post"
-					>Write the first post.</button
-				>
+				<button class="ml-1 link-dim" type="button" popovertarget="add-post">
+					Write the first post.
+				</button>
 			{/if}
 		</p>
 	{:else}
@@ -48,13 +48,15 @@
 					<article>
 						<p class="text-13px text-dim">
 							{#if post.publishedAt}
-								<time datetime={post.publishedAt.toISOString()}>{formatDate(post.publishedAt)}</time
-								>
+								<time datetime={post.publishedAt.toISOString()}>
+									{formatDate(post.publishedAt)}
+								</time>
 							{:else}
 								<span
 									class="rounded border border-accent/60 px-1.5 py-0.5 text-11px uppercase tracking-wider text-accent"
-									>Draft</span
 								>
+									Draft
+								</span>
 							{/if}
 							{#if post.author}
 								· {post.author}
@@ -63,8 +65,10 @@
 						<h2 class="mt-1 text-18px font-600 leading-snug">
 							<a
 								class="hover:text-accent hover:underline underline-offset-4"
-								href="/blog/{post.slug}">{post.title}</a
+								href="/blog/{post.slug}"
 							>
+								{post.title}
+							</a>
 						</h2>
 						{#if post.summary}
 							<p class="mt-1 opacity-80 text-15px">{post.summary}</p>

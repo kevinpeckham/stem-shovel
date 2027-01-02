@@ -305,8 +305,10 @@
 							? 'rounded-r-none'
 							: 'rounded-l-none border-l-0'}"
 						aria-pressed={source === src}
-						onclick={() => (source = src)}>{src === "mic" ? "Microphone" : "Line in"}</button
+						onclick={() => (source = src)}
 					>
+						{src === "mic" ? "Microphone" : "Line in"}
+					</button>
 				{/each}
 			</span>
 		</fieldset>
@@ -397,9 +399,12 @@
 				<p class="mt-1 text-13px text-dim" aria-live="polite">
 					{#if phase === "recording"}
 						Recording{#if deviceLabel}
-							from {deviceLabel}{/if}{#if format}
-							· {format.codec}{format.lossless ? " lossless" : ""}{/if}{#if lowCut}
-							· low cut {lowCut} Hz{/if}
+							from {deviceLabel}
+						{/if}{#if format}
+							· {format.codec}{format.lossless ? " lossless" : ""}
+						{/if}{#if lowCut}
+							· low cut {lowCut} Hz
+						{/if}
 					{:else if phase === "arming"}
 						Opening the input…
 					{:else if phase === "stopped" && take}
@@ -456,8 +461,10 @@
 										? 'rounded-r-none'
 										: 'rounded-l-none border-l-0'}"
 									aria-pressed={kind === k}
-									onclick={() => (kind = k)}>{SESSION_KIND_LABELS[k]}</button
+									onclick={() => (kind = k)}
 								>
+									{SESSION_KIND_LABELS[k]}
+								</button>
 							{/each}
 						</span>
 					</fieldset>
@@ -489,9 +496,9 @@
 					<span class="i-ph-upload-simple" aria-hidden="true"></span>
 					{phase === "saving" ? "Saving…" : "Save to sessions"}
 				</button>
-				<button class="button" type="button" disabled={phase === "saving"} onclick={discard}
-					>Discard</button
-				>
+				<button class="button" type="button" disabled={phase === "saving"} onclick={discard}>
+					Discard
+				</button>
 			</div>
 		</form>
 	{/if}

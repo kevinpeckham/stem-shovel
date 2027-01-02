@@ -114,13 +114,17 @@
 							<button
 								type="button"
 								class="link-dim"
-								onclick={() => copy(formatInviteCode(c.code), "Code")}>Copy code</button
+								onclick={() => copy(formatInviteCode(c.code), "Code")}
 							>
+								Copy code
+							</button>
 							<button
 								type="button"
 								class="link-dim"
-								onclick={() => copy(signUpLink(c.code), "Sign-up link")}>Copy link</button
+								onclick={() => copy(signUpLink(c.code), "Sign-up link")}
 							>
+								Copy link
+							</button>
 							<form {...revoke}>
 								<input {...revoke.fields.id.as("hidden", c.id)} />
 								<button class="link-dim" disabled={!!revoke.pending}>

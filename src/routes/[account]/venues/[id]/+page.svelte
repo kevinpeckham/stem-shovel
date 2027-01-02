@@ -113,8 +113,8 @@
 		{#if data.canEdit}
 			{#if v.eventCount > 0}
 				<p class="text-13px text-dim">
-					In use by {plural(v.eventCount, "show or practice", "shows or practices")} here; it cannot be
-					removed.
+					In use by {plural(v.eventCount, "show or practice", "shows or practices")} here; it cannot
+					be removed.
 				</p>
 			{:else}
 				<button

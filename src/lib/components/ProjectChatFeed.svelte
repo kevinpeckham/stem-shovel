@@ -115,8 +115,10 @@
 					type="button"
 					class="link-dim text-13px"
 					disabled={loadingEarlier}
-					onclick={loadEarlier}>{loadingEarlier ? "Loading…" : "Load earlier messages"}</button
+					onclick={loadEarlier}
 				>
+					{loadingEarlier ? "Loading…" : "Load earlier messages"}
+				</button>
 			</div>
 		{/if}
 		<ol class="grid gap-3">

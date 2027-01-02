@@ -36,7 +36,11 @@
 </label>
 <label class="block">
 	<span class="text-sm opacity-80">Comment</span>
-	<textarea class="mt-1 field text-sm" rows="5" {...fields.body.as("text", draft.body)} required
+	<textarea
+		class="mt-1 field text-sm"
+		rows="5"
+		{...fields.body.as("text", draft.body)}
+		required
 	></textarea>
 	{@render issues(fields.body)}
 </label>
@@ -53,8 +57,10 @@
 			type="button"
 			disabled={playhead.disabled}
 			title={playhead.title}
-			onclick={() => fields.position.set(playhead.read())}>Playhead</button
+			onclick={() => fields.position.set(playhead.read())}
 		>
+			Playhead
+		</button>
 	</span>
 	{@render issues(fields.position)}
 </label>

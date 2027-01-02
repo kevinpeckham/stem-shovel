@@ -81,13 +81,14 @@
 				class="field min-h-24 text-14px"
 				placeholder="Books the Tuesday nights; pays by check"
 				maxlength="2000"
-				{...edit.fields.notes.as("text", c.notes)}></textarea>
+				{...edit.fields.notes.as("text", c.notes)}
+			></textarea>
 		</label>
 		<FieldIssues issues={edit.fields.notes.issues()} />
 	</fieldset>
 	{#if canEdit}
-		<button class="button button-sm button-accent justify-self-start" disabled={!!edit.pending}
-			>Save</button
-		>
+		<button class="button button-sm button-accent justify-self-start" disabled={!!edit.pending}>
+			Save
+		</button>
 	{/if}
 </form>

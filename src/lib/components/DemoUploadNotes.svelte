@@ -61,7 +61,8 @@
 							rows="3"
 							maxlength={DEMO_NOTES_MAX}
 							placeholder="What this take is, what to listen for"
-							bind:value={item.notes}></textarea>
+							bind:value={item.notes}
+						></textarea>
 					</label>
 				</li>
 			{/each}

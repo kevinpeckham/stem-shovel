@@ -61,8 +61,9 @@
 			<h1 class="heading-2 mb-0">{data.artist.name}</h1>
 		</div>
 		{#if data.artist.website}
-			<a class="link-dim text-sm" href={data.artist.website} rel="noopener">{data.artist.website}</a
-			>
+			<a class="link-dim text-sm" href={data.artist.website} rel="noopener">
+				{data.artist.website}
+			</a>
 		{/if}
 	</header>
 
@@ -134,9 +135,9 @@
 						{#if isMemberEmail(artistEmailTyped)}
 							<span class="mt-1 block text-13px text-green-400">A member of this account.</span>
 						{:else if artistEmailTyped.includes("@")}
-							<span class="mt-1 block text-13px text-dim"
-								>Not a member yet{data.canInvite ? "; save, and you can invite them" : ""}.</span
-							>
+							<span class="mt-1 block text-13px text-dim">
+								Not a member yet{data.canInvite ? "; save, and you can invite them" : ""}.
+							</span>
 						{/if}
 					</label>
 				{/if}
@@ -159,7 +160,8 @@
 						class="mt-1 field text-sm"
 						rows="3"
 						placeholder="Label, agent, anything the account should know."
-						{...fields.note.as("text", data.artist.note)}></textarea>
+						{...fields.note.as("text", data.artist.note)}
+					></textarea>
 				</label>
 				<div>
 					<button class="button-accent" disabled={!!updateArtist.pending}>
@@ -167,7 +169,12 @@
 					</button>
 				</div>
 			</form>
-			{#if data.canInvite && data.artist.kind === "person" && data.artist.email && !data.artist.inAccount}
+			{#if
+				data.canInvite &&
+				data.artist.kind === "person" &&
+				data.artist.email &&
+				!data.artist.inAccount
+			}
 				<!-- A solo artist with an email on record can be invited straight from here. -->
 				<form
 					class="mt-3"
@@ -207,14 +214,16 @@
 							<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
 								<span class="min-w-0">
 									<span class="font-600">{m.name}</span>
-									{#if m.role}<span class="text-dim"> · {m.role}</span>{/if}
+									{#if m.role}<span class="text-dim">· {m.role}</span>{/if}
 									{#if m.email}
 										<span class="block text-13px text-dim">
 											{m.email}{#if m.inAccount}
 												<span
 													class="ml-2 rounded border border-green-400/60 px-1.5 py-0.5 text-10px uppercase tracking-wider text-green-400"
-													>member</span
-												>{/if}
+												>
+													member
+												</span>
+											{/if}
 										</span>
 									{/if}
 								</span>
@@ -291,13 +300,13 @@
 							<p class="mt-1 text-sm text-red-400">{issue.message}</p>
 						{/each}
 						{#if isMemberEmail(personEmailTyped)}
-							<span class="mt-1 block text-13px text-green-400"
-								>Already a member of this account.</span
-							>
+							<span class="mt-1 block text-13px text-green-400">
+								Already a member of this account.
+							</span>
 						{:else if personEmailTyped.includes("@")}
-							<span class="mt-1 block text-13px text-dim"
-								>Not a member yet{data.canInvite ? "; you can invite them once added" : ""}.</span
-							>
+							<span class="mt-1 block text-13px text-dim">
+								Not a member yet{data.canInvite ? "; you can invite them once added" : ""}.
+							</span>
 						{/if}
 					</label>
 					<button class="button button-sm" disabled={!!addArtistMember.pending}>
@@ -321,8 +330,10 @@
 					<li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3">
 						<a
 							class="font-600 hover-text-accent underline-offset-4 hover-underline"
-							href="/{data.account.slug}/projects/{song.project.slug}/{song.slug}">{song.title}</a
+							href="/{data.account.slug}/projects/{song.project.slug}/{song.slug}"
 						>
+							{song.title}
+						</a>
 						<span class="text-13px text-dim">{song.project.name} · {roles.join(", ")}</span>
 					</li>
 				{/each}

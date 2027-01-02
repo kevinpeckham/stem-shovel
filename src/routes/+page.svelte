@@ -79,15 +79,14 @@
 			(i) => i.id !== (data.signUpOpen ? "start-waitlist" : "start-open"),
 		),
 	);
+	const title = pageTitle(
+		"Stem Shovel | Stem Sharing & Collaboration tool for musicians, bands and producers",
+		true,
+	);
 </script>
 
 <svelte:head>
-	<title
-		>{pageTitle(
-			"Stem Shovel | Stem Sharing & Collaboration tool for musicians, bands and producers",
-			true,
-		)}</title
-	>
+	<title>{title}</title>
 	<meta name="description" content={description} />
 	<meta name="robots" content="index, follow" />
 	<link rel="canonical" href="https://www.stemshovel.com/" />
@@ -113,9 +112,9 @@
 	<div class="flex flex-wrap items-center gap-x-5">
 		<div class="marketing-demo-cta">Try the working demo below.</div>
 		{#if standalone}
-			<a class="link inline-flex items-center gap-1.5 text-14px" href={standalone}
-				>Free standalone version <span class="i-ph-arrow-right" aria-hidden="true"></span></a
-			>
+			<a class="link inline-flex items-center gap-1.5 text-14px" href={standalone}>
+				Free standalone version <span class="i-ph-arrow-right" aria-hidden="true"></span>
+			</a>
 		{/if}
 	</div>
 {/snippet}
@@ -171,7 +170,7 @@
 					{@render feature("recorder")}
 					<!-- The real recorder in its phone layout, nothing uploaded (IdeaRecorderDemo). -->
 					{@render tryIt()}
-					<div class=" mt-8">
+					<div class="mt-8">
 						<LazyMount load={LOAD.recorder} name="recorder" class={HOLD.recorder}>
 							{#snippet children(IdeaRecorderDemo)}
 								<IdeaRecorderDemo
@@ -250,8 +249,10 @@
 							class="rounded px-3 py-1.5 text-sm text-nowrap {tool === t.id
 								? 'bg-accent font-500 text-oxford'
 								: 'hover-bg-dark/60'}"
-							onclick={() => (tool = t.id)}>{t.name}</button
+							onclick={() => (tool = t.id)}
 						>
+							{t.name}
+						</button>
 					{/each}
 				</div>
 				<!-- The tuner's own script and its machine (about 73 kB gzip on Effect UI) are fetched as the demo nears the screen: a visitor who never gets here downloads nothing of them, and the first press finds them in. -->
@@ -345,17 +346,7 @@
 		<section class="mt-12">
 			<h2 class="marketing-section-heading">{section("faq").heading}</h2>
 			<div
-				class="
-					grid
-					grid-cols-1
-					gap-4
-					place-content-start
-					[&>div]-(marketing-box)
-					[&_h3]-(marketing-faq-heading)
-					[&_p]-(marketing-faq-text)
-					[&_a]-(link)
-					lg-grid-cols-2
-					xl-grid-cols-3"
+				class="grid grid-cols-1 gap-4 place-content-start [&>div]-(marketing-box) [&_h3]-(marketing-faq-heading) [&_p]-(marketing-faq-text) [&_a]-(link) lg-grid-cols-2 xl-grid-cols-3"
 			>
 				{#each faqs as faq (faq.id)}
 					<div>

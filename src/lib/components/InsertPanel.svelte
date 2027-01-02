@@ -80,8 +80,10 @@
 					aria-pressed={!!insert.bypass}
 					aria-label="Bypass {INSERT_LABELS[insert.kind]}"
 					title="Bypass: the signal goes round this insert"
-					onclick={() => bypass(index, !insert.bypass)}>B</button
+					onclick={() => bypass(index, !insert.bypass)}
 				>
+					B
+				</button>
 				<button
 					type="button"
 					class="device-fader-button-sm"
@@ -115,10 +117,12 @@
 					{@const held = synced && p.key === "time"}
 					<label class="block">
 						<span class="text-11px opacity-70">
-							{p.label} · {held
+							{p.label} ·
+							{held
 								? `${DELAY_SYNCS.find((o) => o.value === num(insert, "sync"))?.label ?? "synced"} at the song's tempo`
 								: p.format(num(insert, p.key))}{#if driven}
-								<span class="ml-1 text-accent">(automated)</span>{/if}
+								<span class="ml-1 text-accent">(automated)</span>
+							{/if}
 						</span>
 						<input
 							type="range"
@@ -169,8 +173,10 @@
 					type="button"
 					class="button button-xs"
 					aria-label="Add {INSERT_LABELS[kind]}"
-					onclick={() => add(kind)}>{INSERT_LABELS[kind]}</button
+					onclick={() => add(kind)}
 				>
+					{INSERT_LABELS[kind]}
+				</button>
 			{/each}
 		</div>
 	{/if}

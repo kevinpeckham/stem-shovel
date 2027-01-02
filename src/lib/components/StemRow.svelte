@@ -145,8 +145,10 @@
 				<span
 					class="shrink-0 rounded border border-maximumYellow/50 px-1 text-10px leading-4 text-maximumYellow"
 					title={note.title}
-					aria-label={note.title}>{note.text}</span
+					aria-label={note.title}
 				>
+					{note.text}
+				</span>
 			{/if}
 			<!-- in the line's flow, so a long name clips before the badge instead of running under it -->
 			{#if badge}<div class="flex shrink-0 items-center">{@render badge(stem)}</div>{/if}
@@ -160,15 +162,19 @@
 					class="device-fader-button-sm"
 					aria-pressed={stem.muted}
 					aria-label="Mute {stem.label}"
-					onclick={() => engine.toggleMute(stem.id)}>M</button
+					onclick={() => engine.toggleMute(stem.id)}
 				>
+					M
+				</button>
 				<button
 					type="button"
 					class="device-fader-button-sm"
 					aria-pressed={stem.soloed}
 					aria-label="Solo {stem.label}"
-					onclick={() => engine.toggleSolo(stem.id)}>S</button
+					onclick={() => engine.toggleSolo(stem.id)}
 				>
+					S
+				</button>
 				{#if menu}{@render menu(stem)}{/if}
 			</div>
 			<!-- The fader and the pan as knobs (Knob.svelte), so the meter fits on the same line (Kevin): the value

@@ -21,10 +21,8 @@
 
 {#if choices.length === 0}
 	<p class="text-14px text-dim">
-		No set lists yet: the account has none to attach. <a
-			class="link"
-			href="/{accountSlug}/set-lists">Make one on Set lists</a
-		>.
+		No set lists yet: the account has none to attach.
+		<a class="link" href="/{accountSlug}/set-lists">Make one on Set lists</a>.
 	</p>
 {:else}
 	<label class="grid min-w-0 gap-1 text-13px text-dim sm:max-w-sm">

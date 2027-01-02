@@ -63,9 +63,9 @@
 					<span class="font-600">
 						{b.title}
 						{#if b.priority}
-							<span class="ml-2 text-11px uppercase tracking-wider {PRIORITY_CLASS[b.priority]}"
-								>{b.priority}</span
-							>
+							<span class="ml-2 text-11px uppercase tracking-wider {PRIORITY_CLASS[b.priority]}">
+								{b.priority}
+							</span>
 						{/if}
 					</span>
 					<span class="text-13px text-dim">
@@ -74,10 +74,12 @@
 						{/if}
 						{b.reporter?.name ?? "someone"} · {formatDate(b.createdAt)}
 						{#if b.status !== "open"}
-							· <span
+							·
+							<span
 								class="uppercase tracking-wider {b.status === 'complete' ? 'text-green-400' : ''}"
-								>{b.status}</span
 							>
+								{b.status}
+							</span>
 						{/if}
 					</span>
 				</div>
@@ -85,30 +87,34 @@
 				{#if b.flags || (kind === "feature" && !b.approvedAt)}
 					<p class="mt-1 flex flex-wrap gap-2 text-11px uppercase tracking-wider">
 						{#if kind === "feature" && !b.approvedAt}
-							<span class="rounded border border-accent/60 px-1.5 py-0.5 text-accent"
-								>awaiting approval</span
-							>
+							<span class="rounded border border-accent/60 px-1.5 py-0.5 text-accent">
+								awaiting approval
+							</span>
 						{/if}
 						{#if b.flags}
-							<span class="rounded border border-red-400/60 px-1.5 py-0.5 text-red-400"
-								>flagged: {b.flags.split(",").join(", ")}</span
-							>
+							<span class="rounded border border-red-400/60 px-1.5 py-0.5 text-red-400">
+								flagged: {b.flags.split(",").join(", ")}
+							</span>
 						{/if}
 					</p>
 				{/if}
 				{#if b.contactEmail}
 					<p class="mt-1 text-13px text-dim">
-						Happy to be emailed at <a class="link-dim" href="mailto:{b.contactEmail}"
-							>{b.contactEmail}</a
-						>{#if kind === "feature"}; told when it ships{/if}.
+						Happy to be emailed at
+						<a class="link-dim" href="mailto:{b.contactEmail}">{b.contactEmail}</a>{#if
+							kind === "feature"
+						}
+							; told when it ships
+						{/if}.
 					</p>
 				{/if}
 				{#if b.response}
 					<p
 						class="mt-2 whitespace-pre-wrap rounded border border-white/10 bg-blue-300/5 px-3 py-2 text-sm"
 					>
-						<span class="text-11px uppercase tracking-wider text-dim">Response</span><br
-						/>{b.response}
+						<span class="text-11px uppercase tracking-wider text-dim">Response</span><br />{
+							b.response
+						}
 					</p>
 				{/if}
 				<div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-13px text-dim">
@@ -174,8 +180,9 @@
 							>
 								<input {...complete.fields.id.as("hidden", b.id)} />
 								<input {...complete.fields.status.as("hidden", "complete")} />
-								<button class="button button-sm" disabled={!!complete.pending}>Mark complete</button
-								>
+								<button class="button button-sm" disabled={!!complete.pending}>
+									Mark complete
+								</button>
 							</form>
 						{/if}
 					{/if}
@@ -217,7 +224,8 @@
 								class="field min-h-24 text-sm"
 								rows="3"
 								placeholder="What you decided, what shipped, or what you need to know."
-								{...respond.fields.response.as("text", b.response)}></textarea>
+								{...respond.fields.response.as("text", b.response)}
+							></textarea>
 							{#each respond.fields.response.issues() ?? [] as issue (issue.message)}
 								<p class="text-sm text-red-400">{issue.message}</p>
 							{/each}

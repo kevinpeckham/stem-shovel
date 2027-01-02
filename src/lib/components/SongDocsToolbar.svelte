@@ -33,8 +33,10 @@
 				role="radio"
 				aria-checked={docs.view === v.id}
 				class={choice(docs.view === v.id, index)}
-				onclick={() => (docs.view = v.id)}>{v.name}</button
+				onclick={() => (docs.view = v.id)}
 			>
+				{v.name}
+			</button>
 		{/each}
 	</div>
 {/snippet}
@@ -46,12 +48,16 @@
 				type="button"
 				role="radio"
 				aria-checked={docs.notesChoice === m.id}
-				title={m.id
-					? "A private note of your own on this song"
-					: "The notes everyone on the project sees"}
+				title={
+					m.id
+						? "A private note of your own on this song"
+						: "The notes everyone on the project sees"
+				}
 				class={choice(docs.notesChoice === m.id, index)}
-				onclick={() => void docs.setNotesMine(m.id)}>{m.label}</button
+				onclick={() => void docs.setNotesMine(m.id)}
 			>
+				{m.label}
+			</button>
 		{/each}
 	</div>
 {/snippet}

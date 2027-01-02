@@ -101,7 +101,8 @@
 				class="field min-h-20 text-14px"
 				bind:value={notes}
 				placeholder="The side door code, who brings the PA"
-				maxlength="2000"></textarea>
+				maxlength="2000"
+			></textarea>
 		</label>
 		<div class="flex flex-wrap gap-2">
 			<button class="button button-sm button-accent" type="button" disabled={busy} onclick={create}>

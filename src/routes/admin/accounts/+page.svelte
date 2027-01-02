@@ -91,8 +91,10 @@
 							<a
 								class="link text-13px"
 								href="/dashboard?account={a.slug}"
-								title="This account's dashboard, as its acting owner">Dashboard</a
+								title="This account's dashboard, as its acting owner"
 							>
+								Dashboard
+							</a>
 						{/if}
 					</span>
 					<span class="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -101,13 +103,11 @@
 							{a.songs === 1 ? "song" : "songs"} · {formatBytes(a.bytes)}{limits.storageBytes ===
 							null
 								? " of no limit"
-								: ` of ${formatBytes(limits.storageBytes)}`} · {a.members.length}{limits.members ===
-							null
-								? ""
-								: ` of ${limits.members}`} seats · since {formatDate(a.createdAt)} · {activityGroupText(
-								a,
-							)}{#if a.status !== "active"}
-								· <span class="uppercase tracking-wider">{a.status}</span>{/if}
+								: ` of ${formatBytes(limits.storageBytes)}`}
+							· {a.members.length}{limits.members === null ? "" : ` of ${limits.members}`} seats ·
+							since {formatDate(a.createdAt)} · {activityGroupText(a)}{#if a.status !== "active"}
+								· <span class="uppercase tracking-wider">{a.status}</span>
+							{/if}
 						</span>
 						<form
 							class="flex items-center gap-3 text-13px"
@@ -141,9 +141,11 @@
 								<button
 									class="link-dim"
 									disabled={!!act.pending}
-									title={a.isFounder
-										? "Revoke founder status"
-										: "Founder: never charged, unlimited data, every feature"}
+									title={
+										a.isFounder
+											? "Revoke founder status"
+											: "Founder: never charged, unlimited data, every feature"
+									}
 									{...act.fields.action.as("submit", a.isFounder ? "unfounder" : "founder")}
 								>
 									{a.isFounder ? "Revoke founder" : "Make founder"}

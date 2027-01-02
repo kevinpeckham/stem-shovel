@@ -68,8 +68,9 @@
 	</ul>
 	<p class="text-13px text-dim">
 		<span>Paid out {formatCents(paid, currency)}</span>
-		{#if leftText}·
-			<span class={left !== null && left < 0 ? "text-red-400" : ""}>{leftText}</span>{/if}
+		{#if leftText}
+			· <span class={left !== null && left < 0 ? "text-red-400" : ""}>{leftText}</span>
+		{/if}
 	</p>
 {/snippet}
 

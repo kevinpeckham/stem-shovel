@@ -39,9 +39,11 @@
 				class="button button-xs"
 				type="button"
 				disabled={sections.busy}
-				title={hasScore
-					? "Send the mix and the chart to a model that marks where each section begins"
-					: "Send the mix to a model that listens and marks where each section begins"}
+				title={
+					hasScore
+						? "Send the mix and the chart to a model that marks where each section begins"
+						: "Send the mix to a model that listens and marks where each section begins"
+				}
 				onclick={sections.detect}
 			>
 				<span class="i-ph-sparkle" aria-hidden="true"></span>
@@ -75,21 +77,21 @@
 				: hasScore
 					? "The AI read the chart and listened. It finds"
 					: "AI hears"}
-			<strong
-				>{sections.answer.sections
-					.map((s) => `${s.name} at ${changes.editPos(s.at)}`)
-					.join(", ")}</strong
-			>
+			<strong>
+				{sections.answer.sections.map((s) => `${s.name} at ${changes.editPos(s.at)}`).join(", ")}
+			</strong>
 			{sections.answer.notes ? ` — ${sections.answer.notes}` : ""}
 			<button
 				class="ml-2 link"
 				type="button"
 				disabled={sections.saving}
-				onclick={sections.useAnswer}>{sections.saving ? "Saving…" : "Use these"}</button
+				onclick={sections.useAnswer}
 			>
-			<button class="ml-2 link" type="button" onclick={() => (sections.answer = null)}
-				>Dismiss</button
-			>
+				{sections.saving ? "Saving…" : "Use these"}
+			</button>
+			<button class="ml-2 link" type="button" onclick={() => (sections.answer = null)}>
+				Dismiss
+			</button>
 		</p>
 	{/if}
 {/snippet}
@@ -119,8 +121,10 @@
 					<button
 						class="link text-xs justify-self-start"
 						type="button"
-						onclick={() => sections.remove(i)}>Remove</button
+						onclick={() => sections.remove(i)}
 					>
+						Remove
+					</button>
 				</div>
 			{/each}
 		</div>
@@ -142,8 +146,8 @@
 	{#if sections.offBar > 0}
 		<!-- A start stays where it was put, in seconds, when the song's start of bar 1 or tempo is changed. -->
 		<p class="mt-3 rounded bg-white/5 px-3 py-2 text-sm">
-			{offBarLine(sections.offBar, "start")} The timeline measures each section to the next one's start,
-			so its lengths read with a fraction too.
+			{offBarLine(sections.offBar, "start")} The timeline measures each section to the next one's
+			start, so its lengths read with a fraction too.
 			<button class="ml-2 link" type="button" onclick={sections.snapToBars}>Snap to bars</button>
 		</p>
 	{/if}

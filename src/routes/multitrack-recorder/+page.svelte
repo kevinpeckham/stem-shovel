@@ -1740,9 +1740,9 @@
 				<button
 					class="button button-xs hidden lg-inline-flex"
 					type="button"
-					title={deviceFloating
-						? "Put the studio back in the page"
-						: "Pop the studio out into a panel"}
+					title={
+						deviceFloating ? "Put the studio back in the page" : "Pop the studio out into a panel"
+					}
 					aria-label={deviceFloating ? "Dock the studio" : "Pop out the studio"}
 					onclick={() => setDeviceFloating(!deviceFloating)}
 				>
@@ -1897,12 +1897,11 @@
 						class="device-window-bevel-md px-3 py-2 text-13px flex flex-wrap items-center gap-x-3 gap-y-2"
 						data-kept-offer
 					>
-						<span
-							>A song from before you signed in is in this browser: <strong
-								>{keptOffer.title}</strong
-							>, {keptOffer.takes}
-							{keptOffer.takes === 1 ? "recording" : "recordings"}.</span
-						>
+						<span>
+							A song from before you signed in is in this browser:
+							<strong>{keptOffer.title}</strong>, {keptOffer.takes}
+							{keptOffer.takes === 1 ? "recording" : "recordings"}.
+						</span>
 						<button
 							class="device-button-sm px-3 text-accent"
 							type="button"
@@ -1915,18 +1914,22 @@
 							class="device-button-sm px-3"
 							type="button"
 							disabled={keptBusy}
-							onclick={() => void discardKept()}>Discard</button
+							onclick={() => void discardKept()}
 						>
+							Discard
+						</button>
 					</div>
 				{:else if local}
 					<p class="text-12px text-dark" data-local-notice>
 						{localBack
 							? "Back from last time: this song is kept in this browser"
 							: "This song is kept in this browser"}, not on Stem Shovel.
-						{#if data.signedIn}<a class="link" href="/accounts">Make or join an account</a>{:else}<a
-								class="link"
-								href={signInHref}>Sign in or create an account</a
-							>{/if} to save it, share it with the band and send it to a song; it comes along.
+						{#if data.signedIn}
+							<a class="link" href="/accounts">Make or join an account</a>
+						{:else}
+							<a class="link" href={signInHref}>Sign in or create an account</a>
+						{/if}
+						to save it, share it with the band and send it to a song; it comes along.
 					</p>
 				{/if}
 
@@ -1940,51 +1943,55 @@
 							<span class="text-14px opacity-60 ml-2">{formatTime(studio.position)}</span>
 						</div>
 						<div class="mt-2 text-12px opacity-70 flex flex-wrap gap-x-2 tabular-nums">
-							<span
-								>{studio.arrangement.bpm} bpm · {studio.arrangement.beatsPerBar}/{studio.arrangement
+							<span>
+								{studio.arrangement.bpm} bpm · {studio.arrangement.beatsPerBar}/{studio.arrangement
 									.beatUnit ?? 4}{#if studio.keyAt(studio.position)}
-									· {studio.keyAt(studio.position)}{/if} · {studio.arrangement.tracks.length}
-								{studio.arrangement.tracks.length === 1 ? "track" : "tracks"} · {studio.arrangement
-									.clips.length}
-								{studio.arrangement.clips.length === 1 ? "clip" : "clips"} · {formatTime(
-									studio.duration,
-									0,
-								)}</span
-							>
+									· {studio.keyAt(studio.position)}
+								{/if}
+								· {studio.arrangement.tracks.length}
+								{studio.arrangement.tracks.length === 1 ? "track" : "tracks"} ·
+								{studio.arrangement.clips.length}
+								{studio.arrangement.clips.length === 1 ? "clip" : "clips"} ·
+								{formatTime(studio.duration, 0)}
+							</span>
 							{#if studio.phase === "counting"}
 								<span class="text-accent" role="status">· count-in</span>
 							{:else if studio.phase === "recording"}
-								<span class="text-red-300" role="status"
-									>· ● recording {studio.armedTracks.length}
-									{studio.armedTracks.length === 1 ? "track" : "tracks"}</span
-								>
+								<span class="text-red-300" role="status">
+									· ● recording {studio.armedTracks.length}
+									{studio.armedTracks.length === 1 ? "track" : "tracks"}
+								</span>
 							{:else if studio.phase === "playing"}
 								<span>· playing</span>
 							{/if}
 							{#if studio.memoryBytes > 0}
-								<span class={studio.memoryBytes > STUDIO_MEMORY_WARNING_BYTES ? "text-red-300" : ""}
-									>· {mb(studio.memoryBytes)} in memory</span
+								<span
+									class={studio.memoryBytes > STUDIO_MEMORY_WARNING_BYTES ? "text-red-300" : ""}
 								>
+									· {mb(studio.memoryBytes)} in memory
+								</span>
 							{/if}
 							{#if studio.diskBytes > 0}
-								<span title="Played from this device's copy, not held in memory"
-									>· {mb(studio.diskBytes)} on disk</span
-								>
+								<span title="Played from this device's copy, not held in memory">
+									· {mb(studio.diskBytes)} on disk
+								</span>
 							{/if}
 							{#each failed as f (f.sourceId)}
-								<span class="text-red-300"
-									>· {f.trackLabel} not saved: {f.error}
-									<button class="underline" type="button" onclick={() => queue.retry(f.sourceId)}
-										>retry</button
-									>
+								<span class="text-red-300">
+									· {f.trackLabel} not saved: {f.error}
+									<button class="underline" type="button" onclick={() => queue.retry(f.sourceId)}>
+										retry
+									</button>
 									·
 									<button
 										class="underline"
 										type="button"
 										title="Give up on this take (its clip stays, without audio after a reload)"
-										onclick={() => void queue.discard(f.sourceId)}>discard</button
-									></span
-								>
+										onclick={() => void queue.discard(f.sourceId)}
+									>
+										discard
+									</button>
+								</span>
 							{/each}
 						</div>
 						<!-- Loading, said on the page (docs/multitrack-recorder.md): a song's stems on their way in, then the audio, ready out of the total. -->
@@ -2019,10 +2026,11 @@
 							class="tabular-nums text-11px opacity-70 min-w-16"
 							title="Short-term loudness (the last three seconds), as the streaming services measure it; −14 LUFS is their reference"
 							aria-label="Loudness"
-							>{studio.masterLoudness.shortTerm === null
-								? "– LUFS"
-								: `${studio.masterLoudness.shortTerm.toFixed(1)} LUFS`}</span
 						>
+							{studio.masterLoudness.shortTerm === null
+								? "– LUFS"
+								: `${studio.masterLoudness.shortTerm.toFixed(1)} LUFS`}
+						</span>
 					</div>
 				</div>
 
@@ -2150,9 +2158,11 @@
 								: ''}"
 							type="button"
 							aria-pressed={studio.arrangement.click}
-							title={studio.arrangement.click
-								? "Silence the click while the song plays"
-								: "A click while the song plays, at this tempo"}
+							title={
+								studio.arrangement.click
+									? "Silence the click while the song plays"
+									: "A click while the song plays, at this tempo"
+							}
 							aria-label="Click at {studio.arrangement.bpm} bpm"
 							onclick={() => studio.setClick(!studio.arrangement.click)}
 						>
@@ -2227,7 +2237,8 @@
 									ZOOM_STEP,
 									MIN_PX_PER_SECOND,
 									MAX_PX_PER_SECOND,
-								))}
+								))
+							}
 						>
 							<span class="i-ph-magnifying-glass-minus" aria-hidden="true"></span>
 						</button>
@@ -2243,7 +2254,8 @@
 									ZOOM_STEP,
 									MIN_PX_PER_SECOND,
 									MAX_PX_PER_SECOND,
-								))}
+								))
+							}
 						>
 							<span class="i-ph-magnifying-glass-plus" aria-hidden="true"></span>
 						</button>
@@ -2377,11 +2389,11 @@
 								onchange={(e) => studio.setClipGain(clip.id, e.currentTarget.valueAsNumber)}
 								ondblclick={() => studio.setClipGain(clip.id, 1)}
 							/>
-							<span class="tabular-nums w-10"
-								>{clip.notes
+							<span class="tabular-nums w-10">
+								{clip.notes
 									? `${Math.round(clip.gain * 100)}%`
-									: `${Math.round(20 * Math.log10(clip.gain || 0.001))} dB`}</span
-							>
+									: `${Math.round(20 * Math.log10(clip.gain || 0.001))} dB`}
+							</span>
 						</label>
 						{#if clip.notes}
 							<!-- A MIDI clip (docs/multitrack-recorder.md, phase 3): its notes onto the grid, up or down, or out as a file. -->
@@ -2391,20 +2403,26 @@
 									class="device-button-xs px-2"
 									type="button"
 									title="Every note's start to the nearest beat"
-									onclick={() => studio.quantizeClip(clip.id, 1)}>Beat</button
+									onclick={() => studio.quantizeClip(clip.id, 1)}
 								>
+									Beat
+								</button>
 								<button
 									class="device-button-xs px-2"
 									type="button"
 									title="To the nearest half beat"
-									onclick={() => studio.quantizeClip(clip.id, 2)}>½</button
+									onclick={() => studio.quantizeClip(clip.id, 2)}
 								>
+									½
+								</button>
 								<button
 									class="device-button-xs px-2"
 									type="button"
 									title="To the nearest quarter beat (a sixteenth in 4/4)"
-									onclick={() => studio.quantizeClip(clip.id, 4)}>¼</button
+									onclick={() => studio.quantizeClip(clip.id, 4)}
 								>
+									¼
+								</button>
 							</span>
 							{@const feelTrack = studio.arrangement.tracks.find((t) => t.id === clip.trackId)}
 							<!-- The track's feel (D5): swing of the off-beat eighths and humanize, as the notes play. -->
@@ -2421,7 +2439,8 @@
 										aria-label="Swing"
 										title="Swing: the off-beat eighths delayed toward a triplet feel, for the whole track"
 										onchange={(e) =>
-											studio.setTrackSwing(feelTrack.id, e.currentTarget.valueAsNumber)}
+											studio.setTrackSwing(feelTrack.id, e.currentTarget.valueAsNumber)
+										}
 									/>
 									<span class="tabular-nums w-8">{Math.round((feelTrack.swing ?? 0) * 100)}%</span>
 								</label>
@@ -2435,7 +2454,8 @@
 											title="The recording the sampler plays, at its root note as it is"
 											onchange={(e) =>
 												e.currentTarget.value &&
-												studio.setSampler(feelTrack.id, { sourceId: e.currentTarget.value })}
+												studio.setSampler(feelTrack.id, { sourceId: e.currentTarget.value })
+											}
 										>
 											<option value="">Choose a recording…</option>
 											{#each samplerChoices as src (src.id)}
@@ -2456,7 +2476,8 @@
 													onchange={(e) =>
 														studio.setSampler(feelTrack.id, {
 															root: e.currentTarget.valueAsNumber,
-														})}
+														})
+													}
 												/>
 											</label>
 											<label class="flex items-center gap-1">
@@ -2472,7 +2493,8 @@
 													onchange={(e) =>
 														studio.setSampler(feelTrack.id, {
 															attack: e.currentTarget.valueAsNumber || 0,
-														})}
+														})
+													}
 												/>
 											</label>
 											<label class="flex items-center gap-1">
@@ -2488,7 +2510,8 @@
 													onchange={(e) =>
 														studio.setSampler(feelTrack.id, {
 															release: e.currentTarget.valueAsNumber || 0,
-														})}
+														})
+													}
 												/>
 											</label>
 											<label class="flex items-center gap-1">
@@ -2498,7 +2521,8 @@
 													checked={feelTrack.sampler.loop}
 													aria-label="Loop the sample"
 													onchange={(e) =>
-														studio.setSampler(feelTrack.id, { loop: e.currentTarget.checked })}
+														studio.setSampler(feelTrack.id, { loop: e.currentTarget.checked })
+													}
 												/>
 												Loop
 											</label>
@@ -2517,11 +2541,12 @@
 										aria-label="Humanize"
 										title="Humanize: a little scatter in time and touch, for the whole track"
 										onchange={(e) =>
-											studio.setTrackHumanize(feelTrack.id, e.currentTarget.valueAsNumber)}
+											studio.setTrackHumanize(feelTrack.id, e.currentTarget.valueAsNumber)
+										}
 									/>
-									<span class="tabular-nums w-8"
-										>{Math.round((feelTrack.humanize ?? 0) * 100)}%</span
-									>
+									<span class="tabular-nums w-8">
+										{Math.round((feelTrack.humanize ?? 0) * 100)}%
+									</span>
 								</label>
 							{/if}
 							<span class="flex items-center gap-1" role="group" aria-label="Transpose">
@@ -2531,29 +2556,37 @@
 									type="button"
 									title="Down an octave"
 									aria-label="Down an octave"
-									onclick={() => studio.transposeClip(clip.id, -12)}>−12</button
+									onclick={() => studio.transposeClip(clip.id, -12)}
 								>
+									−12
+								</button>
 								<button
 									class="device-button-xs px-2"
 									type="button"
 									title="Down a semitone"
 									aria-label="Down a semitone"
-									onclick={() => studio.transposeClip(clip.id, -1)}>−1</button
+									onclick={() => studio.transposeClip(clip.id, -1)}
 								>
+									−1
+								</button>
 								<button
 									class="device-button-xs px-2"
 									type="button"
 									title="Up a semitone"
 									aria-label="Up a semitone"
-									onclick={() => studio.transposeClip(clip.id, 1)}>+1</button
+									onclick={() => studio.transposeClip(clip.id, 1)}
 								>
+									+1
+								</button>
 								<button
 									class="device-button-xs px-2"
 									type="button"
 									title="Up an octave"
 									aria-label="Up an octave"
-									onclick={() => studio.transposeClip(clip.id, 12)}>+12</button
+									onclick={() => studio.transposeClip(clip.id, 12)}
 								>
+									+12
+								</button>
 							</span>
 							<button
 								class="device-button-xs px-2"
@@ -2584,7 +2617,8 @@
 									value={clip.fadeIn}
 									aria-label="Fade in, seconds"
 									onchange={(e) =>
-										studio.setClipFades(clip.id, { fadeIn: e.currentTarget.valueAsNumber || 0 })}
+										studio.setClipFades(clip.id, { fadeIn: e.currentTarget.valueAsNumber || 0 })
+									}
 								/>
 								s
 							</label>
@@ -2599,7 +2633,8 @@
 									value={clip.fadeOut}
 									aria-label="Fade out, seconds"
 									onchange={(e) =>
-										studio.setClipFades(clip.id, { fadeOut: e.currentTarget.valueAsNumber || 0 })}
+										studio.setClipFades(clip.id, { fadeOut: e.currentTarget.valueAsNumber || 0 })
+									}
 								/>
 								s
 							</label>
@@ -2614,7 +2649,8 @@
 										studio.setClipFadeShape(
 											clip.id,
 											e.currentTarget.value === "power" ? "power" : "linear",
-										)}
+										)
+									}
 								>
 									<option value="linear">Linear</option>
 									<option value="power">Equal power</option>
@@ -2649,8 +2685,9 @@
 								class="device-button-xs px-2"
 								type="button"
 								title="Split at the playhead (S)"
-								disabled={studio.position <= clip.start ||
-									studio.position >= clip.start + clip.duration}
+								disabled={
+									studio.position <= clip.start || studio.position >= clip.start + clip.duration
+								}
 								onclick={splitSelected}
 							>
 								<span class="i-ph-scissors" aria-hidden="true"></span> Split
@@ -2669,9 +2706,11 @@
 								type="button"
 								aria-pressed={!!clip.loop}
 								aria-label="Loop clip"
-								title={clip.loop
-									? "Looped: play once again, and trim the clip back to what it holds (Shift+L)"
-									: "Loop what the clip shows: drag its right edge out to repeat it (Shift+L)"}
+								title={
+									clip.loop
+										? "Looped: play once again, and trim the clip back to what it holds (Shift+L)"
+										: "Loop what the clip shows: drag its right edge out to repeat it (Shift+L)"
+								}
 								onclick={toggleLoopSelected}
 							>
 								<span class="i-ph-repeat" aria-hidden="true"></span> Loop
@@ -2682,9 +2721,11 @@
 								type="button"
 								aria-pressed={!!clip.muted}
 								aria-label="Switch clip off"
-								title={clip.muted
-									? "Switched off: plays nothing; press to switch it on again (Shift+M)"
-									: "Switch the clip off: it stays here, dimmed, and plays nothing (Shift+M)"}
+								title={
+									clip.muted
+										? "Switched off: plays nothing; press to switch it on again (Shift+M)"
+										: "Switch the clip off: it stays here, dimmed, and plays nothing (Shift+M)"
+								}
 								onclick={toggleMutedSelected}
 							>
 								<span class="i-ph-speaker-slash" aria-hidden="true"></span> Off
@@ -2708,14 +2749,17 @@
 						<label
 							class="flex items-center gap-1 text-11px text-white/70"
 							title="When the tempo changes, keep the clip's place and length in beats (a MIDI clip's notes move with it; an audio clip is stretched, pitch kept) instead of its seconds"
-							><input
+						>
+							<input
 								type="checkbox"
 								checked={clip.anchor === "beats"}
 								aria-label="Follow tempo"
 								onchange={(e) =>
-									studio.setClipAnchor(clip.id, e.currentTarget.checked ? "beats" : "seconds")}
-							/> Follow tempo</label
-						>
+									studio.setClipAnchor(clip.id, e.currentTarget.checked ? "beats" : "seconds")
+								}
+							/>
+							Follow tempo
+						</label>
 						{#if clip.sourceId}
 							<!-- The clip tools (D4): each makes a new recording of the clip's audio and uploads it as an import. -->
 							<span class="flex items-center gap-1">
@@ -2742,7 +2786,8 @@
 									disabled={!canConsolidate}
 									onclick={consolidateSelected}
 								>
-									<span class="i-ph-arrows-in-line-horizontal" aria-hidden="true"></span> Consolidate
+									<span class="i-ph-arrows-in-line-horizontal" aria-hidden="true"></span>
+									Consolidate
 								</button>
 								<button
 									class="device-button-xs px-2"
@@ -2782,13 +2827,14 @@
 									title="Stretch the clip so a recording at that tempo plays at the song's, pitch kept (no new recording); Alt-drag its right edge stretches by hand"
 									onclick={fitSelectedTempo}
 								>
-									<span class="i-ph-arrows-out-line-horizontal" aria-hidden="true"></span> Fit to song
+									<span class="i-ph-arrows-out-line-horizontal" aria-hidden="true"></span> Fit to
+									song
 								</button>
 								{#if clip.warp}
 									{@const ratio = warpUniformRatio(clip.warp)}
-									<span class="text-11px text-white/70" data-warp-readout
-										>{ratio === null ? "warped unevenly" : `×${ratio.toFixed(2)}`}</span
-									>
+									<span class="text-11px text-white/70" data-warp-readout>
+										{ratio === null ? "warped unevenly" : `×${ratio.toFixed(2)}`}
+									</span>
 									<button
 										class="device-button-xs px-2"
 										type="button"
@@ -2894,7 +2940,8 @@
 							title="Push everything from the range's start later by its length (Insert)"
 							onclick={() => rangeEdit(studio.insertRange(r.start, r.end - r.start))}
 						>
-							<span class="i-ph-arrows-out-line-horizontal" aria-hidden="true"></span> Insert silence
+							<span class="i-ph-arrows-out-line-horizontal" aria-hidden="true"></span> Insert
+							silence
 						</button>
 						<button
 							class="device-button-xs px-2"
@@ -2938,9 +2985,9 @@
 							onclick={() => setMode("songs", songsMode === "floating" ? "docked" : "floating")}
 						>
 							<span
-								class={songsMode === "floating"
-									? "i-ph-arrows-in-simple"
-									: "i-ph-arrows-out-simple"}
+								class={
+									songsMode === "floating" ? "i-ph-arrows-in-simple" : "i-ph-arrows-out-simple"
+								}
 								aria-hidden="true"
 							></span>
 						</button>
@@ -2948,9 +2995,11 @@
 					{#if local}
 						<p class="text-dim text-14px" data-local-recordings>
 							This song is kept in this browser, recordings and all. Your songs live here once you
-							{#if data.signedIn}<a class="link" href="/accounts">make or join an account</a
-								>{:else}<a class="link" href={signInHref}>sign in or create an account</a>{/if}: the
-							song kept here is then offered into it.
+							{#if data.signedIn}
+								<a class="link" href="/accounts">make or join an account</a>
+							{:else}
+								<a class="link" href={signInHref}>sign in or create an account</a>
+							{/if}: the song kept here is then offered into it.
 						</p>
 					{:else if data.songs.length === 0}
 						<p class="text-dim text-14px">No songs yet. Add a track, arm it and press Record.</p>
@@ -2973,18 +3022,18 @@
 													e.preventDefault();
 													if (studio.running) studio.stop();
 													void autosaveNow().then(() => openSong(s));
-												}}>{s.title}</button
+												}}
 											>
-											<span class="text-11px opacity-60 tabular-nums shrink-0"
-												>{s.sources.length}
-												{s.sources.length === 1 ? "take" : "takes"} · {s.revisions.filter(
-													(r) => r.name,
-												).length} saved{s.shared
+												{s.title}
+											</button>
+											<span class="text-11px opacity-60 tabular-nums shrink-0">
+												{s.sources.length} {s.sources.length === 1 ? "take" : "takes"} ·
+												{s.revisions.filter((r) => r.name).length} saved{s.shared
 													? s.own
 														? " · shared"
 														: " · the band's"
-													: ""}{s.id === data.homeDemoId ? " · home demo" : ""}</span
-											>
+													: ""}{s.id === data.homeDemoId ? " · home demo" : ""}
+											</span>
 											<ContextMenu
 												ariaLabel="{s.title} actions"
 												buttonBaseClasses="button button-xs opacity-70 hover-opacity-100 px-1"
@@ -3012,31 +3061,35 @@
 										<ul class="px-3 pb-2 grid gap-1 text-13px">
 											{#each s.revisions as rev (rev.id)}
 												<li class="flex flex-wrap items-center gap-2">
-													<span class={rev.name ? "" : "opacity-60"}
-														>{rev.name ?? `Autosave ${rev.number}`}</span
-													>
-													<span class="text-11px opacity-50 tabular-nums"
-														>{new Date(rev.createdAt).toLocaleString(undefined, {
+													<span class={rev.name ? "" : "opacity-60"}>
+														{rev.name ?? `Autosave ${rev.number}`}
+													</span>
+													<span class="text-11px opacity-50 tabular-nums">
+														{new Date(rev.createdAt).toLocaleString(undefined, {
 															month: "short",
 															day: "numeric",
 															hour: "2-digit",
 															minute: "2-digit",
-														})}</span
-													>
+														})}
+													</span>
 													<span class="ml-auto flex gap-1">
 														<button
 															class="button button-xs"
 															type="button"
 															title="What this revision differs in from the song as it stands now"
 															aria-pressed={!!diffs[rev.id]}
-															onclick={() => void compareRevision(rev)}>Compare</button
+															onclick={() => void compareRevision(rev)}
 														>
+															Compare
+														</button>
 														<button
 															class="button button-xs"
 															type="button"
 															title="Restore this revision"
-															onclick={() => void restoreRevision(rev)}>Restore</button
+															onclick={() => void restoreRevision(rev)}
 														>
+															Restore
+														</button>
 														{#if rev.name}
 															<ContextMenu
 																ariaLabel="Revision actions"
@@ -3105,9 +3158,9 @@
 							onclick={() => setMode("notes", notesMode === "floating" ? "docked" : "floating")}
 						>
 							<span
-								class={notesMode === "floating"
-									? "i-ph-arrows-in-simple"
-									: "i-ph-arrows-out-simple"}
+								class={
+									notesMode === "floating" ? "i-ph-arrows-in-simple" : "i-ph-arrows-out-simple"
+								}
 								aria-hidden="true"
 							></span>
 						</button>
@@ -3125,7 +3178,8 @@
 										notes = e.currentTarget.value;
 										if (localNotesTimer) clearTimeout(localNotesTimer);
 										localNotesTimer = setTimeout(() => void saveLocalNow(), 600);
-									}}></textarea>
+									}}
+								></textarea>
 							</label>
 						{/key}
 					{:else}
@@ -3175,8 +3229,10 @@
 					type="button"
 					aria-label="Tap the tempo"
 					title="Tap the tempo"
-					onclick={() => metronome.tap()}>Tap</button
+					onclick={() => metronome.tap()}
 				>
+					Tap
+				</button>
 			</div>
 			<!-- The meter: beats a bar over the note a beat is (docs/multitrack-recorder.md "Time-signature denominators"); the tempo stays in quarter notes. -->
 			<div class="grid grid-cols-2 gap-2">
@@ -3199,7 +3255,8 @@
 						aria-label="Beat note"
 						title="The time signature's bottom number: 8 for 6/8. The tempo stays in quarter notes a minute, as a DAW counts it."
 						onchange={(e) =>
-							studio.setBeatsPerBar(studio.arrangement.beatsPerBar, Number(e.currentTarget.value))}
+							studio.setBeatsPerBar(studio.arrangement.beatsPerBar, Number(e.currentTarget.value))
+						}
 					>
 						{#each [2, 4, 8, 16] as n (n)}<option value={n}>{n}</option>{/each}
 					</select>
@@ -3228,7 +3285,8 @@
 				<span class="device-button-label !mb-0">
 					Changes at {formatTime(studio.position)}
 					{#if studio.tempoChanges.length || studio.meterChanges.length || studio.keyChanges.length}
-						· {studio.tempoChanges.length + studio.meterChanges.length + studio.keyChanges.length} on
+						·
+						{studio.tempoChanges.length + studio.meterChanges.length + studio.keyChanges.length} on
 						the ruler
 					{/if}
 				</span>
@@ -3247,13 +3305,16 @@
 						type="button"
 						title="A tempo change at the playhead: this tempo from here on"
 						disabled={studio.position <= 0}
-						onclick={addTempoChange}>Add tempo change</button
+						onclick={addTempoChange}
 					>
+						Add tempo change
+					</button>
 					<label
 						class="flex items-center gap-1 text-11px text-white/70"
 						title="Reach the tempo gradually from the tempo before, each beat a little longer or shorter than the last"
-						><input type="checkbox" bind:checked={tempoChangeRamp} /> Ramp</label
 					>
+						<input type="checkbox" bind:checked={tempoChangeRamp} /> Ramp
+					</label>
 				</div>
 				<div class="flex items-center gap-2 text-13px">
 					<select
@@ -3276,8 +3337,10 @@
 						type="button"
 						title="A meter change at the playhead: this many beats a bar from here on"
 						disabled={studio.position <= 0}
-						onclick={addMeterChange}>Add meter change</button
+						onclick={addMeterChange}
 					>
+						Add meter change
+					</button>
 				</div>
 				<div class="flex items-center gap-2 text-13px">
 					<input
@@ -3293,8 +3356,10 @@
 						type="button"
 						title="A key change at the playhead: this key from here on"
 						disabled={studio.position <= 0}
-						onclick={addKeyChange}>Add key change</button
+						onclick={addKeyChange}
 					>
+						Add key change
+					</button>
 				</div>
 			</div>
 			<label class="block">
@@ -3337,9 +3402,8 @@
 				Hear an armed track's clips while recording over them
 			</label>
 			<p class="text-12px opacity-70">
-				Output latency {studio.outputLatencyMs} ms · input shift {Math.round(
-					inputSources.latencyMs,
-				)} ms (Calibrate in the Inputs panel).
+				Output latency {studio.outputLatencyMs} ms · input shift
+				{Math.round(inputSources.latencyMs)} ms (Calibrate in the Inputs panel).
 			</p>
 		</div>
 	{/snippet}
@@ -3348,10 +3412,12 @@
 		{#if local}
 			<div class="px-3 py-2 text-13px text-dim whitespace-normal max-w-72">
 				Sending to a song, and loading a song's stems, need an account.
-				{#if data.signedIn}<a class="link" href="/accounts">Make or join one</a>{:else}<a
-						class="link"
-						href={signInHref}>Sign in or create one</a
-					>{/if} and this song comes along.
+				{#if data.signedIn}
+					<a class="link" href="/accounts">Make or join one</a>
+				{:else}
+					<a class="link" href={signInHref}>Sign in or create one</a>
+				{/if}
+				and this song comes along.
 			</div>
 		{:else}
 			<div class="px-3 py-2 grid gap-2 text-13px">
@@ -3394,10 +3460,9 @@
 						<button
 							class="button button-xs justify-start"
 							type="button"
-							disabled={savingDawproject ||
-								!targetSong ||
-								!songId ||
-								!studio.arrangement.clips.length}
+							disabled={
+								savingDawproject || !targetSong || !songId || !studio.arrangement.clips.length
+							}
 							title="A DAWproject of this song, made in the background and kept in the song's files with a permanent link; opens in Bitwig, Studio One, Cubase, Nuendo and Dawn"
 							onclick={() => void saveDawprojectToSong()}
 						>
@@ -3481,9 +3546,11 @@
 	>
 		<div class="p-4">
 			<ExportPanel
-				trackCount={studio.arrangement.tracks.filter((t) =>
-					studio.arrangement.clips.some((c) => c.trackId === t.id),
-				).length}
+				trackCount={
+					studio.arrangement.tracks.filter((t) =>
+						studio.arrangement.clips.some((c) => c.trackId === t.id),
+					).length
+				}
 				busCount={studio.arrangement.buses?.length ?? 0}
 				busy={bouncing}
 				step={exportStep}
@@ -3505,8 +3572,8 @@
 		<div class="p-3">
 			{#if local}
 				<p class="text-13px text-dim">
-					Comments go on a song in an account. <a class="link" href={signInHref}>Sign in</a> to keep this
-					one there first.
+					Comments go on a song in an account. <a class="link" href={signInHref}>Sign in</a> to keep
+					this one there first.
 				</p>
 			{:else if songId}
 				<StudioComments
@@ -3559,9 +3626,9 @@
 			{#each ["mic", "line", "computer"] as const as source (source)}
 				<section class="rounded-md border border-white/10 p-2" aria-label="{source} settings">
 					<div class="flex items-center justify-between gap-2 mb-2">
-						<span class="font-600 text-13px capitalize"
-							>{source === "mic" ? "Microphone" : source === "line" ? "Line in" : "Computer"}</span
-						>
+						<span class="font-600 text-13px capitalize">
+							{source === "mic" ? "Microphone" : source === "line" ? "Line in" : "Computer"}
+						</span>
 						<button
 							class="button button-xs"
 							type="button"

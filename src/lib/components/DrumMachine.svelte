@@ -628,9 +628,9 @@
 				: ''}"
 			type="button"
 			aria-pressed={drumMachine.running}
-			title={drumMachine.running
-				? "Stop the drums"
-				: "Start the drums (the beat from /drum-machine)"}
+			title={
+				drumMachine.running ? "Stop the drums" : "Start the drums (the beat from /drum-machine)"
+			}
 			aria-label={drumMachine.running ? "Stop the drums" : "Start the drums"}
 			onclick={togglePlay}
 		>
@@ -724,10 +724,10 @@
 				</div>
 
 				<!-- What the project is: the preset or saved beat it still matches, the open beat as edited, or Custom. -->
-				<div class=" text-12px opacity-70 flex flex-wrap gap-x-2 gap-y-2 select-none">
-					<span
-						>{drumMachine.loadedName ?? (openBeat ? `${openBeat.name} · edited` : "Custom")}</span
-					>
+				<div class="text-12px opacity-70 flex flex-wrap gap-x-2 gap-y-2 select-none">
+					<span>
+						{drumMachine.loadedName ?? (openBeat ? `${openBeat.name} · edited` : "Custom")}
+					</span>
 					<span>· pattern {drumMachine.current + 1} of {p.patterns.length}</span>
 
 					<span class="block @xl-inline">
@@ -747,11 +747,13 @@
 						bar {Math.max(1, drumMachine.bar + 1)} of {p.timeline.length}{drumMachine.queuedBar !==
 						null
 							? ` then ${drumMachine.queuedBar + 1}`
-							: ""} · pattern {drumMachine.playing + 1} · step {drumMachine.step + 1}
+							: ""}
+						· pattern {drumMachine.playing + 1} · step {drumMachine.step + 1}
 					{:else if drumMachine.running}
 						playing {drumMachine.playing + 1}{drumMachine.queued !== null
 							? ` then ${drumMachine.queued + 1}`
-							: ""} · step {drumMachine.step + 1}
+							: ""}
+						· step {drumMachine.step + 1}
 					{:else}
 						stopped
 					{/if}
@@ -769,7 +771,9 @@
 			title="Play or stop"
 			onclick={togglePlay}
 		>
-			<span class={drumMachine.running ? "i-ph-stop-fill" : "i-ph-play-fill"} aria-hidden="true"
+			<span
+				class={drumMachine.running ? "i-ph-stop-fill" : "i-ph-play-fill"}
+				aria-hidden="true"
 			></span>
 			{drumMachine.running ? "Stop" : "Play"}
 		</button>
@@ -793,8 +797,8 @@
 		{/snippet}
 		{#snippet swingItem()}
 			<label class="grid gap-1 px-3 py-2 text-13px">
-				<span class="flex items-center select-none"
-					>Swing · {Math.round(p.swing * 100)}%<span
+				<span class="flex items-center select-none">
+					Swing · {Math.round(p.swing * 100)}%<span
 						class="ml-2 inline-flex gap-1 align-middle"
 						role="group"
 						aria-label="Swing grid"
@@ -807,11 +811,13 @@
 								type="button"
 								aria-pressed={p.swingGrid === g}
 								title={g === 16 ? "Swing every second sixteenth" : "Swing the off-beat eighths"}
-								onclick={() => drumMachine.setSwingGrid(g)}>1/{g}</button
+								onclick={() => drumMachine.setSwingGrid(g)}
 							>
+								1/{g}
+							</button>
 						{/each}
-					</span></span
-				>
+					</span>
+				</span>
 				<input
 					class="w-full accent-maximumYellow"
 					type="range"
@@ -847,9 +853,9 @@
 							/>
 						</div>
 						<label class="block">
-							<span class="device-button-label"
-								>Delay Feedback · {Math.round(p.fx.delayFeedback * 100)}%</span
-							>
+							<span class="device-button-label">
+								Delay Feedback · {Math.round(p.fx.delayFeedback * 100)}%
+							</span>
 							<input
 								class="w-full accent-maximumYellow"
 								type="range"
@@ -858,14 +864,15 @@
 								step="1"
 								value={Math.round(p.fx.delayFeedback * 100)}
 								oninput={(e) =>
-									drumMachine.setFx({ delayFeedback: Number(e.currentTarget.value) / 100 })}
+									drumMachine.setFx({ delayFeedback: Number(e.currentTarget.value) / 100 })
+								}
 								aria-label="Delay feedback"
 							/>
 						</label>
 						<label class="block">
-							<span class="device-button-label"
-								>Delay level · {Math.round(p.fx.delayReturn * 100)}%</span
-							>
+							<span class="device-button-label">
+								Delay level · {Math.round(p.fx.delayReturn * 100)}%
+							</span>
 							<input
 								class="w-full accent-maximumYellow"
 								type="range"
@@ -874,7 +881,8 @@
 								step="1"
 								value={Math.round(p.fx.delayReturn * 100)}
 								oninput={(e) =>
-									drumMachine.setFx({ delayReturn: Number(e.currentTarget.value) / 100 })}
+									drumMachine.setFx({ delayReturn: Number(e.currentTarget.value) / 100 })
+								}
 								aria-label="Delay level"
 							/>
 						</label>
@@ -886,8 +894,10 @@
 								type="button"
 								aria-pressed={!p.fx.delayAnalog}
 								title="Clean repeats"
-								onclick={() => drumMachine.setFx({ delayAnalog: false })}>Digital Delay</button
+								onclick={() => drumMachine.setFx({ delayAnalog: false })}
 							>
+								Digital Delay
+							</button>
 							<button
 								class="flex-1 device-button-xs text-12px border rounded-l-none {p.fx.delayAnalog
 									? 'text-oxford bg-accent border-accent opacity-100 hover-bg-accent/90'
@@ -895,8 +905,10 @@
 								type="button"
 								aria-pressed={p.fx.delayAnalog}
 								title="Tape-like repeats: each one darker and softer, with a slow wobble"
-								onclick={() => drumMachine.setFx({ delayAnalog: true })}>Analog Delay</button
+								onclick={() => drumMachine.setFx({ delayAnalog: true })}
 							>
+								Analog Delay
+							</button>
 						</div>
 					</div>
 					<div class="grid gap-3 content-start">
@@ -906,9 +918,9 @@
 							Reverb & Fuzz
 						</div>
 						<label class="block">
-							<span class="device-button-label"
-								>Reverb size · {Math.round(p.fx.reverbSize * 100)}%</span
-							>
+							<span class="device-button-label">
+								Reverb size · {Math.round(p.fx.reverbSize * 100)}%
+							</span>
 							<input
 								class="w-full accent-maximumYellow"
 								type="range"
@@ -917,14 +929,15 @@
 								step="1"
 								value={Math.round(p.fx.reverbSize * 100)}
 								oninput={(e) =>
-									drumMachine.setFx({ reverbSize: Number(e.currentTarget.value) / 100 })}
+									drumMachine.setFx({ reverbSize: Number(e.currentTarget.value) / 100 })
+								}
 								aria-label="Reverb size"
 							/>
 						</label>
 						<label class="block">
-							<span class="device-button-label"
-								>Reverb level · {Math.round(p.fx.reverbReturn * 100)}%</span
-							>
+							<span class="device-button-label">
+								Reverb level · {Math.round(p.fx.reverbReturn * 100)}%
+							</span>
 							<input
 								class="w-full accent-maximumYellow"
 								type="range"
@@ -933,14 +946,15 @@
 								step="1"
 								value={Math.round(p.fx.reverbReturn * 100)}
 								oninput={(e) =>
-									drumMachine.setFx({ reverbReturn: Number(e.currentTarget.value) / 100 })}
+									drumMachine.setFx({ reverbReturn: Number(e.currentTarget.value) / 100 })
+								}
 								aria-label="Reverb level"
 							/>
 						</label>
 						<label class="block">
-							<span class="device-button-label"
-								>Fuzz drive · {Math.round(p.fx.fuzzDrive * 100)}%</span
-							>
+							<span class="device-button-label">
+								Fuzz drive · {Math.round(p.fx.fuzzDrive * 100)}%
+							</span>
 							<input
 								class="w-full accent-maximumYellow"
 								type="range"
@@ -949,13 +963,15 @@
 								step="1"
 								value={Math.round(p.fx.fuzzDrive * 100)}
 								oninput={(e) =>
-									drumMachine.setFx({ fuzzDrive: Number(e.currentTarget.value) / 100 })}
+									drumMachine.setFx({ fuzzDrive: Number(e.currentTarget.value) / 100 })
+								}
 								aria-label="Fuzz drive"
 							/>
 						</label>
 						<label class="block">
-							<span class="device-button-label">Fuzz tone · {Math.round(p.fx.fuzzTone * 100)}%</span
-							>
+							<span class="device-button-label">
+								Fuzz tone · {Math.round(p.fx.fuzzTone * 100)}%
+							</span>
 							<input
 								class="w-full accent-maximumYellow"
 								type="range"
@@ -964,7 +980,8 @@
 								step="1"
 								value={Math.round(p.fx.fuzzTone * 100)}
 								oninput={(e) =>
-									drumMachine.setFx({ fuzzTone: Number(e.currentTarget.value) / 100 })}
+									drumMachine.setFx({ fuzzTone: Number(e.currentTarget.value) / 100 })
+								}
 								aria-label="Fuzz tone"
 							/>
 						</label>
@@ -999,8 +1016,9 @@
 							/>
 						</label>
 						<label class="block">
-							<span class="device-button-label">Wah range · {Math.round(p.fx.wahRange * 100)}%</span
-							>
+							<span class="device-button-label">
+								Wah range · {Math.round(p.fx.wahRange * 100)}%
+							</span>
 							<input
 								class="w-full accent-maximumYellow"
 								type="range"
@@ -1009,14 +1027,15 @@
 								step="1"
 								value={Math.round(p.fx.wahRange * 100)}
 								oninput={(e) =>
-									drumMachine.setFx({ wahRange: Number(e.currentTarget.value) / 100 })}
+									drumMachine.setFx({ wahRange: Number(e.currentTarget.value) / 100 })
+								}
 								aria-label="Wah range"
 							/>
 						</label>
 						<label class="block">
-							<span class="device-button-label"
-								>Wah resonance · {Math.round(p.fx.wahResonance * 100)}%</span
-							>
+							<span class="device-button-label">
+								Wah resonance · {Math.round(p.fx.wahResonance * 100)}%
+							</span>
 							<input
 								class="w-full accent-maximumYellow"
 								type="range"
@@ -1025,7 +1044,8 @@
 								step="1"
 								value={Math.round(p.fx.wahResonance * 100)}
 								oninput={(e) =>
-									drumMachine.setFx({ wahResonance: Number(e.currentTarget.value) / 100 })}
+									drumMachine.setFx({ wahResonance: Number(e.currentTarget.value) / 100 })
+								}
 								aria-label="Wah resonance"
 							/>
 						</label>
@@ -1037,13 +1057,14 @@
 							Tone
 						</div>
 						<label class="block">
-							<span class="device-button-label"
-								>Tilt · {p.fx.toneTilt === 0
+							<span class="device-button-label">
+								Tilt ·
+								{p.fx.toneTilt === 0
 									? "flat"
 									: p.fx.toneTilt < 0
 										? `${Math.round(-p.fx.toneTilt * 100)}% dark`
-										: `${Math.round(p.fx.toneTilt * 100)}% bright`}</span
-							>
+										: `${Math.round(p.fx.toneTilt * 100)}% bright`}
+							</span>
 							<input
 								class="w-full accent-maximumYellow"
 								type="range"
@@ -1052,7 +1073,8 @@
 								step="1"
 								value={Math.round(p.fx.toneTilt * 100)}
 								oninput={(e) =>
-									drumMachine.setFx({ toneTilt: Number(e.currentTarget.value) / 100 })}
+									drumMachine.setFx({ toneTilt: Number(e.currentTarget.value) / 100 })
+								}
 								aria-label="Tone tilt"
 							/>
 						</label>
@@ -1079,7 +1101,8 @@
 								step="1"
 								value={Math.round(p.fx.toneBottom * 100)}
 								oninput={(e) =>
-									drumMachine.setFx({ toneBottom: Number(e.currentTarget.value) / 100 })}
+									drumMachine.setFx({ toneBottom: Number(e.currentTarget.value) / 100 })
+								}
 								aria-label="Tone bottom"
 							/>
 						</label>
@@ -1093,8 +1116,10 @@
 						onclick={() => {
 							drumMachine.resetFx();
 							notify("Effects reset to their defaults");
-						}}>Reset to Defaults</button
+						}}
 					>
+						Reset to Defaults
+					</button>
 				</div>
 			</div>
 		{/snippet}
@@ -1112,8 +1137,10 @@
 					<button
 						class="device-button-xs px-3 justify-self-start"
 						type="button"
-						onclick={() => drumMachine.disconnectMidi()}>Disconnect</button
+						onclick={() => drumMachine.disconnectMidi()}
 					>
+						Disconnect
+					</button>
 					<button
 						class="device-button-xs px-3 justify-self-start {drumMachine.midiRecord
 							? 'text-accent'
@@ -1136,8 +1163,10 @@
 						class="device-button-xs px-3 justify-self-start"
 						type="button"
 						title="The browser asks once"
-						onclick={() => void drumMachine.connectMidi()}>Connect MIDI</button
+						onclick={() => void drumMachine.connectMidi()}
 					>
+						Connect MIDI
+					</button>
 				{/if}
 			</div>
 		{/snippet}
@@ -1161,7 +1190,8 @@
 								void makeBeat();
 							}
 						}}
-						aria-label="Describe the beat you want"></textarea>
+						aria-label="Describe the beat you want"
+					></textarea>
 				</label>
 				<label class="flex items-center gap-2 text-12px opacity-80">
 					<input type="checkbox" class="accent-maximumYellow" bind:checked={beatAsNew} />
@@ -1228,15 +1258,19 @@
 						class="device-button-xs px-3"
 						type="button"
 						title="A new draw into the open pattern, in its meter and length; Undo brings yours back"
-						onclick={() => generate("replace")}>Generate</button
+						onclick={() => generate("replace")}
 					>
+						Generate
+					</button>
 					<button
 						class="device-button-xs px-3"
 						type="button"
 						disabled={p.patterns.length >= MAX_DRUM_PATTERNS}
 						title="A new draw as a new pattern after this one"
-						onclick={() => generate("add")}>Add as a pattern</button
+						onclick={() => generate("add")}
 					>
+						Add as a pattern
+					</button>
 				</div>
 			</div>
 		{/snippet}
@@ -1334,8 +1368,8 @@
 					/>
 				</label>
 				<label class="block">
-					<span class="device-button-label flex items-center"
-						>Swing · {Math.round(p.swing * 100)}%<span
+					<span class="device-button-label flex items-center">
+						Swing · {Math.round(p.swing * 100)}%<span
 							class="ml-2 inline-flex gap-1 align-middle"
 							role="group"
 							aria-label="Swing grid"
@@ -1348,11 +1382,13 @@
 									type="button"
 									aria-pressed={p.swingGrid === g}
 									title={g === 16 ? "Swing every second sixteenth" : "Swing the off-beat eighths"}
-									onclick={() => drumMachine.setSwingGrid(g)}>1/{g}</button
+									onclick={() => drumMachine.setSwingGrid(g)}
 								>
+									1/{g}
+								</button>
 							{/each}
-						</span></span
-					>
+						</span>
+					</span>
 					<input
 						class="w-full accent-maximumYellow"
 						type="range"
@@ -1502,11 +1538,9 @@
 							type="button"
 							aria-pressed={open}
 							aria-label="Pattern {i + 1}{sounding ? ', playing' : ''}{next ? ', next' : ''}"
-							title={next
-								? "Next, at the end of the cycle"
-								: sounding
-									? "Playing"
-									: "Open this pattern"}
+							title={
+								next ? "Next, at the end of the cycle" : sounding ? "Playing" : "Open this pattern"
+							}
 							onclick={() => drumMachine.select(i)}
 						>
 							{i + 1}
@@ -1565,16 +1599,20 @@
 					type="button"
 					aria-pressed={!drumMachine.playsSong}
 					title="Loop the open pattern"
-					onclick={() => drumMachine.setSongMode(false)}>Pattern</button
+					onclick={() => drumMachine.setSongMode(false)}
 				>
+					Pattern
+				</button>
 				<button
 					class="device-button-xs px-2 {drumMachine.playsSong ? 'text-accent' : ''}"
 					type="button"
 					disabled={p.timeline.length === 0}
 					aria-pressed={drumMachine.playsSong}
 					title="Play the timeline, bar after bar"
-					onclick={() => drumMachine.setSongMode(true)}>Song</button
+					onclick={() => drumMachine.setSongMode(true)}
 				>
+					Song
+				</button>
 			</div>
 			<div class="flex flex-wrap items-center gap-1" role="group" aria-label="Bars">
 				{#each p.timeline as bar, i (i)}
@@ -1601,8 +1639,10 @@
 								if (!e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
 								e.preventDefault();
 								drumMachine.moveBar(i, e.key === "ArrowLeft" ? -1 : 1);
-							}}>{bar + 1}</button
+							}}
 						>
+							{bar + 1}
+						</button>
 						<button
 							class="device-button-xs !min-w-auto !rounded-none px-1.5 opacity-60 hover-opacity-100"
 							type="button"
@@ -1630,8 +1670,10 @@
 						class="device-button-xs px-2"
 						type="button"
 						title="Empty the timeline; the patterns stay"
-						onclick={() => drumMachine.clearTimeline()}>Clear</button
+						onclick={() => drumMachine.clearTimeline()}
 					>
+						Clear
+					</button>
 				{:else}
 					<span class="text-12px opacity-60">Add bars of the open pattern to arrange a song.</span>
 				{/if}
@@ -1647,15 +1689,7 @@
 		>
 			{#each pattern.rows as row, r (r)}
 				<div
-					class="
-						gap-x-4
-						gap-y-3
-						grid
-						grid-cols-1
-						items-center
-						w-full
-						@xl-grid-cols-[auto_1fr]
-						@xl-gap-x-4"
+					class="gap-x-4 gap-y-3 grid grid-cols-1 items-center w-full @xl-grid-cols-[auto_1fr] @xl-gap-x-4"
 					aria-label={voiceLabel(row.voice)}
 				>
 					<!-- voice & controls -->
@@ -1680,8 +1714,10 @@
 								aria-pressed={row.mute}
 								aria-label="Mute {voiceLabel(row.voice)}"
 								title="Mute"
-								onclick={() => drumMachine.toggleMute(r)}>M</button
+								onclick={() => drumMachine.toggleMute(r)}
 							>
+								M
+							</button>
 							<button
 								class="device-button-xs @2xl-device-button-sm {drumMachine.solo[r]
 									? 'text-accent'
@@ -1690,8 +1726,10 @@
 								aria-pressed={drumMachine.solo[r] ?? false}
 								aria-label="Solo {voiceLabel(row.voice)}"
 								title="Solo"
-								onclick={() => drumMachine.toggleSolo(r)}>S</button
+								onclick={() => drumMachine.toggleSolo(r)}
 							>
+								S
+							</button>
 							<button
 								class="device-button-xs @2xl-device-button-sm"
 								type="button"
@@ -1719,13 +1757,14 @@
 										/>
 									</label>
 									<label class="grid gap-1 text-13px @4xl-hidden">
-										<span
-											>Pan · {row.pan === 0
+										<span>
+											Pan ·
+											{row.pan === 0
 												? "centre"
 												: row.pan < 0
 													? `L${Math.round(-row.pan * 100)}`
-													: `R${Math.round(row.pan * 100)}`}</span
-										>
+													: `R${Math.round(row.pan * 100)}`}
+										</span>
 										<input
 											class="w-full accent-blue-300"
 											type="range"
@@ -1748,7 +1787,8 @@
 											step="1"
 											value={Math.round(row.delaySend * 100)}
 											oninput={(e) =>
-												drumMachine.setSend(r, "delaySend", Number(e.currentTarget.value) / 100)}
+												drumMachine.setSend(r, "delaySend", Number(e.currentTarget.value) / 100)
+											}
 											aria-label="Delay send of {voiceLabel(row.voice)}"
 										/>
 									</label>
@@ -1762,7 +1802,8 @@
 											step="1"
 											value={Math.round(row.reverbSend * 100)}
 											oninput={(e) =>
-												drumMachine.setSend(r, "reverbSend", Number(e.currentTarget.value) / 100)}
+												drumMachine.setSend(r, "reverbSend", Number(e.currentTarget.value) / 100)
+											}
 											aria-label="Reverb send of {voiceLabel(row.voice)}"
 										/>
 									</label>
@@ -1855,8 +1896,10 @@
 								oncontextmenu={(e) => {
 									e.preventDefault();
 									drumMachine.cycleVelocity(r, s);
-								}}>{sel ? s - cursor!.start + 1 : ""}</button
+								}}
 							>
+								{sel ? s - cursor!.start + 1 : ""}
+							</button>
 						{/each}
 					</div>
 				</div>
@@ -1999,7 +2042,9 @@
 					title="Play or stop (space)"
 					onclick={togglePlay}
 				>
-					<span class={drumMachine.running ? "i-ph-stop-fill" : "i-ph-play-fill"} aria-hidden="true"
+					<span
+						class={drumMachine.running ? "i-ph-stop-fill" : "i-ph-play-fill"}
+						aria-hidden="true"
 					></span>
 					{drumMachine.running ? "Stop" : "Play"}
 				</button>

@@ -86,8 +86,10 @@
 				class="grid size-8 place-items-center rounded text-18px hover-bg-white/10 focus-visible-bg-white/10"
 				aria-label="React with {emoji}"
 				disabled={reacting}
-				onclick={() => react(emoji)}>{emoji}</button
+				onclick={() => react(emoji)}
 			>
+				{emoji}
+			</button>
 		{/each}
 	</div>
 {/snippet}
@@ -131,15 +133,17 @@
 						type="button"
 						class="link-dim"
 						aria-label="Edit message"
-						onclick={() => (editing = true)}>Edit</button
+						onclick={() => (editing = true)}
 					>
+						Edit
+					</button>
 				{/if}
 				{#if canDelete}
 					<form {...remove.enhance(({ submit }) => confirmDelete(submit))}>
 						<input {...remove.fields.id.as("hidden", message.id)} />
-						<button class="link-dim" aria-label="Delete message" disabled={!!remove.pending}
-							>{remove.pending ? "Deleting…" : "Delete"}</button
-						>
+						<button class="link-dim" aria-label="Delete message" disabled={!!remove.pending}>
+							{remove.pending ? "Deleting…" : "Delete"}
+						</button>
 					</form>
 				{/if}
 			</div>

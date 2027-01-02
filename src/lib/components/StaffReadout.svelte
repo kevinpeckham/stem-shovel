@@ -118,8 +118,10 @@
 		dominant-baseline="central"
 		x={CLEF_LEFT + 8}
 		y={y(4)}
-		font-family="serif">𝄞</text
+		font-family="serif"
 	>
+		𝄞
+	</text>
 	{#each placed as n (n.midi)}
 		{#if n.lit}
 			<circle class="fill-accent/35" cx={n.x} cy={n.cy} r="5" />
@@ -141,8 +143,10 @@
 				text-anchor="middle"
 				x={n.x}
 				y={n.markY}
-				data-ottava>{n.mark}</text
+				data-ottava
 			>
+				{n.mark}
+			</text>
 		{/if}
 		{#if n.accidental}
 			<text
@@ -151,8 +155,10 @@
 				text-anchor="end"
 				dominant-baseline="central"
 				x={(+n.x - 4).toFixed(1)}
-				y={n.cy}>{n.accidental}</text
+				y={n.cy}
 			>
+				{n.accidental}
+			</text>
 		{/if}
 	{/each}
 </svg>

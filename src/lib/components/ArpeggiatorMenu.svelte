@@ -104,7 +104,7 @@
 	<!-- Octaves -->
 	<label class="block">
 		<div class="flex justify-between items-center">
-			<span class="block mb-2">Octaves · {arp.octaves} </span>
+			<span class="block mb-2">Octaves · {arp.octaves}</span>
 			<InfoTip text="The pattern climbs through this many octaves before it repeats." />
 		</div>
 		<input
@@ -122,7 +122,7 @@
 	<!-- Gate -->
 	<label class="block">
 		<div class="flex items-center justify-between">
-			<span class="block mb-2">Gate · {Math.round(arp.gate * 100)}% </span>
+			<span class="block mb-2">Gate · {Math.round(arp.gate * 100)}%</span>
 			<InfoTip
 				text="How much of each step the note sounds: short and clipped, or running into the next."
 			/>

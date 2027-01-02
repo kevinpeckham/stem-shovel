@@ -139,7 +139,8 @@
 
 <!-- Sent only where it can start the tuner: elsewhere a pointer must not fetch the machine. -->
 <!-- fallow-ignore-next-line complexity -- Tuner.svelte's template unchanged, its finding inherited; split it after the pilot's gate, not during the parity check -->
-<svelte:body onmouseenter={startOnHover ? () => send({ _tag: "EnteredPage" }) : undefined}
+<svelte:body
+	onmouseenter={startOnHover ? () => send({ _tag: "EnteredPage" }) : undefined}
 ></svelte:body>
 
 <div
@@ -192,10 +193,11 @@
 								: ''}"
 						>
 							{#if note}
-								<span class="text-blue-100 opacity-95 inline-block font-sans">{note.name}</span
-								><span class="ml-1 text-blue-100 text-24px opacity-90 inline-block font-sans"
-									>{note.octave}</span
-								>
+								<span class="text-blue-100 opacity-95 inline-block font-sans">
+									{note.name}
+								</span><span class="ml-1 text-blue-100 text-24px opacity-90 inline-block font-sans">
+									{note.octave}
+								</span>
 							{:else}
 								<span class="opacity-30">&nbsp;</span>
 							{/if}
@@ -204,13 +206,14 @@
 						<!-- note details -->
 						<div class="text-13px font-mono tabular-nums opacity-85 h-20px max-w-full">
 							{#if reading && note}
-								{reading.frequency.toFixed(1)} Hz · {needle > 0 ? "+" : ""}{needle.toFixed(0)} cents ·
+								{reading.frequency.toFixed(1)} Hz · {needle > 0 ? "+" : ""}{needle.toFixed(0)} cents
+								·
 								{intonation}
 							{:else if hearing}
 								<!-- Between notes: which input it has open (the amp, or a microphone by name). -->
-								<span class="block truncate opacity-70" data-tuner-hearing
-									>Listening to {hearing}</span
-								>
+								<span class="block truncate opacity-70" data-tuner-hearing>
+									Listening to {hearing}
+								</span>
 							{:else}
 								&nbsp;
 							{/if}
@@ -301,9 +304,9 @@
 							>
 								<!-- The letter is shown; the note with its octave, a sharp as a word, is read. -->
 								<!-- Off, dimmed only as far as WCAG AA allows: 4.6:1 on the chip, measured. -->
-								<span class={running ? "opacity-100" : "opacity-85"} aria-hidden="true"
-									>{noteLabel(midi).replace(/-?\d+$/, "")}</span
-								><span class="sr-only">{spokenNoteLabel(midi)}</span>
+								<span class={running ? "opacity-100" : "opacity-85"} aria-hidden="true">
+									{noteLabel(midi).replace(/-?\d+$/, "")}
+								</span><span class="sr-only">{spokenNoteLabel(midi)}</span>
 							</span>
 						</div>
 					{/each}

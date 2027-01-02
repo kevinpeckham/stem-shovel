@@ -77,9 +77,7 @@
 	{@attach reachedFor(warm)}
 >
 	<!-- The way to Dawn itself is the "Free standalone version" link above the demo, as the other tools have (Kevin, 2026-11-13). -->
-	<div class="min-w-0 truncate text-15px font-600 text-oxford text-shadow">
-		Dawn · {song.title}
-	</div>
+	<div class="min-w-0 truncate text-15px font-600 text-oxford text-shadow">Dawn · {song.title}</div>
 	<div class="device-screen flex flex-wrap items-end justify-between gap-x-6 gap-y-2 px-4 py-3">
 		<div class="min-w-0 grow">
 			<div class="text-28px @xl-text-36px leading-none tabular-nums" aria-live="off">
@@ -87,16 +85,17 @@
 				<span class="text-14px opacity-60 ml-2">{formatTime(studio.position)}</span>
 			</div>
 			<div class="mt-2 text-12px opacity-70 flex flex-wrap gap-x-2 tabular-nums">
-				<span
-					>{studio.arrangement.bpm} bpm · {studio.arrangement.beatsPerBar}/{studio.arrangement
+				<span>
+					{studio.arrangement.bpm} bpm · {studio.arrangement.beatsPerBar}/{studio.arrangement
 						.beatUnit ?? 4}{#if studio.keyAt(studio.position)}
-						· {studio.keyAt(studio.position)}{/if} · {studio.arrangement.tracks.length}
-					{studio.arrangement.tracks.length === 1 ? "track" : "tracks"} · {formatTime(
-						studio.duration,
-						0,
-					)}{#if studio.decoding}
-						· loading {studio.decoding}…{/if}</span
-				>
+						· {studio.keyAt(studio.position)}
+					{/if}
+					· {studio.arrangement.tracks.length}
+					{studio.arrangement.tracks.length === 1 ? "track" : "tracks"} ·
+					{formatTime(studio.duration, 0)}{#if studio.decoding}
+						· loading {studio.decoding}…
+					{/if}
+				</span>
 			</div>
 		</div>
 	</div>

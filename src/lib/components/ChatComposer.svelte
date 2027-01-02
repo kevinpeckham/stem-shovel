@@ -161,7 +161,8 @@
 				ondragover={(e) => {
 					if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
 				}}
-				{ondrop}></textarea>
+				{ondrop}
+			></textarea>
 		</div>
 		<div class="flex flex-col items-center gap-1">
 			<button

@@ -14,21 +14,23 @@
 	{#if viewing.kind === "user"}
 		<span
 			class="rounded bg-red-400/20 px-1.5 py-0.5 text-10px uppercase tracking-wider text-red-300"
-			>viewing as user</span
 		>
-		<span
-			>You are viewing the dashboard of {viewing.name} as they see it. Every view is logged. Their pins
-			and their "since your last visit" marker are not touched.</span
-		>
+			viewing as user
+		</span>
+		<span>
+			You are viewing the dashboard of {viewing.name} as they see it. Every view is logged. Their
+			pins and their "since your last visit" marker are not touched.
+		</span>
 	{:else if viewing.actingAs}
 		<span
 			class="rounded bg-red-400/20 px-1.5 py-0.5 text-10px uppercase tracking-wider text-red-300"
-			>acting as owner</span
 		>
-		<span
-			>You are viewing the dashboard of {viewing.name} as its owner. You are not a member here, and every
-			action is logged.</span
-		>
+			acting as owner
+		</span>
+		<span>
+			You are viewing the dashboard of {viewing.name} as its owner. You are not a member here, and
+			every action is logged.
+		</span>
 	{:else}
 		<span>Showing {viewing.name} alone.</span>
 	{/if}

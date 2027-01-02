@@ -32,13 +32,14 @@
 
 <div class="flex items-baseline justify-between gap-3">
 	<h3 class="font-600">{c.title}</h3>
-	{#if c.editedAt}<span
-			class="rounded border border-current/30 px-1 text-9px uppercase tracking-wider">edited</span
-		>{/if}
+	{#if c.editedAt}
+		<span class="rounded border border-current/30 px-1 text-9px uppercase tracking-wider">
+			edited
+		</span>
+	{/if}
 </div>
 <p class="mt-1 text-12px opacity-70">
-	{c.authorName} · {formatDate(c.createdAt)}{#if c.at !== null}{" "}
-		· {pos(c.at)}{/if}
+	{c.authorName} · {formatDate(c.createdAt)}{#if c.at !== null}{" "} · {pos(c.at)}{/if}
 </p>
 <p class="mt-2 whitespace-pre-line">{c.body}</p>
 <div class="mt-3 flex gap-3 text-12px">

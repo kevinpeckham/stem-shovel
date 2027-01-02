@@ -79,9 +79,8 @@
 
 {#if sessions.length === 0}
 	<p class="text-14px text-dim">
-		No sessions linked. Record one from the <a class="link" href="/{accountSlug}/sessions"
-			>Sessions</a
-		>
+		No sessions linked. Record one from the
+		<a class="link" href="/{accountSlug}/sessions">Sessions</a>
 		page and link it here.
 	</p>
 {:else}

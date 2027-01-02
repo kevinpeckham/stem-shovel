@@ -37,7 +37,8 @@
 			<p class="opacity-90 text-balance">
 				What changed in each version of Stem Shovel, newest first. The build you are looking at is
 				named in the footer.{#if data.page > 1 && first && last}
-					{" "}Older releases, from {label(first)} back to {label(last)}.{/if}
+					{" "}Older releases, from {label(first)} back to {label(last)}.
+				{/if}
 			</p>
 		</div>
 	</header>
@@ -67,25 +68,25 @@
 		class="max-w-article mt-8 flex flex-wrap items-center justify-between gap-3 text-sm"
 	>
 		{#if data.page > 1}
-			<a class="button button-sm" href={pageHref(data.page - 1)}
-				><span class="i-ph-caret-left" aria-hidden="true"></span> Newer</a
-			>
+			<a class="button button-sm" href={pageHref(data.page - 1)}>
+				<span class="i-ph-caret-left" aria-hidden="true"></span> Newer
+			</a>
 		{:else}
-			<span class="button button-sm opacity-50" aria-disabled="true"
-				><span class="i-ph-caret-left" aria-hidden="true"></span> Newer</span
-			>
+			<span class="button button-sm opacity-50" aria-disabled="true">
+				<span class="i-ph-caret-left" aria-hidden="true"></span> Newer
+			</span>
 		{/if}
-		<span class="opacity-70" title="{data.total} releases in all"
-			>Page {data.page} of {data.pages}</span
-		>
+		<span class="opacity-70" title="{data.total} releases in all">
+			Page {data.page} of {data.pages}
+		</span>
 		{#if data.page < data.pages}
-			<a class="button button-sm" href={pageHref(data.page + 1)}
-				>Older <span class="i-ph-caret-right" aria-hidden="true"></span></a
-			>
+			<a class="button button-sm" href={pageHref(data.page + 1)}>
+				Older <span class="i-ph-caret-right" aria-hidden="true"></span>
+			</a>
 		{:else}
-			<span class="button button-sm opacity-50" aria-disabled="true"
-				>Older <span class="i-ph-caret-right" aria-hidden="true"></span></span
-			>
+			<span class="button button-sm opacity-50" aria-disabled="true">
+				Older <span class="i-ph-caret-right" aria-hidden="true"></span>
+			</span>
 		{/if}
 	</nav>
 </main>

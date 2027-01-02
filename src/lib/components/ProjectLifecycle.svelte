@@ -39,8 +39,8 @@
 		</h3>
 		<p class="mt-1 text-sm opacity-90">
 			Archiving moves the project out of the projects list into an Archived section. Its {songs}
-			and their files stay, and any member can restore it later. An archived project can then be deleted
-			for good.
+			and their files stay, and any member can restore it later. An archived project can then be
+			deleted for good.
 		</p>
 		<form
 			class="mt-2"

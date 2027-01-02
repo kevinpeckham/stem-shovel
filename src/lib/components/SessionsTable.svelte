@@ -67,7 +67,9 @@
 
 	<div class="surface overflow-x-auto">
 		<table class="w-full border-collapse text-15px">
-			<caption class="sr-only">Your sessions</caption>
+			<caption class="sr-only">
+				Your sessions
+			</caption>
 			<thead>
 				<tr class="border-b border-white/15">
 					<SortHeader label="Session" dir={dirOf("title")} onsort={() => sortBy("title")} />

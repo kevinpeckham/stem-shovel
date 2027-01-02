@@ -127,9 +127,9 @@
 				/>
 			</label>
 			<label class="block">
-				<span class="device-button-label"
-					>Feedback · {Math.round(engine.delay.feedback * 100)}%</span
-				>
+				<span class="device-button-label">
+					Feedback · {Math.round(engine.delay.feedback * 100)}%
+				</span>
 				<input
 					class="w-full accent-maximumYellow"
 					type="range"
@@ -147,15 +147,19 @@
 					type="button"
 					aria-pressed={!engine.delay.analog}
 					title="Clean repeats"
-					onclick={() => engine.setDelay({ analog: false })}>Digital</button
+					onclick={() => engine.setDelay({ analog: false })}
 				>
+					Digital
+				</button>
 				<button
 					class="flex-1 device-button-xs border {engine.delay.analog ? 'text-accent' : ''}"
 					type="button"
 					aria-pressed={engine.delay.analog}
 					title="Tape-like repeats: each one darker and softer, with a slow wobble"
-					onclick={() => engine.setDelay({ analog: true })}>Analog</button
+					onclick={() => engine.setDelay({ analog: true })}
 				>
+					Analog
+				</button>
 			</div>
 		</div>
 	</details>
@@ -310,8 +314,10 @@
 					type="button"
 					aria-pressed={engine.tremolo.shape === "sine"}
 					title="A smooth swell"
-					onclick={() => engine.setTremolo({ shape: "sine" })}>Smooth</button
+					onclick={() => engine.setTremolo({ shape: "sine" })}
 				>
+					Smooth
+				</button>
 				<button
 					class="flex-1 device-button-xs border {engine.tremolo.shape === 'square'
 						? 'text-accent'
@@ -319,8 +325,10 @@
 					type="button"
 					aria-pressed={engine.tremolo.shape === "square"}
 					title="A hard on-off chop"
-					onclick={() => engine.setTremolo({ shape: "square" })}>Chop</button
+					onclick={() => engine.setTremolo({ shape: "square" })}
 				>
+					Chop
+				</button>
 			</div>
 		</div>
 	</details>
@@ -328,9 +336,9 @@
 		<summary
 			class="flex items-center justify-between gap-2 py-2 cursor-pointer select-none list-none [&::-webkit-details-marker]-hidden"
 		>
-			<span class={engine.phaser.mix > 0 ? "text-accent" : ""}
-				>{engine.phaser.mode === "flanger" ? "Flanger" : "Phaser"}</span
-			>
+			<span class={engine.phaser.mix > 0 ? "text-accent" : ""}>
+				{engine.phaser.mode === "flanger" ? "Flanger" : "Phaser"}
+			</span>
 			<span class="flex items-center gap-2 text-12px opacity-70 tabular-nums">
 				{pct(engine.phaser.mix)}
 				<span
@@ -350,8 +358,10 @@
 					type="button"
 					aria-pressed={engine.phaser.mode === "phaser"}
 					title="Notches swept through the sound"
-					onclick={() => engine.setPhaser({ mode: "phaser" })}>Phaser</button
+					onclick={() => engine.setPhaser({ mode: "phaser" })}
 				>
+					Phaser
+				</button>
 				<button
 					class="flex-1 device-button-xs border {engine.phaser.mode === 'flanger'
 						? 'text-accent'
@@ -359,8 +369,10 @@
 					type="button"
 					aria-pressed={engine.phaser.mode === "flanger"}
 					title="A jet-like sweep from a short delay"
-					onclick={() => engine.setPhaser({ mode: "flanger" })}>Flanger</button
+					onclick={() => engine.setPhaser({ mode: "flanger" })}
 				>
+					Flanger
+				</button>
 			</div>
 			<label class="block">
 				<span class="device-button-label">Mix · {Math.round(engine.phaser.mix * 100)}%</span>
@@ -425,15 +437,19 @@
 					type="button"
 					aria-pressed={engine.wah.mode === "touch"}
 					title="The filter opens with how hard you play"
-					onclick={() => engine.setWah({ mode: "touch" })}>Touch</button
+					onclick={() => engine.setWah({ mode: "touch" })}
 				>
+					Touch
+				</button>
 				<button
 					class="flex-1 device-button-xs border {engine.wah.mode === 'sweep' ? 'text-accent' : ''}"
 					type="button"
 					aria-pressed={engine.wah.mode === "sweep"}
 					title="The filter sweeps on its own"
-					onclick={() => engine.setWah({ mode: "sweep" })}>Sweep</button
+					onclick={() => engine.setWah({ mode: "sweep" })}
 				>
+					Sweep
+				</button>
 			</div>
 			<label class="block">
 				<span class="device-button-label">Mix · {Math.round(engine.wah.mix * 100)}%</span>
@@ -450,9 +466,9 @@
 			</label>
 			{#if engine.wah.mode === "touch"}
 				<label class="block">
-					<span class="device-button-label"
-						>Sensitivity · {Math.round(engine.wah.sensitivity * 100)}%</span
-					>
+					<span class="device-button-label">
+						Sensitivity · {Math.round(engine.wah.sensitivity * 100)}%
+					</span>
 					<input
 						class="w-full accent-maximumYellow"
 						type="range"
@@ -493,9 +509,9 @@
 				/>
 			</label>
 			<label class="block">
-				<span class="device-button-label"
-					>Resonance · {Math.round(engine.wah.resonance * 100)}%</span
-				>
+				<span class="device-button-label">
+					Resonance · {Math.round(engine.wah.resonance * 100)}%
+				</span>
 				<input
 					class="w-full accent-maximumYellow"
 					type="range"
@@ -534,8 +550,10 @@
 					type="button"
 					aria-pressed={engine.rotary.speed === "off"}
 					title="The rotors stop"
-					onclick={() => engine.setRotary("off")}>Off</button
+					onclick={() => engine.setRotary("off")}
 				>
+					Off
+				</button>
 				<button
 					class="flex-1 device-button-xs border {engine.rotary.speed === 'slow'
 						? 'text-accent'
@@ -543,8 +561,10 @@
 					type="button"
 					aria-pressed={engine.rotary.speed === "slow"}
 					title="A slow swirl, the horn under once a second"
-					onclick={() => engine.setRotary("slow")}>Slow</button
+					onclick={() => engine.setRotary("slow")}
 				>
+					Slow
+				</button>
 				<button
 					class="flex-1 device-button-xs border {engine.rotary.speed === 'fast'
 						? 'text-accent'
@@ -552,8 +572,10 @@
 					type="button"
 					aria-pressed={engine.rotary.speed === "fast"}
 					title="A fast shimmer, the rotors spun up over a second or two"
-					onclick={() => engine.setRotary("fast")}>Fast</button
+					onclick={() => engine.setRotary("fast")}
 				>
+					Fast
+				</button>
 			</div>
 		</div>
 	</details>
@@ -603,7 +625,8 @@
 					class="device-field w-full"
 					value={engine.bounce.division}
 					onchange={(e) =>
-						engine.setBounce({ division: e.currentTarget.value as PianoBounceDivision })}
+						engine.setBounce({ division: e.currentTarget.value as PianoBounceDivision })
+					}
 					aria-label="Bounce rate"
 				>
 					{#each PIANO_BOUNCE_DIVISIONS as d (d.id)}<option value={d.id}>{d.label}</option>{/each}
@@ -628,15 +651,19 @@
 					type="button"
 					aria-pressed={!engine.bounce.centre}
 					title="Left to right and back"
-					onclick={() => engine.setBounce({ centre: false })}>L R</button
+					onclick={() => engine.setBounce({ centre: false })}
 				>
+					L R
+				</button>
 				<button
 					class="flex-1 device-button-xs border {engine.bounce.centre ? 'text-accent' : ''}"
 					type="button"
 					aria-pressed={engine.bounce.centre}
 					title="Left, center, right, center: a stop in the middle on the way"
-					onclick={() => engine.setBounce({ centre: true })}>L C R</button
+					onclick={() => engine.setBounce({ centre: true })}
 				>
+					L C R
+				</button>
 			</div>
 		</div>
 	</details>
@@ -645,10 +672,14 @@
 			class="flex items-center justify-between gap-2 py-2 cursor-pointer select-none list-none [&::-webkit-details-marker]-hidden"
 		>
 			<span
-				class={!(engine.tone.tilt === 0 && engine.tone.air === 0 && engine.tone.bottom === 0)
-					? "text-accent"
-					: ""}>Tone</span
+				class={
+					!(engine.tone.tilt === 0 && engine.tone.air === 0 && engine.tone.bottom === 0)
+						? "text-accent"
+						: ""
+				}
 			>
+				Tone
+			</span>
 			<span class="flex items-center gap-2 text-12px opacity-70 tabular-nums">
 				{engine.tone.tilt === 0 && engine.tone.air === 0 && engine.tone.bottom === 0
 					? "flat"
@@ -663,13 +694,14 @@
 			class="grid grid-cols-2 gap-3 pb-4 pt-1 [&_span.device-button-label]-(block mb-2 !text-light)"
 		>
 			<label class="block">
-				<span class="device-button-label"
-					>Tilt · {engine.tone.tilt === 0
+				<span class="device-button-label">
+					Tilt ·
+					{engine.tone.tilt === 0
 						? "flat"
 						: engine.tone.tilt < 0
 							? `${Math.round(-engine.tone.tilt * 100)}% dark`
-							: `${Math.round(engine.tone.tilt * 100)}% bright`}</span
-				>
+							: `${Math.round(engine.tone.tilt * 100)}% bright`}
+				</span>
 				<input
 					class="w-full accent-maximumYellow"
 					type="range"
@@ -726,9 +758,9 @@
 			class="grid grid-cols-2 gap-3 pb-4 pt-1 [&_span.device-button-label]-(block mb-2 !text-light)"
 		>
 			<label class="block">
-				<span class="device-button-label"
-					>Amount · {Math.round(engine.compressor.amount * 100)}%</span
-				>
+				<span class="device-button-label">
+					Amount · {Math.round(engine.compressor.amount * 100)}%
+				</span>
 				<input
 					class="w-full accent-maximumYellow"
 					type="range"
@@ -765,9 +797,9 @@
 				/>
 			</label>
 			<label class="block">
-				<span class="device-button-label"
-					>Attack · {Math.round(engine.compressor.attack * 1000)} ms</span
-				>
+				<span class="device-button-label">
+					Attack · {Math.round(engine.compressor.attack * 1000)} ms
+				</span>
 				<input
 					class="w-full accent-maximumYellow"
 					type="range"
@@ -780,9 +812,9 @@
 				/>
 			</label>
 			<label class="block">
-				<span class="device-button-label"
-					>Release · {Math.round(engine.compressor.release * 1000)} ms</span
-				>
+				<span class="device-button-label">
+					Release · {Math.round(engine.compressor.release * 1000)} ms
+				</span>
 				<input
 					class="w-full accent-maximumYellow"
 					type="range"

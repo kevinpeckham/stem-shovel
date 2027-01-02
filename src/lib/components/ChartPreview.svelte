@@ -70,8 +70,8 @@
 >
 	{#if tooLong}
 		<p role="status" class="p-4 text-sm">
-			This chart is too long to preview ({text.length.toLocaleString("en-US")} characters; the preview
-			stops at {MAX.toLocaleString("en-US")}).
+			This chart is too long to preview ({text.length.toLocaleString("en-US")} characters; the
+			preview stops at {MAX.toLocaleString("en-US")}).
 		</p>
 	{:else}
 		<barmark-chart

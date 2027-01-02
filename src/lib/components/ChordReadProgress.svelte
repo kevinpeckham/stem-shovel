@@ -81,8 +81,10 @@
 			<li class="flex items-center gap-3 py-2" data-testid="chord-read-row">
 				<a
 					class="link min-w-0 flex-1 truncate"
-					href="/{row.accountSlug}/projects/{row.projectSlug}/{row.slug}">{row.title}</a
+					href="/{row.accountSlug}/projects/{row.projectSlug}/{row.slug}"
 				>
+					{row.title}
+				</a>
 				<span class="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-white/10">
 					{#if shown === "done"}
 						<span class="block h-full w-full bg-green-500"></span>

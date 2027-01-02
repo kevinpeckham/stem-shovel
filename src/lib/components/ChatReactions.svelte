@@ -30,8 +30,10 @@
 				aria-label="{r.emoji} {r.count}: {r.names.join(', ')}"
 				aria-pressed={r.mine}
 				disabled={!canReact || busy}
-				onclick={() => onreact(r.emoji)}>{r.emoji} {r.count}</button
+				onclick={() => onreact(r.emoji)}
 			>
+				{r.emoji} {r.count}
+			</button>
 		{/each}
 	</div>
 {/if}

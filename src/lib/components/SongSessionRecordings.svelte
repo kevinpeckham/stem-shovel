@@ -30,8 +30,10 @@
 					<a
 						class="link font-500"
 						href="/{accountSlug}/sessions?recording={r.id}"
-						title="Open it on the Sessions page">{r.title}</a
+						title="Open it on the Sessions page"
 					>
+						{r.title}
+					</a>
 					{#if r.source}<span class="text-12px opacity-80">{r.source}</span>{/if}
 					<span class="text-12px text-dim">{r.session} · {dayText(r.recordedOn)}</span>
 				</li>

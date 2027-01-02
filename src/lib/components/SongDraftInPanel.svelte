@@ -12,9 +12,11 @@
 </script>
 
 <!-- Above the chart in the Docs panel: the detection's error, and the AI's draft card. -->
-{#if chordDraft.chordError}<p class="mb-4 text-sm text-red-400" role="alert">
+{#if chordDraft.chordError}
+	<p class="mb-4 text-sm text-red-400" role="alert">
 		{chordDraft.chordError}
-	</p>{/if}
+	</p>
+{/if}
 {#if chordDraft.draft}
 	<div class="mb-6"><SongDraftCard {chordDraft} {...card} /></div>
 {/if}

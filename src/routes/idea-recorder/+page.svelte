@@ -788,9 +788,9 @@
 				type="button"
 				aria-pressed={recordingsMode !== "minimised"}
 				title={recordingsMode === "minimised" ? "Show the recordings" : "Minimise the recordings"}
-				aria-label={recordingsMode === "minimised"
-					? "Show the recordings"
-					: "Minimise the recordings"}
+				aria-label={
+					recordingsMode === "minimised" ? "Show the recordings" : "Minimise the recordings"
+				}
 				onclick={toggleRecordings}
 			>
 				<span class="i-ph-magnifying-glass" aria-hidden="true"></span>
@@ -809,11 +809,13 @@
 							: ''}"
 					type="button"
 					aria-pressed={metroOpen}
-					title={metroOpen
-						? "Close the metronome"
-						: metronome.running
-							? "The metronome is running; open it"
-							: "Open the metronome"}
+					title={
+						metroOpen
+							? "Close the metronome"
+							: metronome.running
+								? "The metronome is running; open it"
+								: "Open the metronome"
+					}
 					aria-label={metroOpen ? "Close the metronome" : "Open the metronome"}
 					onclick={toggleMetronome}
 				>
@@ -850,11 +852,13 @@
 							: ''}"
 					type="button"
 					aria-pressed={drumsOpen}
-					title={drumsOpen
-						? "Close the drum machine"
-						: drumMachine.running
-							? "The beat is playing; open the drum machine"
-							: "Open the drum machine"}
+					title={
+						drumsOpen
+							? "Close the drum machine"
+							: drumMachine.running
+								? "The beat is playing; open the drum machine"
+								: "Open the drum machine"
+					}
 					aria-label={drumsOpen ? "Close the drum machine" : "Open the drum machine"}
 					onclick={toggleDrums}
 				>
@@ -997,9 +1001,11 @@
 					<button
 						class="button button-xs hidden lg-inline-flex"
 						type="button"
-						title={recorderFloating
-							? "Put the recorder back in its column"
-							: "Pop the recorder out into a panel"}
+						title={
+							recorderFloating
+								? "Put the recorder back in its column"
+								: "Pop the recorder out into a panel"
+						}
 						aria-label={recorderFloating ? "Dock the recorder" : "Pop out the recorder"}
 						onclick={() => setRecorderFloating(!recorderFloating)}
 					>
@@ -1069,9 +1075,11 @@
 						<button
 							class="button button-xs hidden lg-inline-flex"
 							type="button"
-							title={tracksFloating
-								? "Put the tracks back under the recorder"
-								: "Pop the tracks out into a panel"}
+							title={
+								tracksFloating
+									? "Put the tracks back under the recorder"
+									: "Pop the tracks out into a panel"
+							}
 							aria-label={tracksFloating ? "Dock the tracks" : "Pop out the tracks"}
 							onclick={() => setTracksFloating(!tracksFloating)}
 						>
@@ -1255,12 +1263,12 @@
 								{u.ideaTitle}{u.name ? ` · ${u.name}` : ""} · {formatTime(u.durationSeconds, 0)}
 							</span>
 							<span class="text-red-400">{u.error}</span>
-							<button class="link-dim" type="button" onclick={() => queue.retry(u.localId)}
-								>Retry</button
-							>
-							<button class="link-dim" type="button" onclick={() => discardUpload(u)}
-								>Discard</button
-							>
+							<button class="link-dim" type="button" onclick={() => queue.retry(u.localId)}>
+								Retry
+							</button>
+							<button class="link-dim" type="button" onclick={() => discardUpload(u)}>
+								Discard
+							</button>
 						</li>
 					{/each}
 				</ul>
@@ -1288,9 +1296,11 @@
 					<button
 						class="button button-xs hidden lg-inline-flex"
 						type="button"
-						title={notesFloating
-							? "Put the notes back in their column"
-							: "Pop the notes out into a panel"}
+						title={
+							notesFloating
+								? "Put the notes back in their column"
+								: "Pop the notes out into a panel"
+						}
 						aria-label={notesFloating ? "Dock the notes" : "Pop out the notes"}
 						onclick={() => setNotesFloating(!notesFloating)}
 					>
@@ -1353,18 +1363,20 @@
 					<button
 						class="button button-xs hidden lg-inline-flex"
 						type="button"
-						title={recordingsMode === "floating"
-							? "Put the recordings back in their column"
-							: "Pop the recordings out into a panel"}
-						aria-label={recordingsMode === "floating"
-							? "Dock the recordings"
-							: "Pop out the recordings"}
+						title={
+							recordingsMode === "floating"
+								? "Put the recordings back in their column"
+								: "Pop the recordings out into a panel"
+						}
+						aria-label={
+							recordingsMode === "floating" ? "Dock the recordings" : "Pop out the recordings"
+						}
 						onclick={() => setRecordingsMode(recordingsMode === "floating" ? "docked" : "floating")}
 					>
 						<span
-							class={recordingsMode === "floating"
-								? "i-ph-arrows-in-simple"
-								: "i-ph-arrows-out-simple"}
+							class={
+								recordingsMode === "floating" ? "i-ph-arrows-in-simple" : "i-ph-arrows-out-simple"
+							}
 							aria-hidden="true"
 						></span>
 					</button>
@@ -1399,8 +1411,10 @@
 				class="button button-xs"
 				type="button"
 				popovertarget="take-song"
-				popovertargetaction="hide">Close</button
+				popovertargetaction="hide"
 			>
+				Close
+			</button>
 		</div>
 		{#if songTarget}
 			<p class="mb-4 text-sm opacity-90">{songTarget.label}</p>
@@ -1419,34 +1433,7 @@
 	<div
 		id="recorder-settings"
 		popover="auto"
-		class="fixed
-		h-screen
-		left-0
-		overflow-y-auto
-		pb-6
-		px-3
-		pt-5
-		rounded-md
-		text-blue-100
-		top-0
-		w-full
-		sm-[position-area:bottom_span-left]
-		sm-absolute
-		sm-h-auto
-		sm-max-h-fit
-		sm-mt-4
-		sm-max-h-[calc(100dvh-2rem)]
-		sm-w-[min(640px,100vw)]
-		sm-border
-		sm-border-white/5
-		bg-oxford
-		sm-px-8
-		sm-pt-5
-		sm-pb-12
-	 sm-shadow-2xl
-		sm-shadow-black/60
-		sm-[&::backdrop]-bg-black/60
-		sm-[&::backdrop]-backdrop-blur-none"
+		class="fixed h-screen left-0 overflow-y-auto pb-6 px-3 pt-5 rounded-md text-blue-100 top-0 w-full sm-[position-area:bottom_span-left] sm-absolute sm-h-auto sm-max-h-fit sm-mt-4 sm-max-h-[calc(100dvh-2rem)] sm-w-[min(640px,100vw)] sm-border sm-border-white/5 bg-oxford sm-px-8 sm-pt-5 sm-pb-12 sm-shadow-2xl sm-shadow-black/60 sm-[&::backdrop]-bg-black/60 sm-[&::backdrop]-backdrop-blur-none"
 	>
 		<div class="mb-4 flex items-center justify-between gap-4">
 			<h2 class="font-600">Recorder Settings</h2>
@@ -1473,10 +1460,10 @@
 					/>
 					<span>
 						Lossless where the browser can
-						<span class="block text-13px opacity-70"
-							>ALAC on iPhone, iPad and Safari (18.4 or later), raw PCM on Chrome and Edge (kept as
-							FLAC); Opus or AAC elsewhere. About 3 MB a minute in mono.</span
-						>
+						<span class="block text-13px opacity-70">
+							ALAC on iPhone, iPad and Safari (18.4 or later), raw PCM on Chrome and Edge (kept as
+							FLAC); Opus or AAC elsewhere. About 3 MB a minute in mono.
+						</span>
 					</span>
 				</label>
 				<label class="flex items-start gap-3">
@@ -1490,9 +1477,9 @@
 					/>
 					<span>
 						Compressed
-						<span class="block text-13px opacity-70"
-							>Opus or AAC at 256 kbit/s, about 2 MB a minute: for a slow or metered connection.</span
-						>
+						<span class="block text-13px opacity-70">
+							Opus or AAC at 256 kbit/s, about 2 MB a minute: for a slow or metered connection.
+						</span>
 					</span>
 				</label>
 			</fieldset>
@@ -1505,9 +1492,9 @@
 				/>
 				<span>
 					Discard takes shorter than {SHORT_TAKE_SECONDS} seconds automatically
-					<span class="block text-13px opacity-70"
-						>A mis-tap on Record is dropped instead of saved.</span
-					>
+					<span class="block text-13px opacity-70">
+						A mis-tap on Record is dropped instead of saved.
+					</span>
 				</span>
 			</label>
 			<label class="flex items-start gap-3">
@@ -1519,10 +1506,10 @@
 				/>
 				<span>
 					Trim silence at the start and end
-					<span class="block text-13px opacity-70"
-						>Once a take is saved, the silence before the first sound and after the last is cut from
-						the take and its MP3 alike, leaving a little room. Off unless you turn it on.</span
-					>
+					<span class="block text-13px opacity-70">
+						Once a take is saved, the silence before the first sound and after the last is cut from
+						the take and its MP3 alike, leaving a little room. Off unless you turn it on.
+					</span>
 				</span>
 			</label>
 			<p class="text-13px opacity-70">Remembered on this device.</p>
@@ -1537,36 +1524,7 @@
 			searchOpen = e.newState === "open";
 			if (searchOpen) searchText = "";
 		}}
-		class="
-		fixed
-		h-screen
-		left-0
-		overflow-y-auto
-		pb-6
-		px-3
-		pt-5
-		rounded-md
-		text-blue-100
-		top-0
-		w-full
-		sm-[position-area:bottom_span-left]
-		sm-absolute
-		sm-mt-4
-		sm-max-h-[calc(100dvh-2rem)]
-		sm-w-[min(640px,100vw)]
-		sm-border
-		sm-border-white/5
-		bg-oxford
-		sm-px-8
-		sm-pt-5
-		sm-pb-12
-	 sm-shadow-2xl
-		sm-shadow-black/60
-		sm-[&::backdrop]-bg-black/60
-		sm-[&::backdrop]-backdrop-blur-none
-		[&:popover-open]:flex
-		[&:popover-open]:flex-col
-		sm-h-[min(85dvh,52rem)]"
+		class="fixed h-screen left-0 overflow-y-auto pb-6 px-3 pt-5 rounded-md text-blue-100 top-0 w-full sm-[position-area:bottom_span-left] sm-absolute sm-mt-4 sm-max-h-[calc(100dvh-2rem)] sm-w-[min(640px,100vw)] sm-border sm-border-white/5 bg-oxford sm-px-8 sm-pt-5 sm-pb-12 sm-shadow-2xl sm-shadow-black/60 sm-[&::backdrop]-bg-black/60 sm-[&::backdrop]-backdrop-blur-none [&:popover-open]:flex [&:popover-open]:flex-col sm-h-[min(85dvh,52rem)]"
 		style:position-anchor="--idea-search"
 	>
 		<!-- Full screen on a phone: the same list as the Recordings panel, the sheet closing on a chosen take. -->
@@ -1680,22 +1638,26 @@
 										: ''}"
 									aria-hidden="true"
 								></span>
-								<span class="block truncate font-600 w-full font-sans w-full"
-									>{#if i.kind === "loop"}<span
+								<span class="block truncate font-600 w-full font-sans w-full">
+									{#if i.kind === "loop"}
+										<span
 											class="i-ph-repeat inline-block align-[-2px] mr-1.5 opacity-80"
 											title="A loop saved from the looper"
 											aria-label="Loop"
-										></span>{/if}{i.title}</span
-								>
-								<span class="text-14px tabular-nums opacity-90 h-full inline-flex items-center"
-									>{#if i.takes.some((t) => t.favorite)}<span
+										></span>
+									{/if}{i.title}
+								</span>
+								<span class="text-14px tabular-nums opacity-90 h-full inline-flex items-center">
+									{#if i.takes.some((t) => t.favorite)}
+										<span
 											class="i-ph-star-fill mr-1.5 inline-block text-amber-600"
 											title="Has a favorite take"
 											aria-label="Has a favorite take"
 											role="img"
-										></span>{/if}{i.takes.length}
-									{i.takes.length === 1 ? "take" : "takes"} | {formatDate(i.createdAt)}</span
-								>
+										></span>
+									{/if}{i.takes.length} {i.takes.length === 1 ? "take" : "takes"} |
+									{formatDate(i.createdAt)}
+								</span>
 							</summary>
 							{#if i.takes.length > 0}
 								<ul
@@ -1717,20 +1679,25 @@
 												onclick={() => show(i, t)}
 											>
 												<span class="inline-grid w-full grid-cols-1">
-													<span class="truncate"
-														>{takeLabel(t)}{#if t.stems.length > 0}<span
+													<span class="truncate">
+														{takeLabel(t)}{#if t.stems.length > 0}
+															<span
 																class="ml-2 text-11px opacity-70"
 																title={t.stems.map((s) => s.label).join(", ")}
-																>· {t.stems.length} stems</span
-															>{/if}</span
-													>
+															>
+																· {t.stems.length} stems
+															</span>
+														{/if}
+													</span>
 													<span class="text-12px opacity-70">{fmtWhen(t.createdAt)}</span>
 												</span>
 												<span
 													class="text-sm tabular-nums opacity-80 inline-flex h-full items-center gap-1"
 												>
 													{#if t.pending}
-														<span class="i-ph-cloud-arrow-up animate-pulse" aria-hidden="true"
+														<span
+															class="i-ph-cloud-arrow-up animate-pulse"
+															aria-hidden="true"
 														></span>
 														{t.pending.status === "uploading"
 															? `Saving… ${Math.round(t.pending.progress)}%`

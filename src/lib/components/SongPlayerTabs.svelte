@@ -40,16 +40,20 @@
 			class="{layout.view === view
 				? 'button button-xs bg-blue-300 text-oxford border-blue-300 hover-bg-blue-200 hover-border-blue-200'
 				: 'button button-xs opacity-80 hover-bg-blue-200 hover-border-blue-200'} {edge(index)}"
-			onclick={() => layout.show(view)}>{labels[view]}</button
+			onclick={() => layout.show(view)}
 		>
+			{labels[view]}
+		</button>
 	{/each}
 </div>
 <button
 	class="button button-xs hidden lg-inline-flex"
 	type="button"
-	title={layout.mode === "floating"
-		? "Put the player back in its column"
-		: "Pop the player out into a panel"}
+	title={
+		layout.mode === "floating"
+			? "Put the player back in its column"
+			: "Pop the player out into a panel"
+	}
 	aria-label={layout.mode === "floating" ? "Dock the player" : "Pop out the player"}
 	onclick={() => layout.setMode(layout.mode === "floating" ? "docked" : "floating")}
 >

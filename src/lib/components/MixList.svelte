@@ -88,16 +88,18 @@
 						href={hrefOf(m.id)}
 						title="Listen, comment and download"
 					>
-						<span class="shrink-0 rounded border border-current/30 px-1 text-11px tabular-nums"
-							>v{m.version}</span
-						>
+						<span class="shrink-0 rounded border border-current/30 px-1 text-11px tabular-nums">
+							v{m.version}
+						</span>
 						<!-- The name, then who and when: side by side where they fit, the second under the first where they do
 						     not (a phone). The name wraps whole, anywhere if it must: its end is often what tells two mixes apart. -->
 						<span class="flex min-w-0 grow flex-wrap items-baseline gap-x-3 gap-y-0.5">
 							<span class="min-w-0 grow font-500 [overflow-wrap:anywhere]">{m.label}</span>
 							<span class="text-12px opacity-60 tabular-nums">{metaOf(m, n)}</span>
 						</span>
-						<span class="i-ph-arrow-right shrink-0 self-center opacity-60" aria-hidden="true"
+						<span
+							class="i-ph-arrow-right shrink-0 self-center opacity-60"
+							aria-hidden="true"
 						></span>
 					</a>
 				</li>
@@ -109,9 +111,13 @@
 			{#each jobs as job (job.name)}
 				<li class="flex items-center gap-3">
 					<span class="min-w-0 grow truncate">{job.name}</span>
-					{#if job.error}<span class="text-red-300">{job.error}</span>{:else if job.decoding}<span
-							class="opacity-70">Reading the waveform…</span
-						>{:else}<span class="tabular-nums opacity-70">{Math.round(job.percent)}%</span>{/if}
+					{#if job.error}
+						<span class="text-red-300">{job.error}</span>
+					{:else if job.decoding}
+						<span class="opacity-70">Reading the waveform…</span>
+					{:else}
+						<span class="tabular-nums opacity-70">{Math.round(job.percent)}%</span>
+					{/if}
 				</li>
 			{/each}
 		</ul>

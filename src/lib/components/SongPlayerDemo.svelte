@@ -111,8 +111,10 @@
 		</h3>
 		<a
 			class="text-14px underline underline-offset-4 opacity-90 flex items-center gap-2 hover-text-accent hover-opacity-100"
-			{href}><span class="">Song Page</span> <span class="inline-flex i-ph-arrow-right"></span></a
+			{href}
 		>
+			<span class="">Song Page</span> <span class="inline-flex i-ph-arrow-right"></span>
+		</a>
 	</div>
 	{#if view.manifest.stems.length > 0}
 		<StemPlayer
@@ -171,13 +173,15 @@
 		<h3 class="font-600">{c.title}</h3>
 		<p class="mt-1 text-12px opacity-70">
 			{c.authorName} · {formatDate(c.createdAt)}{#if c.at !== null}
-				· {formatTime(c.at)}{/if}
+				· {formatTime(c.at)}
+			{/if}
 		</p>
 		<p class="mt-2 whitespace-pre-line">{c.body}</p>
 		<div class="mt-3 flex gap-3 text-12px">
 			{#if c.at !== null}
-				<button type="button" class="link-dim" onclick={() => engine?.seek(c.at ?? 0)}>Go to</button
-				>
+				<button type="button" class="link-dim" onclick={() => engine?.seek(c.at ?? 0)}>
+					Go to
+				</button>
 			{/if}
 			{#if c.mine}
 				<button type="button" class="link-dim" onclick={() => removeComment(c.id)}>Delete</button>
@@ -220,12 +224,13 @@
 				rows="4"
 				bind:value={draft.body}
 				required
-				maxlength="2000"></textarea>
+				maxlength="2000"
+			></textarea>
 		</label>
 		<label class="block">
-			<span class="text-sm opacity-80"
-				>Position <span class="opacity-60">(optional, m:ss)</span></span
-			>
+			<span class="text-sm opacity-80">
+				Position <span class="opacity-60">(optional, m:ss)</span>
+			</span>
 			<span class="mt-1 flex items-center gap-2">
 				<input
 					class="field font-mono text-sm"
@@ -237,8 +242,10 @@
 					class="button button-xs shrink-0"
 					type="button"
 					disabled={!engine || engine.status !== "ready"}
-					onclick={() => (draft.at = formatTime(engine?.position ?? 0, 0))}>Playhead</button
+					onclick={() => (draft.at = formatTime(engine?.position ?? 0, 0))}
 				>
+					Playhead
+				</button>
 			</span>
 		</label>
 		{#if draftError}<p class="text-sm text-red-400" role="alert">{draftError}</p>{/if}

@@ -40,9 +40,9 @@
 	<div class="mx-auto max-w-3xl">
 		{#if data.member}
 			<p class="mb-4 text-14px print:hidden">
-				<a class="link" href="/{data.account.slug}/set-lists/{data.setList.id}"
-					>← Back to the set list</a
-				>
+				<a class="link" href="/{data.account.slug}/set-lists/{data.setList.id}">
+					← Back to the set list
+				</a>
 			</p>
 		{/if}
 		<h1 class="mb-6 text-32px font-700 leading-tight sm:text-40px">{data.setList.title}</h1>

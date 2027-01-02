@@ -144,9 +144,9 @@
 					</span>
 					{#if l.state === "open"}
 						<span class="flex items-center gap-3 text-12px">
-							<button type="button" class="link-dim" onclick={() => copy(linkFor(l.code))}
-								>Copy link</button
-							>
+							<button type="button" class="link-dim" onclick={() => copy(linkFor(l.code))}>
+								Copy link
+							</button>
 							<form {...revoke}>
 								<input {...revoke.fields.id.as("hidden", l.id)} />
 								<button class="link-dim" disabled={!!revoke.pending}>
@@ -165,7 +165,7 @@
 </div>
 
 {#snippet idFields()}
-	{#each idNames as name (name)}<input
-			{...createShareLink.fields[name].as("hidden", ids[name])}
-		/>{/each}
+	{#each idNames as name (name)}
+		<input {...createShareLink.fields[name].as("hidden", ids[name])} />
+	{/each}
 {/snippet}

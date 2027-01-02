@@ -222,7 +222,9 @@
 				disabled={demos.length === 0}
 				onclick={playAll}
 			>
-				<span class="{paused ? 'i-ph-play-fill' : 'i-ph-pause-fill'} text-20px" aria-hidden="true"
+				<span
+					class="{paused ? 'i-ph-play-fill' : 'i-ph-pause-fill'} text-20px"
+					aria-hidden="true"
 				></span>
 			</button>
 			<button
@@ -239,8 +241,8 @@
 			{#if track}
 				<p class="truncate font-500">{track.label}</p>
 				<p class="text-sm text-dim tabular-nums">
-					{formatTime(currentTime)} / {formatTime(duration || track.durationSeconds || 0)} · {index +
-						1} of {demos.length}
+					{formatTime(currentTime)} / {formatTime(duration || track.durationSeconds || 0)} ·
+					{index + 1} of {demos.length}
 				</p>
 			{:else if demos.length}
 				<p class="text-dim">

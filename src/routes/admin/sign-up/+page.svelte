@@ -35,7 +35,20 @@
 		})}
 	>
 		<ul class="surface divide-y divide-white/10 text-15px">
-			{#each [["open", "Open", "Anyone can create a free account. Invitations and codes still work and join their account."], ["invite", "Invitation-only", "An invitation link or an invite code is required; the waitlist collects everyone else."]] as [value, label, blurb] (value)}
+			{#each
+				[
+					[
+						"open",
+						"Open",
+						"Anyone can create a free account. Invitations and codes still work and join their account.",
+					],
+					[
+						"invite",
+						"Invitation-only",
+						"An invitation link or an invite code is required; the waitlist collects everyone else.",
+					],
+				] as [value, label, blurb] (value)
+			}
 				<li>
 					<label class="flex cursor-pointer items-start gap-3 px-5 py-3 hover:bg-white/5">
 						<input

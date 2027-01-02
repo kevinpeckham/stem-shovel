@@ -239,10 +239,7 @@
 				{@const mayChange =
 					data.canInvite && !isMe && (data.myRole === "owner" || m.role !== "owner")}
 				<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
-					<span
-						>{m.name}
-						<span class="text-dim">· {m.email}{isMe ? " · you" : ""}</span></span
-					>
+					<span>{m.name} <span class="text-dim">· {m.email}{isMe ? " · you" : ""}</span></span>
 					<span class="flex flex-wrap items-center gap-x-4 gap-y-1 text-13px">
 						{#if mayChange}
 							<form
@@ -326,8 +323,8 @@
 		</p>
 		{#if data.canInvite && seatsLeft === 0}
 			<p class="mt-6 text-sm text-dim">
-				Every seat is taken ({data.usage.memberLimit} on this plan). Remove a member to invite someone
-				else; invite codes stop working until then.
+				Every seat is taken ({data.usage.memberLimit} on this plan). Remove a member to invite
+				someone else; invite codes stop working until then.
 			</p>
 		{:else if data.canInvite}
 			<h3 class="mt-6 text-15px font-700">Invite someone</h3>
@@ -392,8 +389,8 @@
 			<h3 class="mt-8 text-15px font-700">Invite codes</h3>
 			<p class="mt-1 text-sm opacity-90">
 				{#if data.signUpOpen}
-					Anyone can create a free account, and a code lets them join {data.account.name} as they do;
-					hand it out in person, or send the link.
+					Anyone can create a free account, and a code lets them join {data.account.name} as they
+					do; hand it out in person, or send the link.
 				{:else}
 					Sign-up is invitation-only. A code lets anyone who has it create an account and join
 					{data.account.name}; hand it out in person, or send the link.
@@ -486,13 +483,17 @@
 									<button
 										type="button"
 										class="link-dim"
-										onclick={() => copy(formatInviteCode(c.code), "Code")}>Copy code</button
+										onclick={() => copy(formatInviteCode(c.code), "Code")}
 									>
+										Copy code
+									</button>
 									<button
 										type="button"
 										class="link-dim"
-										onclick={() => copy(signUpLink(c.code), "Sign-up link")}>Copy link</button
+										onclick={() => copy(signUpLink(c.code), "Sign-up link")}
 									>
+										Copy link
+									</button>
 									<form {...revoke}>
 										<input {...revoke.fields.id.as("hidden", c.id)} />
 										<button class="link-dim" disabled={!!revoke.pending}>

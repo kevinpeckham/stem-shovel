@@ -26,7 +26,9 @@
 				: 'opacity-80 hover-bg-blue-200 hover-border-blue-200'} {index === 0
 				? 'rounded-r-none border-r-none'
 				: 'rounded-l-none'}"
-			onclick={() => (doc = value)}>{label}</button
+			onclick={() => (doc = value)}
 		>
+			{label}
+		</button>
 	{/each}
 </div>

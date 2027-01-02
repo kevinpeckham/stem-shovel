@@ -154,8 +154,8 @@
 							void showPanel(kind);
 						}}
 					>
-						<span class="i-ph-check {panel === kind ? '' : 'invisible'}" aria-hidden="true"
-						></span>{LABELS[kind]}
+						<span class="i-ph-check {panel === kind ? '' : 'invisible'}" aria-hidden="true"></span
+						>{LABELS[kind]}
 					</button>
 				{/each}
 			</div>
@@ -177,8 +177,10 @@
 						: index === PANELS.length - 1
 							? 'rounded-l-none'
 							: 'rounded-none border-r-none'}"
-					onclick={() => showPanel(kind)}>{LABELS[kind]}</button
+					onclick={() => showPanel(kind)}
 				>
+					{LABELS[kind]}
+				</button>
 			{/each}
 		</div>
 		{#if panel !== "comments"}

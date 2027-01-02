@@ -57,7 +57,8 @@
 			rows="5"
 			placeholder={"key: G\ntime: 4/4\n\n## Verse\n| G | D/F# | Em7 | C |"}
 			bind:value={text}
-			aria-label="Chart to import"></textarea>
+			aria-label="Chart to import"
+		></textarea>
 		<input
 			class="text-12px"
 			type="file"

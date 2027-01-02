@@ -27,8 +27,10 @@
 							? 'bg-white/10 text-accent'
 							: 'opacity-80'}"
 						href="/docs/{d.slug}"
-						aria-current={d.slug === data.doc.slug ? "page" : undefined}>{d.title}</a
+						aria-current={d.slug === data.doc.slug ? "page" : undefined}
 					>
+						{d.title}
+					</a>
 				</li>
 			{/each}
 		</ul>
@@ -69,8 +71,8 @@
 		{/if}
 		{#if data.doc.version > 0}
 			<p class="mt-3 text-xs text-dim">
-				Updated {formatDate(data.doc.updatedAt)}{data.doc.editor ? ` by ${data.doc.editor}` : ""} · v{data
-					.doc.version}
+				Updated {formatDate(data.doc.updatedAt)}{data.doc.editor ? ` by ${data.doc.editor}` : ""} ·
+				v{data.doc.version}
 			</p>
 		{/if}
 	</article>

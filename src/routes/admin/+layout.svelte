@@ -34,8 +34,10 @@
 							? 'bg-white/10 text-accent'
 							: 'opacity-80'}"
 						href="/admin/{s.slug}"
-						aria-current={s.slug === current ? "page" : undefined}>{s.title}</a
+						aria-current={s.slug === current ? "page" : undefined}
 					>
+						{s.title}
+					</a>
 				</li>
 			{/each}
 		</ul>

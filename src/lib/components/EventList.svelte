@@ -168,9 +168,11 @@
 			<h1 class="app-page-heading mb-0 flex items-center gap-2">
 				{heading}
 				<InfoTip
-					text={show
-						? "A show is a night on the calendar: when and where, the sets you play (set lists in order) and the sessions that taped it."
-						: "A practice is a rehearsal on the calendar: when and where, what you run through (set lists in order) and the sessions that taped it."}
+					text={
+						show
+							? "A show is a night on the calendar: when and where, the sets you play (set lists in order) and the sessions that taped it."
+							: "A practice is a rehearsal on the calendar: when and where, what you run through (set lists in order) and the sessions that taped it."
+					}
 					label="About {heading.toLowerCase()}"
 					class="text-16px"
 				/>

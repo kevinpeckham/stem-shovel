@@ -215,8 +215,8 @@
 			/>
 			<p class="mb-3 text-15px text-blue-100/90">
 				Drop a <code>.dawproject</code>, a Reaper <code>.rpp</code> or an Ableton Live
-				<code>.als</code> here (with its media files beside it), or a MIDI file, or choose them. They
-				are read in your browser and never uploaded.
+				<code>.als</code> here (with its media files beside it), or a MIDI file, or choose them.
+				They are read in your browser and never uploaded.
 			</p>
 			<button
 				type="button"
@@ -256,9 +256,7 @@
 							: ""}: {tracks.map((t) => t.name).join(", ")}
 					</dd>
 					<dt class="opacity-70">Clips</dt>
-					<dd>
-						{audioClips} audio{midiClips ? `, ${midiClips} MIDI` : ""}, over {mmss(seconds)}
-					</dd>
+					<dd>{audioClips} audio{midiClips ? `, ${midiClips} MIDI` : ""}, over {mmss(seconds)}</dd>
 					<dt class="opacity-70">Audio files</dt>
 					<dd>{decoded} of {read.files.length} decoded</dd>
 					<dt class="opacity-70"><label for="convert-rate">Sample rate</label></dt>
@@ -273,8 +271,9 @@
 								void decodeAll();
 							}}
 						>
-							{#each STUDIO_SAMPLE_RATES as r (r)}<option value={r}>{formatKhz(r)} kHz</option
-								>{/each}
+							{#each STUDIO_SAMPLE_RATES as r (r)}
+								<option value={r}>{formatKhz(r)} kHz</option>
+							{/each}
 						</select>
 						{#if odd.length}
 							<span class="text-13px opacity-80">
@@ -296,9 +295,7 @@
 				</dl>
 				{#if read.fixed.length}
 					<details class="text-13px">
-						<summary class="cursor-pointer opacity-80">
-							Normalized ({read.fixed.length})
-						</summary>
+						<summary class="cursor-pointer opacity-80">Normalized ({read.fixed.length})</summary>
 						<ul class="mt-1 list-disc pl-5 opacity-80">
 							{#each read.fixed as line (line)}
 								<li>{line}</li>

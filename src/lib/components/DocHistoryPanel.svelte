@@ -136,7 +136,8 @@
 			<p class="text-red-300">Could not load the history: {loadError}</p>
 		{:else if count === 0}
 			<p class="opacity-70">
-				No earlier versions yet. {target?.kind === "comment"
+				No earlier versions yet.
+				{target?.kind === "comment"
 					? "A comment's earlier text is kept each time it is edited."
 					: "Every save that changes the text keeps the one before it, ten at most."}
 			</p>
@@ -147,11 +148,11 @@
 						<li class="rounded-md border border-white/10 bg-black/20">
 							<div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
 								<span class="font-600">Version {v.versionNumber}</span>
-								<span class="text-12px opacity-70"
-									>{when(v.createdAt)}{v.createdBy ? ` · ${v.createdBy.name}` : ""}{i === 0
+								<span class="text-12px opacity-70">
+									{when(v.createdAt)}{v.createdBy ? ` · ${v.createdBy.name}` : ""}{i === 0
 										? " · latest kept"
-										: ""}</span
-								>
+										: ""}
+								</span>
 								<span class="ml-auto flex gap-2">
 									<button
 										class="button button-xs"
@@ -202,9 +203,7 @@
 									{:else}
 										{#each rows as r, n (n)}
 											{#if r.kind === "skip"}
-												<div class="px-1 italic opacity-50">
-													… {r.count} unchanged lines
-												</div>
+												<div class="px-1 italic opacity-50">… {r.count} unchanged lines</div>
 											{:else if r.kind === "removed"}
 												<div class="bg-red-500/15 px-1 text-red-200">{`− ${r.text}`}</div>
 											{:else if r.kind === "added"}
@@ -223,9 +222,9 @@
 						<li class="rounded-md border border-white/10 bg-black/20 px-3 py-2 grid gap-1">
 							<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 								<span class="font-600">{v.title}</span>
-								<span class="text-12px opacity-70"
-									>replaced {when(v.createdAt)}{v.editedBy ? ` by ${v.editedBy.name}` : ""}</span
-								>
+								<span class="text-12px opacity-70">
+									replaced {when(v.createdAt)}{v.editedBy ? ` by ${v.editedBy.name}` : ""}
+								</span>
 								{#if canRestore}
 									<button
 										class="button button-xs ml-auto"

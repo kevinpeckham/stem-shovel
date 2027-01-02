@@ -77,8 +77,8 @@
 							<span class="grow">
 								{s.title}
 								<span class="text-13px text-dim">
-									· v{s.version} · {s.stems}
-									{s.stems === 1 ? "stem" : "stems"} · {s.project} · {s.account}
+									· v{s.version} · {s.stems} {s.stems === 1 ? "stem" : "stems"} · {s.project} ·
+									{s.account}
 								</span>
 							</span>
 							<a class="text-13px link-dim" href={s.path}>Open</a>
@@ -108,8 +108,8 @@
 	{#if data.homeBeat}
 		<p class="mt-4 text-15px">
 			Chosen: {data.homeBeat.bpm} bpm · {beatKit} · {data.homeBeat.patterns.length}
-			{data.homeBeat.patterns.length === 1 ? "pattern" : "patterns"} · {data.homeBeat.patterns[0]
-				?.meter}
+			{data.homeBeat.patterns.length === 1 ? "pattern" : "patterns"} ·
+			{data.homeBeat.patterns[0]?.meter}
 		</p>
 		<form
 			class="mt-4"
@@ -140,9 +140,9 @@
 	<p class="mt-3 text-15px">
 		{#if data.studioDemo}
 			Chosen: <strong>{data.studioDemo.title}</strong>
-			<a class="ml-2 text-13px link-dim" href="/multitrack-recorder?song={data.studioDemo.id}"
-				>Open in Dawn</a
-			>
+			<a class="ml-2 text-13px link-dim" href="/multitrack-recorder?song={data.studioDemo.id}">
+				Open in Dawn
+			</a>
 		{:else}
 			None chosen: the home page plays the featured song's stems straight from the song.
 		{/if}
@@ -167,9 +167,9 @@
 				>
 					<option value="">None</option>
 					{#each data.studioSongs as s (s.id)}
-						<option value={s.id}
-							>{s.title} · {s.tracks} {s.tracks === 1 ? "track" : "tracks"}</option
-						>
+						<option value={s.id}>
+							{s.title} · {s.tracks} {s.tracks === 1 ? "track" : "tracks"}
+						</option>
 					{/each}
 				</select>
 			</label>

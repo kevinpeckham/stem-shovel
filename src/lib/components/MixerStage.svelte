@@ -285,9 +285,9 @@
 				class="absolute inset-x-0 border-t border-dashed border-white/15"
 				style:top="{topOf(unityY)}%"
 			></div>
-			<span class="absolute right-2 -translate-y-full pb-0.5" style:top="{topOf(unityY)}%"
-				>0 dB</span
-			>
+			<span class="absolute right-2 -translate-y-full pb-0.5" style:top="{topOf(unityY)}%">
+				0 dB
+			</span>
 			<div
 				class="absolute inset-x-0 border-t border-dashed border-white/10"
 				style:top="{topOf(0)}%"
@@ -385,11 +385,13 @@
 			aria-valuemin={-100}
 			aria-valuemax={100}
 			aria-valuenow={Math.round(balance.balance * 100)}
-			aria-valuetext={balance.balance === 0
-				? "centered"
-				: balance.balance < 0
-					? `left ${Math.round(-balance.balance * 100)}`
-					: `right ${Math.round(balance.balance * 100)}`}
+			aria-valuetext={
+				balance.balance === 0
+					? "centered"
+					: balance.balance < 0
+						? `left ${Math.round(-balance.balance * 100)}`
+						: `right ${Math.round(balance.balance * 100)}`
+			}
 		>
 			<div class="absolute inset-y-0 left-1/2 w-px bg-white/25"></div>
 			<div
@@ -425,8 +427,10 @@
 					class="device-fader-button-sm"
 					aria-pressed={t.muted}
 					aria-label="Mute {t.label}"
-					onclick={() => toggleMute(t)}>M</button
+					onclick={() => toggleMute(t)}
 				>
+					M
+				</button>
 				{#if kindOf(t) === "group"}
 					<!-- Fold (F): the group's tracks hide behind its puck, as the timeline folds them away. -->
 					<button
@@ -448,18 +452,20 @@
 						class="device-fader-button-sm"
 						aria-pressed={t.soloed}
 						aria-label="Solo {t.label}"
-						onclick={() => model.toggleSolo(t.id)}>S</button
+						onclick={() => model.toggleSolo(t.id)}
 					>
+						S
+					</button>
 					{#if menu}{@render menu(t.id)}{/if}
 				{/if}
 			</span>
 			<span class="tabular-nums text-dim">{levelText(t.gain)} · {panText(t.pan)}</span>
 			{@render undoButtons()}
 		{:else}
-			<span class="text-dim"
-				>Drag a track to set its level and pan; hold Shift to move along one axis. Height is how
-				loud the track sounds.</span
-			>
+			<span class="text-dim">
+				Drag a track to set its level and pan; hold Shift to move along one axis. Height is how loud
+				the track sounds.
+			</span>
 			{@render undoButtons()}
 		{/if}
 	</div>

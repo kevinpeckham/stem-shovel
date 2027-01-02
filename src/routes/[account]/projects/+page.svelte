@@ -78,12 +78,14 @@
 			<ul class="grid grid-cols-1 gap-4">
 				{#each data.projects as project (project.id)}
 					<li>
-						<a class="app-list-tile" href="/{data.account.slug}/projects/{project.slug}"
-							>{#if project.imageUrl}<img
+						<a class="app-list-tile" href="/{data.account.slug}/projects/{project.slug}">
+							{#if project.imageUrl}
+								<img
 									class="mr-3 inline-block h-9 w-9 rounded border border-white/15 object-cover align-middle"
 									src={project.imageUrl}
 									alt=""
-								/>{/if}
+								/>
+							{/if}
 
 							<div class="app-tile-heading">
 								{#if project.isPrivate}
@@ -142,8 +144,8 @@
 					</label>
 					<button class="button button-sm h-full button-accent" disabled={!!createProject.pending}>
 						<span class="i-ph-plus"></span>
-						<span>Create</span></button
-					>
+						<span>Create</span>
+					</button>
 				</div>
 			</form>
 			{#each createProject.fields.name.issues() ?? [] as issue (issue.message)}

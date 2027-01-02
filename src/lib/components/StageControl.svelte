@@ -27,9 +27,9 @@
 <div>
 	<h3 class="text-15px font-700">
 		<span class="mr-1 inline-block align-[-2px] i-ph-steps" aria-hidden="true"></span>
-		Stage: {STAGE_LABEL[effective]}{#if !stage}{" "}<span class="ml-1 text-12px font-400 opacity-70"
-				>(from what the song holds)</span
-			>{/if}
+		Stage: {STAGE_LABEL[effective]}{#if !stage}
+			{" "}<span class="ml-1 text-12px font-400 opacity-70">(from what the song holds)</span>
+		{/if}
 	</h3>
 	<p class="mt-1 text-sm opacity-90">{STAGE_PHASE[effective]}.</p>
 	<p class="mt-1 text-sm opacity-70">

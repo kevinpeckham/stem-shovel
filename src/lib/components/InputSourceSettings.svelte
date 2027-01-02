@@ -47,17 +47,18 @@
 				computer's on Windows; on a Mac only a browser tab's audio can be shared, so route another
 				program through a loopback device and choose it as the line in. Safari cannot share audio.
 				{#if inputSources.labels.computer}<span>Sharing: {inputSources.labels.computer}.</span>{/if}
-				{#if inputSources.errors.computer}<span class="text-red-300"
-						>{inputSources.errors.computer}</span
-					>{/if}
+				{#if inputSources.errors.computer}
+					<span class="text-red-300">{inputSources.errors.computer}</span>
+				{/if}
 			</p>
 			<div class="grid grid-cols-[auto_1fr] gap-2 items-end">
 				<button
 					class="device-button-xs px-3"
 					type="button"
 					onclick={() => void inputSources.requestComputer()}
-					>{inputSources.labels.computer ? "Share something else" : "Choose what to share"}</button
 				>
+					{inputSources.labels.computer ? "Share something else" : "Choose what to share"}
+				</button>
 				<label class="block">
 					<span class="device-button-label">Channels</span>
 					<select
@@ -65,7 +66,8 @@
 						aria-label="Computer channels"
 						value={inputSources.channelModes.computer}
 						onchange={(e) =>
-							inputSources.setChannelMode("computer", e.currentTarget.value as ChannelMode)}
+							inputSources.setChannelMode("computer", e.currentTarget.value as ChannelMode)
+						}
 					>
 						<option value="stereo">Stereo</option>
 						<option value="left">Left only</option>
@@ -74,9 +76,9 @@
 				</label>
 			</div>
 			<label class="block">
-				<span class="device-button-label"
-					>Computer audio latency · {inputSources.computerLatencyMs} ms</span
-				>
+				<span class="device-button-label">
+					Computer audio latency · {inputSources.computerLatencyMs} ms
+				</span>
 				<input
 					class="w-full accent-maximumYellow"
 					type="range"
@@ -116,7 +118,8 @@
 						aria-label="{label} channels"
 						value={inputSources.channelModes[source]}
 						onchange={(e) =>
-							inputSources.setChannelMode(source, e.currentTarget.value as ChannelMode)}
+							inputSources.setChannelMode(source, e.currentTarget.value as ChannelMode)
+						}
 					>
 						<option value="stereo">Stereo</option>
 						<option value="left">Left only</option>
@@ -125,25 +128,28 @@
 				</label>
 			</div>
 			<p class="text-12px opacity-70">
-				{#if inputSources.labels[source]}Open: {inputSources.labels[
-						source
-					]}.{:else if source === "line"}A second input, for an instrument on an audio interface; an
-					input on one channel of a stereo interface wants Left only or Right only.{:else}Not open
-					yet; it asks for permission on its first turn.{/if}
-				{#if inputSources.errors[source]}<span class="text-red-300"
-						>{inputSources.errors[source]}</span
-					>{/if}
+				{#if inputSources.labels[source]}
+					Open: {inputSources.labels[source]}.
+				{:else if source === "line"}
+					A second input, for an instrument on an audio interface; an input on one channel of a
+					stereo interface wants Left only or Right only.
+				{:else}
+					Not open yet; it asks for permission on its first turn.
+				{/if}
+				{#if inputSources.errors[source]}
+					<span class="text-red-300">{inputSources.errors[source]}</span>
+				{/if}
 			</p>
 		</div>
 	{/if}
 	{#if source !== "computer"}
 		<div class="border-t border-current/10 pt-3 grid gap-3">
 			<label class="block">
-				<span class="device-button-label"
-					>Input latency · {inputSources.latencyMs} ms{inputSources.latencyMeasured
+				<span class="device-button-label">
+					Input latency · {inputSources.latencyMs} ms{inputSources.latencyMeasured
 						? ""
-						: " (the browser's guess)"}</span
-				>
+						: " (the browser's guess)"}
+				</span>
 				<input
 					class="w-full accent-maximumYellow"
 					type="range"

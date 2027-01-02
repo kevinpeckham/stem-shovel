@@ -285,12 +285,11 @@
 	{:else}
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
 			<span class="font-600 truncate max-w-56" title={clip.name}>{clip.name}</span>
-			<span class="opacity-70"
-				>{notes.length}
-				{notes.length === 1 ? "note" : "notes"}{selected.size
+			<span class="opacity-70">
+				{notes.length} {notes.length === 1 ? "note" : "notes"}{selected.size
 					? ` · ${selected.size} selected`
-					: ""}</span
-			>
+					: ""}
+			</span>
 			<label class="flex items-center gap-1">
 				Grid
 				<select
@@ -414,7 +413,7 @@
 					style:width="{width}px"
 					style:height="{height}px"
 					style:background-image="repeating-linear-gradient(to bottom, transparent 0, transparent {ROW_H -
-						1}px, rgba(255,255,255,0.06) {ROW_H - 1}px, rgba(255,255,255,0.06) {ROW_H}px),
+					1}px, rgba(255,255,255,0.06) {ROW_H - 1}px, rgba(255,255,255,0.06) {ROW_H}px),
 					repeating-linear-gradient(to right, rgba(255,255,255,0.14) 0, rgba(255,255,255,0.14) 1px,
 					transparent 1px, transparent {barPx}px), repeating-linear-gradient(to right,
 					rgba(255,255,255,0.06) 0, rgba(255,255,255,0.06) 1px, transparent 1px, transparent {beatPx}px)"

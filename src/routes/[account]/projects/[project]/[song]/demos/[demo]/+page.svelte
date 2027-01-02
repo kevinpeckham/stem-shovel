@@ -106,8 +106,10 @@
 				<span class="opacity-60">·</span>
 				<a
 					class="underline underline-offset-2"
-					href="/{data.account.slug}/projects/{data.song.project.slug}">{data.song.project.name}</a
+					href="/{data.account.slug}/projects/{data.song.project.slug}"
 				>
+					{data.song.project.name}
+				</a>
 			</p>
 			<h1 class="app-page-heading">
 				{demo.label}
@@ -197,7 +199,9 @@
 				aria-label={paused ? "Play" : "Pause"}
 				onclick={toggle}
 			>
-				<span class="{paused ? 'i-ph-play-fill' : 'i-ph-pause-fill'} text-20px" aria-hidden="true"
+				<span
+					class="{paused ? 'i-ph-play-fill' : 'i-ph-pause-fill'} text-20px"
+					aria-hidden="true"
 				></span>
 			</button>
 			<p class="min-w-0 grow text-sm text-dim tabular-nums">
@@ -238,27 +242,32 @@
 			onseek={seekTo}
 			oncomment={() => commentPopover?.open()}
 			oncontext={(seconds) =>
-				data.canComment ? commentPopover?.open({ at: formatTime(seconds, 2) }) : seekTo(seconds)}
+				data.canComment ? commentPopover?.open({ at: formatTime(seconds, 2) }) : seekTo(seconds)
+			}
 		/>
 	</section>
 </main>
 
 {#snippet commentCard(id: string)}
 	{@const c = data.comments.find((x) => x.id === id)}
-	{#if c}<CommentCard
+	{#if c}
+		<CommentCard
 			comment={c}
 			pos={(s) => formatTime(s, 1)}
 			onseek={seekTo}
-			onedit={data.user?.id === c.userId
-				? () =>
-						commentPopover?.open({
-							id: c.id,
-							title: c.title,
-							body: c.body,
-							at: c.at === null ? "" : formatTime(c.at, 2),
-						})
-				: undefined}
-		/>{/if}
+			onedit={
+				data.user?.id === c.userId
+					? () =>
+							commentPopover?.open({
+								id: c.id,
+								title: c.title,
+								body: c.body,
+								at: c.at === null ? "" : formatTime(c.at, 2),
+							})
+					: undefined
+			}
+		/>
+	{/if}
 {/snippet}
 
 {#if data.canComment}

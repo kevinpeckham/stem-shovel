@@ -144,7 +144,12 @@
 		role="tablist"
 		aria-label="Playlist"
 	>
-		{#each [{ id: "mixes", label: `Mixes (${mixCount})` }, { id: "demos", label: `Demos (${demoCount})` }] as tab, index (tab.id)}
+		{#each
+			[
+				{ id: "mixes", label: `Mixes (${mixCount})` },
+				{ id: "demos", label: `Demos (${demoCount})` },
+			] as tab, index (tab.id)
+		}
 			<button
 				type="button"
 				role="tab"
@@ -154,8 +159,10 @@
 					: 'button button-xs opacity-80 hover-bg-blue-200 hover-border-blue-200'} {index === 0
 					? 'rounded-r-none border-r-none'
 					: 'rounded-l-none'}"
-				onclick={() => setMode(tab.id as PlaylistMode)}>{tab.label}</button
+				onclick={() => setMode(tab.id as PlaylistMode)}
 			>
+				{tab.label}
+			</button>
 		{/each}
 	</div>
 	{#if mode === "demos"}
@@ -186,17 +193,21 @@
 			type="button"
 			class="grid h-12 w-12 place-items-center rounded-lg bg-accent text-oxford transition-all hover:shadow-lg hover:shadow-maximumYellow/30 active:scale-95 disabled:opacity-40"
 			aria-label={paused ? "Play" : "Pause"}
-			title={playable.length
-				? mode === "demos"
-					? "Play the songs' demos in order"
-					: "Play the project's songs in order"
-				: mode === "demos"
-					? "No demo recordings yet"
-					: "No mixes rendered yet"}
+			title={
+				playable.length
+					? mode === "demos"
+						? "Play the songs' demos in order"
+						: "Play the project's songs in order"
+					: mode === "demos"
+						? "No demo recordings yet"
+						: "No mixes rendered yet"
+			}
 			disabled={playable.length === 0}
 			onclick={playAll}
 		>
-			<span class="{paused ? 'i-ph-play-fill' : 'i-ph-pause-fill'} text-20px" aria-hidden="true"
+			<span
+				class="{paused ? 'i-ph-play-fill' : 'i-ph-pause-fill'} text-20px"
+				aria-hidden="true"
 			></span>
 		</button>
 		<button
@@ -213,9 +224,10 @@
 		{#if track}
 			<p class="truncate font-500">
 				{track.title}{#if track.source}
-					<span class="ml-2 rounded border border-current/30 px-1 text-11px font-400 align-middle"
-						>{track.source}</span
-					>{/if}
+					<span class="ml-2 rounded border border-current/30 px-1 text-11px font-400 align-middle">
+						{track.source}
+					</span>
+				{/if}
 			</p>
 			<p class="text-sm text-dim tabular-nums">
 				{formatTime(currentTime)} / {formatTime(duration)} · {index + 1} of {playable.length}
@@ -229,7 +241,8 @@
 						: "demos"
 					: playable.length === 1
 						? "song"
-						: "songs"} ready to play
+						: "songs"}
+				ready to play
 			</p>
 		{:else if mode === "demos"}
 			<p class="text-dim">

@@ -74,7 +74,8 @@
 			class="field min-h-20 text-14px"
 			placeholder="Best reached after six; drives the van"
 			maxlength="2000"
-			{...edit.fields.notes.as("text", m.notes)}></textarea>
+			{...edit.fields.notes.as("text", m.notes)}
+		></textarea>
 	</label>
 	<FieldIssues issues={edit.fields.notes.issues()} />
 	<div class="flex flex-wrap gap-2">

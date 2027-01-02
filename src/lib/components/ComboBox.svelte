@@ -189,9 +189,9 @@
 		aria-expanded={openState === "open"}
 		aria-haspopup="listbox"
 		aria-label={ariaLabel}
-		aria-activedescendant={openState === "open" && activeIndex >= 0
-			? optionId(activeIndex)
-			: undefined}
+		aria-activedescendant={
+			openState === "open" && activeIndex >= 0 ? optionId(activeIndex) : undefined
+		}
 		{disabled}
 		popovertarget={popoverId}
 		onkeydown={onKeydown}
@@ -200,7 +200,8 @@
 			{#if selected}
 				{selected.label}
 				{#if selected.description && showDescriptionInButton}
-					<span class="ml-1.5 opacity-60">{selected.description}</span>{/if}
+					<span class="ml-1.5 opacity-60">{selected.description}</span>
+				{/if}
 			{:else}
 				<span class="text-slate-400">{placeholder}</span>
 			{/if}

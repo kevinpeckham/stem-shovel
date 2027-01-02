@@ -57,9 +57,10 @@
 		<h1 class="app-page-heading mb-3">Dawn features</h1>
 		<p class="opacity-90 text-balance">
 			Everything <a class="link-dim" href="/multitrack-recorder">Dawn</a>, the multitrack recorder,
-			can do, {featureCount} features in all, beside what the DAWproject file format can carry and what
-			Reaper and Sandyne do. For DAWproject the question is whether the file holds it, so recording aids,
-			editing gestures and working together are marked no by nature. More DAWs will join the columns.
+			can do, {featureCount} features in all, beside what the DAWproject file format can carry and
+			what Reaper and Sandyne do. For DAWproject the question is whether the file holds it, so
+			recording aids, editing gestures and working together are marked no by nature. More DAWs will
+			join the columns.
 		</p>
 		<ul class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Legend">
 			{#each LEGEND as value (value)}
@@ -73,16 +74,18 @@
 
 	<div class="overflow-x-auto max-w-5xl border border-white/10 rounded-md">
 		<table class="w-full min-w-640px text-sm border-collapse">
-			<caption class="sr-only">Dawn's features compared</caption>
+			<caption class="sr-only">
+				Dawn's features compared
+			</caption>
 			<thead>
 				<tr class="border-b border-white/15">
 					<th scope="col" class="sticky left-0 z-1 bg-dark text-left font-600 px-3 py-2 text-white">
 						Feature
 					</th>
 					{#each DAWN_FEATURE_COLUMNS as column (column.key)}
-						<th scope="col" class="px-3 py-2 font-600 text-white text-center w-36"
-							>{column.label}</th
-						>
+						<th scope="col" class="px-3 py-2 font-600 text-white text-center w-36">
+							{column.label}
+						</th>
 					{/each}
 				</tr>
 			</thead>

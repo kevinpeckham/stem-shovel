@@ -122,8 +122,10 @@
 			<span
 				class="truncate text-13px font-500 text-blue-300 {dim ? 'opacity-60' : ''}"
 				style:color={tint && !dim ? tint : undefined}
-				title={track.name}>{track.name}</span
+				title={track.name}
 			>
+				{track.name}
+			</span>
 			{#if isMidi(track)}
 				<span class="text-11px text-dim">MIDI: its instrument carries the sound</span>
 			{:else}
@@ -143,13 +145,15 @@
 				<label
 					class="flex items-center gap-1.5 text-10px text-dim"
 					title="Sum the track to one channel and pan it as a point source: at unity on both sides at center, the far side falling away as it turns"
-					><input
+				>
+					<input
 						type="checkbox"
 						checked={!!track.mono}
 						aria-label="{track.name} is mono"
 						onchange={(e) => engine.setMono(track.id, e.currentTarget.checked)}
-					/> Mono</label
-				>
+					/>
+					Mono
+				</label>
 				{@render inserts(track.id, track, track.name)}
 				{#if buses.length}
 					<div class="grid gap-1" role="group" aria-label="{track.name} sends">
@@ -177,12 +181,15 @@
 										: 'border-white/15 text-dim'}"
 									aria-pressed={pre}
 									aria-label="{track.name} send to {bus.name} pre-fader"
-									title={pre
-										? "Pre-fader: the send ignores the fader and the inserts"
-										: "Post-fader: the send follows the fader and the inserts"}
+									title={
+										pre
+											? "Pre-fader: the send ignores the fader and the inserts"
+											: "Post-fader: the send follows the fader and the inserts"
+									}
 									onclick={() => engine.setSendPre(track.id, bus.id, !pre)}
-									>{pre ? "pre" : "post"}</button
 								>
+									{pre ? "pre" : "post"}
+								</button>
 							</div>
 						{/each}
 						{#if sendChoices(track).length}
@@ -239,15 +246,19 @@
 					class="device-fader-button-sm"
 					aria-pressed={track.muted}
 					aria-label="Mute {track.name}"
-					onclick={() => engine.toggleMute(track.id)}>M</button
+					onclick={() => engine.toggleMute(track.id)}
 				>
+					M
+				</button>
 				<button
 					type="button"
 					class="device-fader-button-sm"
 					aria-pressed={track.solo}
 					aria-label="Solo {track.name}"
-					onclick={() => engine.toggleSolo(track.id)}>S</button
+					onclick={() => engine.toggleSolo(track.id)}
 				>
+					S
+				</button>
 			</div>
 			{@render meterOf(track.id, track.name)}
 		</section>
@@ -329,13 +340,15 @@
 			<label
 				class="flex items-center gap-1.5 text-10px text-dim"
 				title="Show the bus as a group in the timeline: the tracks routed to it sit under its row, which folds them away"
-				><input
+			>
+				<input
 					type="checkbox"
 					checked={!!bus.folder}
 					aria-label="{bus.name} is a group"
 					onchange={(e) => engine.setBusFolder(bus.id, e.currentTarget.checked)}
-				/> Group</label
-			>
+				/>
+				Group
+			</label>
 			<label class="grid gap-0.5 text-10px text-dim">
 				Output
 				<ComboBox
@@ -382,8 +395,10 @@
 					class="device-fader-button-sm"
 					aria-pressed={bus.muted}
 					aria-label="Mute {bus.name}"
-					onclick={() => engine.toggleBusMute(bus.id)}>M</button
+					onclick={() => engine.toggleBusMute(bus.id)}
 				>
+					M
+				</button>
 			</div>
 			{@render meterOf(bus.id, bus.name)}
 		</section>

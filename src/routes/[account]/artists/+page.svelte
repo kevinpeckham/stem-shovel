@@ -36,13 +36,17 @@
 						{/if}
 						<a
 							class="hover-text-accent underline-offset-4 hover-underline"
-							href="/{data.account.slug}/artists/{a.id}">{a.name}</a
+							href="/{data.account.slug}/artists/{a.id}"
 						>
+							{a.name}
+						</a>
 						{#if a.id === data.defaultArtistId}
 							<span
 								class="ml-2 rounded border border-white/20 px-1.5 py-0.5 text-10px uppercase tracking-wider opacity-70"
-								title="New songs are credited to this artist">default</span
+								title="New songs are credited to this artist"
 							>
+								default
+							</span>
 						{/if}
 					</span>
 					<span class="text-13px text-dim">

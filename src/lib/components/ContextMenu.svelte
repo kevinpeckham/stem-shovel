@@ -201,9 +201,11 @@
 		{disabled}
 		popovertarget={popoverId}
 		{title}
-		class={at
-			? "fixed w-px h-px p-0 border-0 opacity-0 pointer-events-none"
-			: `${clearButtonBaseClasses ? "" : buttonBaseClasses}  ${buttonClasses}`}
+		class={
+			at
+				? "fixed w-px h-px p-0 border-0 opacity-0 pointer-events-none"
+				: `${clearButtonBaseClasses ? "" : buttonBaseClasses}  ${buttonClasses}`
+		}
 		style:left={at ? `${at.x}px` : undefined}
 		style:top={at ? `${at.y}px` : undefined}
 	>
@@ -226,7 +228,10 @@
 	>
 		<ul class="m-0 p-0 list-none grid grid-cols-1">
 			{#each items ?? [] as item, i (item.id ?? i)}
-				{#if item.condition == null || (typeof item.condition === "function" ? item.condition() : item.condition)}
+				{#if
+					item.condition == null ||
+					(typeof item.condition === "function" ? item.condition() : item.condition)
+				}
 					<li class="bg-transparent group">
 						{#if item.snippet && (item.kind === "snippet" || !item.kind)}
 							{@render item.snippet()}

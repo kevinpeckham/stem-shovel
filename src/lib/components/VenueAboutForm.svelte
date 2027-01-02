@@ -84,8 +84,8 @@
 		<FieldIssues issues={about.fields.websiteUrl.issues()} />
 	</fieldset>
 	{#if canEdit}
-		<button class="button button-sm button-accent justify-self-start" disabled={!!about.pending}
-			>Save</button
-		>
+		<button class="button button-sm button-accent justify-self-start" disabled={!!about.pending}>
+			Save
+		</button>
 	{/if}
 </form>

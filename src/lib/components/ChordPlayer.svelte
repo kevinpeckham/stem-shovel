@@ -475,17 +475,19 @@
 					<span>· {chordPlayer.mode === "notes" ? "notes" : "chords"}</span>
 					{#if chordPlayer.styleLabel}<span>· {chordPlayer.styleLabel}</span>{/if}
 					<span>· octave {chordPlayer.octave}</span>
-					{#if chordPlayer.strum !== "off" && !chordPlayer.arp}<span class="text-accent"
-							>· strum{chordPlayer.strumLatch ? " (latched)" : ""}</span
-						>{/if}
-					{#if chordPlayer.arp}<span class="text-accent"
-							>· arp{chordPlayer.tempoRatio === 1
+					{#if chordPlayer.strum !== "off" && !chordPlayer.arp}
+						<span class="text-accent">· strum{chordPlayer.strumLatch ? " (latched)" : ""}</span>
+					{/if}
+					{#if chordPlayer.arp}
+						<span class="text-accent">
+							· arp{chordPlayer.tempoRatio === 1
 								? ""
-								: ` ${TEMPO_RATIOS.find((r) => r.id === chordPlayer.tempoRatio)?.short}`}</span
-						>{/if}
-					<span
-						>· {CHORD_VOICINGS.find((v) => v.id === chordPlayer.voicing)?.label.toLowerCase()}</span
-					>
+								: ` ${TEMPO_RATIOS.find((r) => r.id === chordPlayer.tempoRatio)?.short}`}
+						</span>
+					{/if}
+					<span>
+						· {CHORD_VOICINGS.find((v) => v.id === chordPlayer.voicing)?.label.toLowerCase()}
+					</span>
 					{#if chordPlayer.seventhHeld}<span class="text-accent">· 7</span>{/if}
 					{#if chordPiano.instrument === "grand" && chordPiano.samples === "loading"}
 						<span>· loading the piano…</span>
@@ -665,13 +667,15 @@
 					class="device-button-sm px-3 rounded-r-none tabular-nums {clickOn ? 'text-accent' : ''}"
 					type="button"
 					aria-pressed={clickOn}
-					title={progressionPad.playing
-						? clickOn
-							? "Silence the click under the progression"
-							: "A click under the progression"
-						: clickOn
-							? "Stop the click"
-							: "A click to play along to, at this tempo"}
+					title={
+						progressionPad.playing
+							? clickOn
+								? "Silence the click under the progression"
+								: "A click under the progression"
+							: clickOn
+								? "Stop the click"
+								: "A click to play along to, at this tempo"
+					}
 					aria-label="Click at {metronome.bpm} bpm"
 					onclick={toggleClick}
 				>
@@ -828,15 +832,15 @@
 			{#if !chordPlayer.showKeys}
 				<!-- the rows come with the key labels -->
 			{:else if chordPlayer.mode === "notes"}
-				<span
-					><kbd>1</kbd>–<kbd>{chordPlayer.layout === "arch" ? "-" : "="}</kbd>
+				<span>
+					<kbd>1</kbd>–<kbd>{chordPlayer.layout === "arch" ? "-" : "="}</kbd>
 					{chordPlayer.layout === "arch"
 						? "the notes, left to right"
-						: "the notes, round from the key"}</span
-				>
-				<span
-					><kbd>Q</kbd>–<kbd>{chordPlayer.layout === "arch" ? "[" : "]"}</kbd> an octave lower</span
-				>
+						: "the notes, round from the key"}
+				</span>
+				<span>
+					<kbd>Q</kbd>–<kbd>{chordPlayer.layout === "arch" ? "[" : "]"}</kbd> an octave lower
+				</span>
 			{:else if chordPlayer.keyMap === "degree"}
 				<span><kbd>1</kbd>–<kbd>7</kbd> I–VII</span>
 				<span><kbd>8</kbd>–<kbd>=</kbd> ♭II ♭III ♯IV ♭VI ♭VII</span>
@@ -891,8 +895,10 @@
 		onpointerdown={seventhDown}
 		onpointerup={seventhUp}
 		onpointercancel={seventhUp}
-		oncontextmenu={(e) => e.preventDefault()}>7</button
+		oncontextmenu={(e) => e.preventDefault()}
 	>
+		7
+	</button>
 	<!-- A phone: the five presets as small round buttons above the brand (Kevin), the full rack being in the wrench menu. -->
 	<div
 		class="@xl-hidden absolute right-4 bottom-9 flex gap-1.5"
@@ -910,8 +916,10 @@
 				disabled={!p}
 				aria-label="Preset {i + 1}{p ? `: ${p.name}` : ' (empty)'}"
 				title={p ? p.name : `Empty preset ${i + 1}`}
-				onclick={() => p && loadPreset(p)}>{i + 1}</button
+				onclick={() => p && loadPreset(p)}
 			>
+				{i + 1}
+			</button>
 		{/each}
 	</div>
 	<div class="absolute right-5 bottom-3 text-11px tracking-wider text-dark font-600 select-none">
@@ -928,9 +936,9 @@
 		class="{sustainLocked ? 'i-ph-lock-simple-fill' : 'i-ph-waves'} text-24px"
 		aria-hidden="true"
 	></span>
-	<span class="text-10px uppercase tracking-wider opacity-70"
-		>{sustainLocked ? "locked" : "sustain"}</span
-	>
+	<span class="text-10px uppercase tracking-wider opacity-70">
+		{sustainLocked ? "locked" : "sustain"}
+	</span>
 {/snippet}
 {#snippet octaveButton(side: string, step: -1 | 1)}
 	<button
@@ -983,16 +991,20 @@
 				: ''}"
 			type="button"
 			aria-pressed={chordPlayer.mode === "chords"}
-			onclick={() => chordPlayer.setMode("chords")}>Chords</button
+			onclick={() => chordPlayer.setMode("chords")}
 		>
+			Chords
+		</button>
 		<button
 			class="device-button-sm px-3 rounded-l-none @xl-rounded-none {chordPlayer.mode === 'notes'
 				? 'text-accent'
 				: ''}"
 			type="button"
 			aria-pressed={chordPlayer.mode === "notes"}
-			onclick={() => chordPlayer.setMode("notes")}>Notes</button
+			onclick={() => chordPlayer.setMode("notes")}
 		>
+			Notes
+		</button>
 		<!-- Stop (Kevin): in the Play group at desktop, lit only while something plays on its own (a latched arpeggio or strum, the pad); Esc does the same. A phone has its own beside the 7 pad. -->
 		<button
 			class="hidden @xl-inline-flex device-button-sm px-3 rounded-l-none !min-w-0 disabled:opacity-35 {autoPlaying
@@ -1014,19 +1026,21 @@
 		class="device-button-sm px-3 {classes} {chordPlayer.arp ? 'text-accent' : ''}"
 		type="button"
 		aria-pressed={chordPlayer.arp}
-		title={(chordPlayer.arp
-			? "Arpeggiator on: a held wedge plays its notes one at a time; click to play them together"
-			: "Arpeggiator: a held wedge plays its notes one at a time in time with the tempo") +
+		title={
+			(chordPlayer.arp
+				? "Arpeggiator on: a held wedge plays its notes one at a time; click to play them together"
+				: "Arpeggiator: a held wedge plays its notes one at a time in time with the tempo") +
 			(chordPlayer.arpLatch
 				? "; latched (double-click to unlatch)"
-				: "; double-click to latch it on")}
+				: "; double-click to latch it on")
+		}
 		aria-label="Arpeggiator"
 		onclick={arpClick}
 	>
 		<span
-			class={chordPlayer.arp && chordPlayer.arpLatch
-				? "i-ph-lock-simple-fill"
-				: "i-ph-wave-sawtooth"}
+			class={
+				chordPlayer.arp && chordPlayer.arpLatch ? "i-ph-lock-simple-fill" : "i-ph-wave-sawtooth"
+			}
 			aria-hidden="true"
 		></span>
 		Arp
@@ -1039,9 +1053,11 @@
 			class="device-button-sm px-3 rounded-r-none {chordPlayer.showKeys ? 'text-accent' : ''}"
 			type="button"
 			aria-pressed={chordPlayer.showKeys}
-			title={chordPlayer.showKeys
-				? "Hide the computer keyboard's keys"
-				: "Show the computer keyboard's keys on the circle"}
+			title={
+				chordPlayer.showKeys
+					? "Hide the computer keyboard's keys"
+					: "Show the computer keyboard's keys on the circle"
+			}
 			aria-label="Keyboard labels"
 			onclick={() => chordPlayer.setShowKeys(!chordPlayer.showKeys)}
 		>
@@ -1053,12 +1069,16 @@
 				: ''}"
 			type="button"
 			aria-pressed={chordPlayer.showNumerals}
-			title={chordPlayer.showNumerals
-				? "Hide the chord numerals"
-				: "Show each chord's Roman numeral in the key"}
+			title={
+				chordPlayer.showNumerals
+					? "Hide the chord numerals"
+					: "Show each chord's Roman numeral in the key"
+			}
 			aria-label="Chord numerals"
-			onclick={() => chordPlayer.setShowNumerals(!chordPlayer.showNumerals)}>IV</button
+			onclick={() => chordPlayer.setShowNumerals(!chordPlayer.showNumerals)}
 		>
+			IV
+		</button>
 	</div>
 {/snippet}
 
@@ -1150,15 +1170,15 @@
 				{#each CHORD_STYLES as s (s.id)}<option value={s.id}>{s.label}</option>{/each}
 				{#if chordPlayer.customStyles.length}
 					<optgroup label="{account?.name ?? 'Your'} palettes">
-						{#each chordPlayer.customStyles as s (s.id)}<option value="custom:{s.id}"
-								>{s.name}</option
-							>{/each}
+						{#each chordPlayer.customStyles as s (s.id)}
+							<option value="custom:{s.id}">{s.name}</option>
+						{/each}
 					</optgroup>
 				{/if}
 			</select>
-			<span class="block text-12px opacity-70 mt-1"
-				><a class="link" href="/docs/chord-player">Learn more</a> in the user docs.</span
-			>
+			<span class="block text-12px opacity-70 mt-1">
+				<a class="link" href="/docs/chord-player">Learn more</a> in the user docs.
+			</span>
 		</label>
 		<label class="block">
 			<span class="device-button-label">Voicing</span>
@@ -1169,9 +1189,9 @@
 			>
 				{#each VOICING_OPTIONS as v (v.value)}<option value={v.value}>{v.label}</option>{/each}
 			</select>
-			<span class="block text-12px opacity-70 mt-1"
-				><a class="link" href="/docs/chord-player">Learn more</a> in the user docs.</span
-			>
+			<span class="block text-12px opacity-70 mt-1">
+				<a class="link" href="/docs/chord-player">Learn more</a> in the user docs.
+			</span>
 		</label>
 		{@render styleMenuBlock()}
 		<label class="block">
@@ -1186,9 +1206,9 @@
 				aria-label="Octave"
 				oninput={(e) => chordPlayer.setOctave(Number(e.currentTarget.value))}
 			/>
-			<span class="block text-12px opacity-70 mt-1"
-				>The chord root's octave, and the notes' in notes mode; 4 is middle C's.</span
-			>
+			<span class="block text-12px opacity-70 mt-1">
+				The chord root's octave, and the notes' in notes mode; 4 is middle C's.
+			</span>
 		</label>
 	</div>
 {/snippet}
@@ -1198,19 +1218,23 @@
 		class="device-button-sm px-3 {classes} {chordPlayer.strum !== 'off' ? 'text-accent' : ''}"
 		type="button"
 		aria-pressed={chordPlayer.strum !== "off"}
-		title={(chordPlayer.strum !== "off"
-			? "Strum on: a press strums the chord, holding the wedge strums it in the pattern at the tempo; click to play the notes together"
-			: "Strum: a press strums the chord as a hand would, holding the wedge strums it in a pattern at the tempo") +
+		title={
+			(chordPlayer.strum !== "off"
+				? "Strum on: a press strums the chord, holding the wedge strums it in the pattern at the tempo; click to play the notes together"
+				: "Strum: a press strums the chord as a hand would, holding the wedge strums it in a pattern at the tempo") +
 			(chordPlayer.strumLatch
 				? "; latched (double-click to unlatch)"
-				: "; double-click to latch the pattern on")}
+				: "; double-click to latch the pattern on")
+		}
 		aria-label="Strum"
 		onclick={strumClick}
 	>
 		<span
-			class={chordPlayer.strum !== "off" && chordPlayer.strumLatch
-				? "i-ph-lock-simple-fill"
-				: "i-ph-hand-waving"}
+			class={
+				chordPlayer.strum !== "off" && chordPlayer.strumLatch
+					? "i-ph-lock-simple-fill"
+					: "i-ph-hand-waving"
+			}
 			aria-hidden="true"
 		></span>
 		Strum
@@ -1274,8 +1298,10 @@
 				class="device-button-sm px-3"
 				type="button"
 				title="A palette of your own, starting from the one in use: choose what each degree carries"
-				onclick={newStyle}>New palette</button
+				onclick={newStyle}
 			>
+				New palette
+			</button>
 			{#if currentCustom}
 				<button class="device-button-sm px-3" type="button" onclick={editStyle}>Edit</button>
 				<button class="device-button-sm px-3" type="button" onclick={removeStyle}>Delete</button>

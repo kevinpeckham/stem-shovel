@@ -440,13 +440,15 @@
 			type="button"
 			class="grid h-12 w-12 place-items-center rounded-lg bg-accent text-oxford transition-all hover:shadow-lg hover:shadow-maximumYellow/30 active:scale-95 disabled:opacity-40"
 			aria-label={paused ? "Play" : "Pause"}
-			title={queue.length
-				? "Play the session's recordings in order"
-				: "Press Play all on a session"}
+			title={
+				queue.length ? "Play the session's recordings in order" : "Press Play all on a session"
+			}
 			disabled={queue.length === 0}
 			onclick={playAll}
 		>
-			<span class="{paused ? 'i-ph-play-fill' : 'i-ph-pause-fill'} text-20px" aria-hidden="true"
+			<span
+				class="{paused ? 'i-ph-play-fill' : 'i-ph-pause-fill'} text-20px"
+				aria-hidden="true"
 			></span>
 		</button>
 		<button
@@ -466,9 +468,11 @@
 				: 'border-white/15 bg-white/5 hover-bg-white/10 hover-text-accent'}"
 			aria-label="Loop"
 			aria-pressed={looping}
-			title={loop
-				? `Loop the selection (L)${looping ? ": on" : ""} · Escape clears the selection`
-				: `Loop the whole recording (L)${looping ? ": on" : ""} · drag across the waveform to loop part of it`}
+			title={
+				loop
+					? `Loop the selection (L)${looping ? ": on" : ""} · Escape clears the selection`
+					: `Loop the whole recording (L)${looping ? ": on" : ""} · drag across the waveform to loop part of it`
+			}
 			disabled={!track}
 			onclick={toggleLooping}
 		>
@@ -490,8 +494,10 @@
 		{#if track}
 			<p class="truncate font-500">{track.title}</p>
 			<p class="truncate text-sm text-dim tabular-nums">
-				{track.session} · {formatTime(currentTime)} / {formatTime(duration)} · {index + 1} of {queue.length}{#if loop}
-					· loop {formatTime(loop.start)}–{formatTime(loop.end)}{/if}
+				{track.session} · {formatTime(currentTime)} / {formatTime(duration)} · {index + 1} of
+				{queue.length}{#if loop}
+					· loop {formatTime(loop.start)}–{formatTime(loop.end)}
+				{/if}
 			</p>
 		{:else if queue.length}
 			<p class="text-dim">

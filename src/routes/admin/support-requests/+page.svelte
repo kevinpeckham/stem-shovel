@@ -123,9 +123,9 @@
 							})}
 						>
 							<input {...remove.fields.id.as("hidden", r.id)} />
-							<button class="text-red-400 hover:underline" disabled={!!remove.pending}
-								>Delete</button
-							>
+							<button class="text-red-400 hover:underline" disabled={!!remove.pending}>
+								Delete
+							</button>
 						</form>
 					</div>
 				</li>

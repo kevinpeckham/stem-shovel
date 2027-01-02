@@ -28,9 +28,8 @@
 		</h1>
 		{#if data.canManage}
 			<p class="mt-2 text-14px text-dim">
-				Roles and invitations are on <a class="link" href="/{data.account.slug}/settings"
-					>Account settings</a
-				>.
+				Roles and invitations are on
+				<a class="link" href="/{data.account.slug}/settings">Account settings</a>.
 			</p>
 		{/if}
 	</header>

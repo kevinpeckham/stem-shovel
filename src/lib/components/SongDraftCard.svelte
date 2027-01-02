@@ -103,8 +103,10 @@
 					class="button button-xs"
 					type="button"
 					disabled={chordDraft.partBusy}
-					onclick={() => chordDraft.chartPart(part)}>{part}</button
+					onclick={() => chordDraft.chartPart(part)}
 				>
+					{part}
+				</button>
 			{/each}
 		</div>
 	{/if}
@@ -118,17 +120,14 @@
 			type="button"
 			disabled={!!saving || sectionsSaved}
 			onclick={saveDraftSections}
-			>{saving === "sections"
-				? "Saving…"
-				: sectionsSaved
-					? "Sections saved"
-					: "Save sections"}</button
 		>
+			{saving === "sections" ? "Saving…" : sectionsSaved ? "Sections saved" : "Save sections"}
+		</button>
 	{/if}
 	{#if !isEmpty(draft)}
-		<button class="link" type="button" disabled={!!saving} onclick={saveDraftChart}
-			>{saving === "chart" ? "Saving…" : "Save as chart"}</button
-		>
+		<button class="link" type="button" disabled={!!saving} onclick={saveDraftChart}>
+			{saving === "chart" ? "Saving…" : "Save as chart"}
+		</button>
 	{/if}
 {/snippet}
 
@@ -139,8 +138,9 @@
 			<span class="font-600">{headingOf(draft)}</span>
 			<span class="flex items-center gap-3">
 				{@render saveButtons(draft)}
-				<button class="link" type="button" onclick={() => (chordDraft.draft = null)}>Discard</button
-				>
+				<button class="link" type="button" onclick={() => (chordDraft.draft = null)}>
+					Discard
+				</button>
 			</span>
 		</div>
 		{#if draft.diagnostics?.length}
@@ -158,10 +158,11 @@
 			<!-- The suggested chart as it would look once saved. -->
 			<article class="mt-3 chart-body rounded-md border border-current/40 bg-blue-300/5 px-6 py-6">
 				<!-- A score's read (a PDF or image) comes as text alone: drawn in the browser. -->
-				{#if draft.chartHtml}<ChartHtml html={draft.chartHtml} />{:else}<ChartPreview
-						text={draft.chart}
-						label="Drafted chart"
-					/>{/if}
+				{#if draft.chartHtml}
+					<ChartHtml html={draft.chartHtml} />
+				{:else}
+					<ChartPreview text={draft.chart} label="Drafted chart" />
+				{/if}
 			</article>
 			<details class="mt-1 text-12px">
 				<summary class="cursor-pointer opacity-70">Chart markdown</summary>

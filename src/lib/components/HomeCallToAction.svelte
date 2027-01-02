@@ -18,9 +18,9 @@
 		<!-- A member finds the way to their work in the nav. -->
 	{:else if signUpOpen}
 		<a class="button-accent-solid button-sm" href="/sign-up">Sign Up For Free</a>
-		<span class="opacity-95 text-0.9em text-blue-300"
-			>No credit card required. No ads, no trackers.</span
-		>
+		<span class="opacity-95 text-0.9em text-blue-300">
+			No credit card required. No ads, no trackers.
+		</span>
 	{:else}
 		<!-- Invitation-only (the signUpMode app setting): the waitlist is the way in. -->
 		<a class="button-accent-solid button-sm" href="/waitlist">Join the Waitlist</a>
@@ -28,8 +28,10 @@
 			<span class="opacity-90">Already have an invite code?</span>
 			<a
 				class="inline-block ml-2 underline underline-offset-3 opacity-90 hover-opacity-100 hover-text-accent"
-				href="/sign-up">Sign Up</a
+				href="/sign-up"
 			>
+				Sign Up
+			</a>
 		</div>
 	{/if}
 	{@render children?.()}
@@ -39,7 +41,9 @@
 		<span>Already have an account?</span>
 		<a
 			class="inline-block underline underline-offset-3 opacity-90 hover-opacity-100 hover-text-accent"
-			href="/sign-in">Sign In</a
+			href="/sign-in"
 		>
+			Sign In
+		</a>
 	</div>
 {/if}

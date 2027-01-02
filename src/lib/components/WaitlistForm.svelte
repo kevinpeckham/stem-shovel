@@ -19,8 +19,8 @@
 {#if done}
 	<div class="rounded-md border border-current/40 bg-blue-300/5 px-4 py-3 text-15px" role="status">
 		{#if done === "already"}
-			<strong>{submitted}</strong> is already on the waitlist. Invite codes go out to the list as seats
-			open; nothing more to do.
+			<strong>{submitted}</strong> is already on the waitlist. Invite codes go out to the list as
+			seats open; nothing more to do.
 		{:else}
 			<strong>Check your email.</strong> We sent a confirmation link to {submitted}; your place on
 			the waitlist is held once you open it.
@@ -75,10 +75,11 @@
 		<label class="flex items-start gap-2 text-sm">
 			<input class="mt-1" {...join.fields.updates.as("checkbox")} />
 			<span>
-				Also send me project updates now and then. <span class="opacity-70"
-					>Optional; you can turn it off from any email. Without it you only hear about the waitlist
-					itself: this confirmation and your invite.</span
-				>
+				Also send me project updates now and then.
+				<span class="opacity-70">
+					Optional; you can turn it off from any email. Without it you only hear about the waitlist
+					itself: this confirmation and your invite.
+				</span>
 			</span>
 		</label>
 		{#each join.fields.allIssues() ?? [] as issue (issue.message)}
@@ -88,9 +89,8 @@
 		{/each}
 		<p class="text-12px opacity-70">
 			We keep your address to send the confirmation and your invite code, nothing else, and delete
-			it when you ask. <a class="underline underline-offset-2" href="/docs/privacy-policy"
-				>Privacy policy</a
-			>.
+			it when you ask.
+			<a class="underline underline-offset-2" href="/docs/privacy-policy">Privacy policy</a>.
 		</p>
 	</form>
 {/if}

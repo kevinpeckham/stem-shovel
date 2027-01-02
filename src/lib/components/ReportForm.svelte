@@ -108,7 +108,8 @@
 				data-1p-ignore
 				data-lpignore="true"
 				data-bwignore
-				required></textarea>
+				required
+			></textarea>
 			{#each report.fields.body.issues() ?? [] as issue (issue.message)}
 				<p class="mt-1 text-sm text-red-400">{issue.message}</p>
 			{/each}

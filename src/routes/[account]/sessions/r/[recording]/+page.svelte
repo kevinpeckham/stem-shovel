@@ -66,15 +66,23 @@
 			{r.title}{#if data.member && r.isPublic}
 				<span
 					class="ml-2 rounded-full bg-blue-100/10 px-2 py-0.5 text-xs font-400 text-dim align-middle"
-					title="Anyone with this page's address can listen and download">Public</span
-				>{/if}
+					title="Anyone with this page's address can listen and download"
+				>
+					Public
+				</span>
+			{/if}
 		</h1>
 		<p class="text-14px text-dim">
-			{#if r.session}{r.session.name} ·
+			{#if r.session}
+				{r.session.name} ·
 			{/if}{dayText(r.recordedOn)}{#if inputText}
-				· {inputText}{/if}{#if r.uploader}
-				· {r.uploader}{/if} · {formatBytes(r.sizeBytes)}{#if length}
-				· {formatTime(length)}{/if}
+				· {inputText}
+			{/if}{#if r.uploader}
+				· {r.uploader}
+			{/if}
+			· {formatBytes(r.sizeBytes)}{#if length}
+				· {formatTime(length)}
+			{/if}
 			{#if !data.member}
 				· shared by {data.account.name}
 			{/if}
@@ -126,7 +134,8 @@
 						saveAs(
 							r.playbackUrl!,
 							recordingDownloadName(r.title, r.filename, "mp3", r.source, deviceLabel),
-						)}
+						)
+					}
 				>
 					<span class="i-ph-download-simple" aria-hidden="true"></span> Download MP3
 				</button>
@@ -139,11 +148,11 @@
 					saveAs(
 						r.url,
 						recordingDownloadName(r.title, r.filename, undefined, r.source, deviceLabel),
-					)}
+					)
+				}
 			>
-				<span class="i-ph-file-audio" aria-hidden="true"></span> Download {r.playbackUrl
-					? "original"
-					: "file"}
+				<span class="i-ph-file-audio" aria-hidden="true"></span> Download
+				{r.playbackUrl ? "original" : "file"}
 			</button>
 			{#if data.canEdit}
 				<button

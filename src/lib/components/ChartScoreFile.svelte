@@ -25,7 +25,10 @@
 		{#if file.kind === "image"}
 			<img class="max-w-full h-auto rounded bg-white" src={file.url} alt={file.name} />
 		{:else}
-			<iframe class="w-full min-h-480px h-[70vh] rounded bg-white" src={file.url} title={file.name}
+			<iframe
+				class="w-full min-h-480px h-[70vh] rounded bg-white"
+				src={file.url}
+				title={file.name}
 			></iframe>
 		{/if}
 		<figcaption class="mt-2 text-sm text-dim">

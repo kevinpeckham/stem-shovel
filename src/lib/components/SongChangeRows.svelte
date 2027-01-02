@@ -76,20 +76,24 @@
 					bind:value={changes.rows[index]!.value}
 					aria-label="Value"
 				/>
-				{#if units}<select
+				{#if units}
+					<select
 						class="field w-auto flex-none text-sm"
 						bind:value={changes.rows[index]!.unit}
 						aria-label="Tempo unit"
 					>
 						<option value="bottom">{units.bottom}</option>
 						<option value="dotted">{units.dotted}</option>
-					</select>{/if}
+					</select>
+				{/if}
 			</div>
 			<button
 				class="link text-xs justify-self-start"
 				type="button"
-				onclick={() => changes.remove(index)}>Remove</button
+				onclick={() => changes.remove(index)}
 			>
+				Remove
+			</button>
 		</div>
 	{:else}
 		<p class="text-sm text-dim [&:empty]:hidden">{none}</p>

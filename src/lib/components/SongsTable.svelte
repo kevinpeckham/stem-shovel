@@ -58,7 +58,9 @@
 
 	<div class="surface overflow-x-auto">
 		<table class="w-full border-collapse text-15px">
-			<caption class="sr-only">Your songs</caption>
+			<caption class="sr-only">
+				Your songs
+			</caption>
 			<thead>
 				<tr class="border-b border-white/15">
 					<SortHeader label="Title" dir={dirOf("title")} onsort={() => sortBy("title")} />

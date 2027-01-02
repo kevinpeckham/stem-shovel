@@ -45,12 +45,16 @@
 			aria-label="Your notes"
 			placeholder="Parking, the back door, the house engineer's name"
 			maxlength="2000"
-			{...notesForm.fields.notes.as("text", v.notes)}></textarea>
+			{...notesForm.fields.notes.as("text", v.notes)}
+		></textarea>
 		<FieldIssues issues={notesForm.fields.notes.issues()} />
 	</fieldset>
 	{#if canEdit}
-		<button class="button button-sm button-accent justify-self-start" disabled={!!notesForm.pending}
-			>Save</button
+		<button
+			class="button button-sm button-accent justify-self-start"
+			disabled={!!notesForm.pending}
 		>
+			Save
+		</button>
 	{/if}
 </form>

@@ -170,9 +170,11 @@
 			Scan stems and Detect chords read the Main arrangement's stems: switch to Main to use them.
 		</p>
 	{/if}
-	{#if chordDraft.chordError}<p class="mt-2 text-sm text-red-400" role="alert">
+	{#if chordDraft.chordError}
+		<p class="mt-2 text-sm text-red-400" role="alert">
 			{chordDraft.chordError}
-		</p>{/if}
+		</p>
+	{/if}
 	{#if chordDraft.chordSegments}{@render chordCard(chordDraft.chordSegments)}{/if}
 	{#if chordDraft.draft}{@render draftCard()}{/if}
 	{#if check.scanResult}{@render scanCard(check.scanResult)}{/if}
@@ -232,17 +234,19 @@
 					type="button"
 					disabled={timingBusy}
 					aria-pressed={useTiming}
-					title={useTiming
-						? "The readout, the click and the sections count bars on the map; stop to go back to the song's own tempo"
-						: "Count bars on the map: the readout, the click and the sections follow the recording's own bar lines"}
+					title={
+						useTiming
+							? "The readout, the click and the sections count bars on the map; stop to go back to the song's own tempo"
+							: "Count bars on the map: the readout, the click and the sections follow the recording's own bar lines"
+					}
 					onclick={() => follow(!useTiming)}
 				>
 					<span class={useTiming ? "i-ph-check" : "i-ph-metronome"} aria-hidden="true"></span>
 					{useTiming ? "Following · Stop" : "Follow it"}
 				</button>
-				<button class="link text-xs" type="button" disabled={timingBusy} onclick={forget}
-					>Forget</button
-				>
+				<button class="link text-xs" type="button" disabled={timingBusy} onclick={forget}>
+					Forget
+				</button>
 			</div>
 		{/if}
 	</div>
@@ -257,10 +261,12 @@
 				class="button button-xs"
 				type="button"
 				disabled={!!scanBlocked || check.scanning}
-				title={scanBlocked ??
+				title={
+					scanBlocked ??
 					(hasScore && aiAvailable
 						? "The song has a chart: the AI reads it and listens to the mix for its keys, and for tempo and time signature where the chart marks them"
-						: "Listen to the loaded stems for tempo, key and time signature")}
+						: "Listen to the loaded stems for tempo, key and time signature")
+				}
 				onclick={check.scanStems}
 			>
 				<span class="i-ph-waveform" aria-hidden="true"></span>
@@ -274,11 +280,13 @@
 					class="button button-xs"
 					type="button"
 					disabled={check.aiBusy || !hasScore || onAlternate}
-					title={onAlternate
-						? MAIN_ONLY
-						: hasScore
-							? "Send the rendered mix and the chart to a model that reads it beside the recording and places its keys, time signature and tempo marks"
-							: "Write the song's chart in the Chart tab, or attach its score (a MusicXML file, or a PDF or image marked as notation), first: the AI reads it beside the mix"}
+					title={
+						onAlternate
+							? MAIN_ONLY
+							: hasScore
+								? "Send the rendered mix and the chart to a model that reads it beside the recording and places its keys, time signature and tempo marks"
+								: "Write the song's chart in the Chart tab, or attach its score (a MusicXML file, or a PDF or image marked as notation), first: the AI reads it beside the mix"
+					}
 					onclick={check.askAi}
 				>
 					<span class="i-ph-sparkle" aria-hidden="true"></span>
@@ -322,9 +330,9 @@
 				your ears before you draft or save.
 			{/if}
 		</p>
-		<pre class="mt-2 whitespace-pre-wrap font-mono text-12px opacity-90">{chordChart(
-				segments,
-			)}</pre>
+		<pre class="mt-2 whitespace-pre-wrap font-mono text-12px opacity-90">{
+			chordChart(segments)
+		}</pre>
 		{#if chordDraft.placement}
 			{@const placement = chordDraft.placement}
 			<p class="mt-1 text-xs opacity-80">
@@ -334,8 +342,10 @@
 					type="button"
 					disabled={timingBusy}
 					title="Set the song's start of bar 1 and tempo to what the stems say"
-					onclick={() => usePlacement(placement)}>Use as start of bar 1</button
+					onclick={() => usePlacement(placement)}
 				>
+					Use as start of bar 1
+				</button>
 			</p>
 		{:else if chordDraft.placementRefusal}
 			{@const refusalLine = chartlessPlacementLine(null, chordDraft.placementRefusal)}
@@ -348,27 +358,27 @@
 {#snippet scanCard(result: ScanResult)}
 	<p class="mt-2 rounded bg-white/5 px-3 py-2 text-sm">
 		{#if result.applied}
-			Set from {SCAN_SET_FROM[result.keyFrom]}:
-			<strong>{result.summary}</strong>{#if result.alternates}<span class="ml-1 text-dim"
-					>({result.alternates})</span
-				>{/if}. Adjust below if the song knows better.
+			Set from {SCAN_SET_FROM[result.keyFrom]}: <strong>{result.summary}</strong>{#if
+				result.alternates
+			}
+				<span class="ml-1 text-dim">({result.alternates})</span>
+			{/if}. Adjust below if the song knows better.
 		{:else}
 			{#if result.ladder}
 				{check.agreementText(result.ladder, result.detection)}
 			{/if}
 			{#if result.values.length > 0}
-				{result.suggester} suggest
-				<strong>{result.summary}</strong>{#if result.alternates}<span class="ml-1 text-dim"
-						>({result.alternates})</span
-					>{/if}; the song has {result.current}. Replace?
+				{result.suggester} suggest <strong>{result.summary}</strong>{#if result.alternates}
+					<span class="ml-1 text-dim">({result.alternates})</span>
+				{/if}; the song has {result.current}. Replace?
 				<button class="ml-2 link" type="button" onclick={check.replaceFromScan}>Replace</button>
-				<button class="ml-2 link" type="button" onclick={() => (check.scanResult = null)}
-					>Keep current</button
-				>
+				<button class="ml-2 link" type="button" onclick={() => (check.scanResult = null)}>
+					Keep current
+				</button>
 			{:else}
-				<button class="ml-2 link" type="button" onclick={() => (check.scanResult = null)}
-					>Dismiss</button
-				>
+				<button class="ml-2 link" type="button" onclick={() => (check.scanResult = null)}>
+					Dismiss
+				</button>
 			{/if}
 		{/if}
 	</p>
@@ -379,10 +389,13 @@
 	<p class="mt-2 rounded bg-white/5 px-3 py-2 text-sm">
 		The AI read the chart and listened. It finds
 		<strong>{check.aiLine(answer)}</strong>{#if answer.tempoChanges.length > 0}
-			, then {answer.tempoChanges
+			, then
+			{answer.tempoChanges
 				.map((c) => `${Math.round(c.bpm)} bpm at ${changes.editPos(c.at)}`)
-				.join(", ")}{/if}{#if answer.keyChanges.length > 0}
-			, then {answer.keyChanges.map((c) => `${c.key} at ${changes.editPos(c.at)}`).join(", ")}{/if}
+				.join(", ")}
+		{/if}{#if answer.keyChanges.length > 0}
+			, then {answer.keyChanges.map((c) => `${c.key} at ${changes.editPos(c.at)}`).join(", ")}
+		{/if}
 		{answer.notes ? ` — ${answer.notes}` : ""}
 		{#if answer.placedByAlignment}
 			<span class="ml-1 text-xs opacity-70">placed by alignment</span>
@@ -391,10 +404,9 @@
 			<!-- The chart read looked wrong (utils/chartReadWarnings.ts): said before the answer is used, with the read a click away. -->
 			<span class="mt-1 block text-amber-300" role="alert">
 				{#each answer.warnings as w (w)}
-					<span class="block"
-						><span class="i-ph-warning align-text-bottom" aria-hidden="true"></span>
-						{w}</span
-					>
+					<span class="block">
+						<span class="i-ph-warning align-text-bottom" aria-hidden="true"></span> {w}
+					</span>
 				{/each}
 				{#if canReview}
 					<button class="link-dim" type="button" onclick={onreview}>Review what the AI read</button>
@@ -405,11 +417,13 @@
 			class="ml-2 link-dim"
 			type="button"
 			disabled={changes.saving}
-			onclick={check.useAiAnswer}>{changes.saving ? "Saving…" : "Use these"}</button
+			onclick={check.useAiAnswer}
 		>
-		<button class="ml-2 link-dim" type="button" onclick={() => (check.aiAnswer = null)}
-			>Dismiss</button
-		>
+			{changes.saving ? "Saving…" : "Use these"}
+		</button>
+		<button class="ml-2 link-dim" type="button" onclick={() => (check.aiAnswer = null)}>
+			Dismiss
+		</button>
 	</p>
 {/snippet}
 
@@ -423,16 +437,16 @@
 	<button
 		class="button button-xs"
 		type="button"
-		disabled={onAlternate ||
-			!!chordDraft.chordBusy ||
-			!engine ||
-			engine.status !== "ready" ||
-			!grid}
-		title={onAlternate
-			? MAIN_ONLY
-			: !grid
-				? "Needs a tempo and a time signature first"
-				: "Read a chord per bar from the mix with the chord model, or from the transcribed stems when there is no mix yet"}
+		disabled={
+			onAlternate || !!chordDraft.chordBusy || !engine || engine.status !== "ready" || !grid
+		}
+		title={
+			onAlternate
+				? MAIN_ONLY
+				: !grid
+					? "Needs a tempo and a time signature first"
+					: "Read a chord per bar from the mix with the chord model, or from the transcribed stems when there is no mix yet"
+		}
 		onclick={() => chordDraft.detectChords()}
 	>
 		<span class="i-ph-music-notes" aria-hidden="true"></span>

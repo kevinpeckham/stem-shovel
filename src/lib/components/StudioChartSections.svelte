@@ -54,7 +54,8 @@
 			aria-label="Chart"
 			placeholder={PLACEHOLDER}
 			value={text}
-			oninput={(e) => setText(e.currentTarget.value)}></textarea>
+			oninput={(e) => setText(e.currentTarget.value)}
+		></textarea>
 		<input
 			class="text-12px"
 			type="file"
@@ -88,9 +89,7 @@
 				</li>
 			{/each}
 		</ol>
-		<p class="text-12px">
-			{plural(p.bars, "bar")} · {formatTime(p.seconds - from, 0)}
-		</p>
+		<p class="text-12px">{plural(p.bars, "bar")} · {formatTime(p.seconds - from, 0)}</p>
 	{/if}
 	{#if p.errors.length}
 		<ul class="text-12px text-red-300 grid gap-1" role="alert">

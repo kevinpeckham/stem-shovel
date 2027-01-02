@@ -87,9 +87,9 @@
 								<span class="font-600">
 									{r.title}
 									{#if r.priority}
-										<span class="ml-2 text-11px uppercase tracking-wider {PRIORITY[r.priority]}"
-											>{r.priority} priority</span
-										>
+										<span class="ml-2 text-11px uppercase tracking-wider {PRIORITY[r.priority]}">
+											{r.priority} priority
+										</span>
 									{/if}
 								</span>
 								<span class="flex items-center gap-3 text-13px text-dim">
@@ -97,8 +97,10 @@
 									<span
 										class="rounded border px-2 py-0.5 text-11px uppercase tracking-wider {BADGE[
 											r.status
-										]}">{LABEL[r.status]}</span
+										]}"
 									>
+										{LABEL[r.status]}
+									</span>
 								</span>
 							</div>
 							<p class="mt-1 whitespace-pre-wrap text-sm opacity-90">{r.body}</p>
@@ -109,22 +111,23 @@
 								{:else}
 									<span class="text-dim">{r.votes.up} up · {r.votes.down} down</span>
 								{/if}
-								<span class="text-dim" title="Thumbs up minus thumbs down"
-									>score {r.votes.score}</span
-								>
+								<span class="text-dim" title="Thumbs up minus thumbs down">
+									score {r.votes.score}
+								</span>
 								{#if !r.approved}
 									<span
 										class="rounded border border-accent/60 px-1.5 py-0.5 text-11px uppercase tracking-wider text-accent"
 										title="Only you and the admins see it until then"
-										>{r.mine ? "yours · awaiting review" : "awaiting approval"}</span
 									>
+										{r.mine ? "yours · awaiting review" : "awaiting approval"}
+									</span>
 								{/if}
 							</div>
 							{#if r.response}
 								<div class="mt-2 rounded border border-white/10 bg-blue-300/5 px-3 py-2 text-sm">
-									<span class="text-11px uppercase tracking-wider text-dim"
-										>Stem Shovel{r.respondedAt ? ` · ${formatDate(r.respondedAt)}` : ""}</span
-									>
+									<span class="text-11px uppercase tracking-wider text-dim">
+										Stem Shovel{r.respondedAt ? ` · ${formatDate(r.respondedAt)}` : ""}
+									</span>
 									<p class="mt-1 whitespace-pre-wrap">{r.response}</p>
 								</div>
 							{/if}

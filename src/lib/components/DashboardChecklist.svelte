@@ -16,9 +16,9 @@
 						: 'i-ph-circle opacity-70'} shrink-0 text-18px"
 					aria-hidden="true"
 				></span>
-				<a class={step.done ? "text-dim line-through opacity-70" : "link"} href={step.href}
-					>{step.label}{#if step.done}<span class="sr-only"> (done)</span>{/if}</a
-				>
+				<a class={step.done ? "text-dim line-through opacity-70" : "link"} href={step.href}>
+					{step.label}{#if step.done}<span class="sr-only">(done)</span>{/if}
+				</a>
 			</li>
 		{/each}
 	</ul>

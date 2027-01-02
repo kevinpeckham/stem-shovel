@@ -23,9 +23,9 @@
 	<div class="flex flex-wrap items-baseline gap-x-2 text-12px">
 		<a class="link-dim font-600" {href} title="Open this song's chat">{message.songTitle}</a>
 		<span class="font-600" class:text-blue-300={mine}>{message.authorName}</span>
-		<time class="opacity-60" datetime={new Date(message.createdAt).toISOString()}
-			>{clock(message.createdAt)}</time
-		>
+		<time class="opacity-60" datetime={new Date(message.createdAt).toISOString()}>
+			{clock(message.createdAt)}
+		</time>
 	</div>
 	<p class="whitespace-pre-wrap break-words text-15px leading-snug">
 		<ChatText body={message.body} />

@@ -75,12 +75,13 @@
 			{...edit.fields.body.as("text", message.body)}
 			{...picker?.boxAria()}
 			oninput={() => picker?.update()}
-			{onkeydown}></textarea>
+			{onkeydown}
+		></textarea>
 	</div>
 	<div class="flex gap-2 text-12px">
-		<button class="button button-xs" disabled={!!edit.pending || !draft.trim()}
-			>{edit.pending ? "Saving…" : "Save"}</button
-		>
+		<button class="button button-xs" disabled={!!edit.pending || !draft.trim()}>
+			{edit.pending ? "Saving…" : "Save"}
+		</button>
 		<button class="button button-xs" type="button" onclick={onclose}>Cancel</button>
 	</div>
 </form>

@@ -202,7 +202,8 @@
 	<label
 		class="flex w-full items-center cursor-pointer rounded px-3 py-1.5 text-left hover:bg-white/10"
 	>
-		<span class="i-ph-file-plus mr-2" aria-hidden="true"></span>{midi && !midi.error
+		<span class="i-ph-file-plus mr-2" aria-hidden="true"></span
+		>{midi && !midi.error
 			? `Uploading MIDI ${Math.round(midi.percent)}%`
 			: row.midiUrl
 				? "Replace MIDI"
@@ -227,9 +228,8 @@
 				class="flex w-full items-center rounded px-3 py-1.5 text-left hover:bg-white/10"
 				disabled={!!dropMidi.pending}
 			>
-				<span class="i-ph-file-x mr-2" aria-hidden="true"></span>{dropMidi.pending
-					? "Removing…"
-					: "Remove MIDI"}
+				<span class="i-ph-file-x mr-2" aria-hidden="true"></span
+				>{dropMidi.pending ? "Removing…" : "Remove MIDI"}
 			</button>
 		</form>
 	{/if}
@@ -283,7 +283,8 @@
 	<label
 		class="flex w-full items-center cursor-pointer rounded px-3 py-1.5 text-left hover:bg-white/10"
 	>
-		<span class="i-ph-upload-simple mr-2" aria-hidden="true"></span>{job
+		<span class="i-ph-upload-simple mr-2" aria-hidden="true"></span
+		>{job
 			? job.stage === "uploading"
 				? `Uploading ${Math.round(job.percent)}%`
 				: job.stage
@@ -307,9 +308,8 @@
 			class="flex w-full items-center rounded px-3 py-1.5 text-left text-red-400 hover:bg-white/10"
 			disabled={!!remove.pending}
 		>
-			<span class="i-ph-trash mr-2" aria-hidden="true"></span>{remove.pending
-				? "Removing…"
-				: "Remove"}
+			<span class="i-ph-trash mr-2" aria-hidden="true"></span
+			>{remove.pending ? "Removing…" : "Remove"}
 		</button>
 	</form>
 {/snippet}

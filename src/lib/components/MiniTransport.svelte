@@ -68,6 +68,7 @@
 	</button>
 	<span
 		class="ml-auto min-w-0 truncate rounded-md bg-black/40 px-3 py-2 text-22px leading-none tabular-nums"
-		>{now}</span
 	>
+		{now}
+	</span>
 </div>

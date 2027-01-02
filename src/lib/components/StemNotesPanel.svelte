@@ -54,14 +54,17 @@
 			maxlength={STEM_NOTES_MAX}
 			placeholder="How it was recorded, what to fix, anything the band should know about this stem."
 			aria-label="Notes for {label}"
-			bind:value={draft}></textarea>
+			bind:value={draft}
+		></textarea>
 		<div class="mt-3 flex items-center gap-3">
 			<button
 				class="button button-xs"
 				type="button"
 				aria-label="Save notes"
-				onclick={() => void save()}>Save</button
+				onclick={() => void save()}
 			>
+				Save
+			</button>
 			<button class="link text-sm" type="button" onclick={close}>Cancel</button>
 		</div>
 	{:else}

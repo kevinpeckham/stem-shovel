@@ -72,8 +72,10 @@
 			aria-pressed={bus.muted}
 			aria-label="Mute {bus.name}"
 			title="Mute the group: every track under it"
-			onclick={() => engine.toggleBusMute(bus.id)}>M</button
+			onclick={() => engine.toggleBusMute(bus.id)}
 		>
+			M
+		</button>
 		<ContextMenu
 			ariaLabel="{bus.name} actions"
 			clearButtonBaseClasses={true}

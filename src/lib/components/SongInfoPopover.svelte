@@ -94,9 +94,9 @@
 		<dt class="opacity-70">Stems</dt>
 		<dd>
 			{readyCount}
-			{readyCount === 1 ? "stem" : "stems"}{#if song.stemsUpdatedAt}, last changed {formatDate(
-					song.stemsUpdatedAt,
-				)}{/if}
+			{readyCount === 1 ? "stem" : "stems"}{#if song.stemsUpdatedAt}
+				, last changed {formatDate(song.stemsUpdatedAt)}
+			{/if}
 		</dd>
 		<dt class="opacity-70">Project</dt>
 		<dd>

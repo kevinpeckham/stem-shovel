@@ -102,14 +102,14 @@
 			<tbody>
 				{#each DEGREES as d (d.fifths)}
 					<tr>
-						<td class="pr-2 py-0.5 whitespace-nowrap"
-							><span class="font-serif">{d.label}</span> ·
-							<span class="font-serif">{d.minor}</span></td
-						>
+						<td class="pr-2 py-0.5 whitespace-nowrap">
+							<span class="font-serif">{d.label}</span> · <span class="font-serif">{d.minor}</span>
+						</td>
 						<td class="pr-2 py-0.5">
 							<select aria-label="{d.label} major" bind:value={data.major[d.fifths].plain}>
-								{#each MAJOR_RECIPES as r (r)}<option value={r}>{recipeLabel(r, "major")}</option
-									>{/each}
+								{#each MAJOR_RECIPES as r (r)}
+									<option value={r}>{recipeLabel(r, "major")}</option>
+								{/each}
 							</select>
 						</td>
 						<td class="pr-2 py-0.5">
@@ -117,14 +117,16 @@
 								aria-label="{d.label} major with the 7 pad"
 								bind:value={data.major[d.fifths].held}
 							>
-								{#each MAJOR_RECIPES as r (r)}<option value={r}>{recipeLabel(r, "major")}</option
-									>{/each}
+								{#each MAJOR_RECIPES as r (r)}
+									<option value={r}>{recipeLabel(r, "major")}</option>
+								{/each}
 							</select>
 						</td>
 						<td class="pr-2 py-0.5">
 							<select aria-label="{d.minor} minor" bind:value={data.minor[d.fifths].plain}>
-								{#each MINOR_RECIPES as r (r)}<option value={r}>{recipeLabel(r, "minor")}</option
-									>{/each}
+								{#each MINOR_RECIPES as r (r)}
+									<option value={r}>{recipeLabel(r, "minor")}</option>
+								{/each}
 							</select>
 						</td>
 						<td class="py-0.5">
@@ -132,8 +134,9 @@
 								aria-label="{d.minor} minor with the 7 pad"
 								bind:value={data.minor[d.fifths].held}
 							>
-								{#each MINOR_RECIPES as r (r)}<option value={r}>{recipeLabel(r, "minor")}</option
-									>{/each}
+								{#each MINOR_RECIPES as r (r)}
+									<option value={r}>{recipeLabel(r, "minor")}</option>
+								{/each}
 							</select>
 						</td>
 					</tr>
@@ -146,10 +149,12 @@
 			class="device-button-sm px-3"
 			type="button"
 			disabled={saving || !name.trim()}
-			onclick={() => onsave(name.trim(), $state.snapshot(data))}>Save palette</button
+			onclick={() => onsave(name.trim(), $state.snapshot(data))}
 		>
-		<button class="device-button-sm px-3" type="button" disabled={saving} onclick={oncancel}
-			>Cancel</button
-		>
+			Save palette
+		</button>
+		<button class="device-button-sm px-3" type="button" disabled={saving} onclick={oncancel}>
+			Cancel
+		</button>
 	</div>
 </div>

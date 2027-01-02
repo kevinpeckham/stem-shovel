@@ -24,14 +24,15 @@
 				<h1 class="app-page-heading">{data.post.title}</h1>
 				<p class="mt-1 text-13px text-dim">
 					{#if data.post.publishedAt}
-						<time datetime={data.post.publishedAt.toISOString()}
-							>{formatDate(data.post.publishedAt)}</time
-						>
+						<time datetime={data.post.publishedAt.toISOString()}>
+							{formatDate(data.post.publishedAt)}
+						</time>
 					{:else}
 						<span
 							class="rounded border border-accent/60 px-1.5 py-0.5 text-11px uppercase tracking-wider text-accent"
-							>Draft · only admins see this</span
 						>
+							Draft · only admins see this
+						</span>
 					{/if}
 					{#if data.post.author}
 						· {data.post.author}

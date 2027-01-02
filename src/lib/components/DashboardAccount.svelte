@@ -102,8 +102,10 @@
 		</h3>
 		<span
 			class="shrink-0 rounded-full border border-white/20 px-2 py-0.5 text-11px uppercase tracking-wider opacity-80"
-			title="Your role in {account.name}">{role}</span
+			title="Your role in {account.name}"
 		>
+			{role}
+		</span>
 	</div>
 	<ul class="grid grid-cols-2 gap-x-4 gap-y-1 text-14px" aria-label="{account.name} at a glance">
 		{#each stats as stat (stat.id)}

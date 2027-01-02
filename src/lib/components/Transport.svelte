@@ -152,9 +152,11 @@
 			: 'border-white/15 bg-white/5 text-neutral-100 hover-bg-white/10 hover-text-accent'}"
 		aria-label="Loop"
 		aria-pressed={engine.looping}
-		title={engine.loop
-			? `Loop the selection (L)${engine.looping ? ": on" : ""} · Escape, or a click on a row, clears the selection`
-			: `Loop the whole song (L)${engine.looping ? ": on" : ""} · select a section, or drag across a waveform, to loop part of it`}
+		title={
+			engine.loop
+				? `Loop the selection (L)${engine.looping ? ": on" : ""} · Escape, or a click on a row, clears the selection`
+				: `Loop the whole song (L)${engine.looping ? ": on" : ""} · select a section, or drag across a waveform, to loop part of it`
+		}
 		disabled={engine.status !== "ready"}
 		onclick={() => engine.toggleLooping()}
 	>
@@ -205,9 +207,11 @@
 					: 'border-white/15 bg-white/5 text-neutral-100 hover-bg-white/10 hover-text-accent'}"
 				aria-label="Click"
 				aria-pressed={click.on}
-				title={click.on
-					? "Click: on, in time with the stems (click to turn off)"
-					: "Click: a metronome in time with the song's tempo and time signature"}
+				title={
+					click.on
+						? "Click: on, in time with the stems (click to turn off)"
+						: "Click: a metronome in time with the song's tempo and time signature"
+				}
 				onclick={() => click.toggle()}
 			>
 				<span

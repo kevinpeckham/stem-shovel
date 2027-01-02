@@ -38,39 +38,43 @@
 <!-- Ctrl / ⌘-click menu on a demo's waveform, at the pointer -->
 <PointerMenu
 	at={menus.demoAt}
-	items={menus.demoAt
-		? [
-				{
-					kind: "notice",
-					notice: `${menus.demoAt.demo.label} · ${formatTime(menus.demoAt.seconds, 1)}`,
-				},
-				seekHere(() => demoPanel?.seekTo(menus.demoAt?.seconds ?? 0)),
-				...(canComment
-					? [
-							commentHere(() =>
-								comments.open({
-									at: formatTime(menus.demoAt?.seconds ?? 0, 2),
-									demoId: menus.demoAt?.demo.id ?? "",
-								}),
-							),
-						]
-					: []),
-			]
-		: []}
+	items={
+		menus.demoAt
+			? [
+					{
+						kind: "notice",
+						notice: `${menus.demoAt.demo.label} · ${formatTime(menus.demoAt.seconds, 1)}`,
+					},
+					seekHere(() => demoPanel?.seekTo(menus.demoAt?.seconds ?? 0)),
+					...(canComment
+						? [
+								commentHere(() =>
+									comments.open({
+										at: formatTime(menus.demoAt?.seconds ?? 0, 2),
+										demoId: menus.demoAt?.demo.id ?? "",
+									}),
+								),
+							]
+						: []),
+				]
+			: []
+	}
 	ariaLabel="Actions at this spot in the demo"
 />
 
 <!-- Ctrl / ⌘-click menu on the Comments row's mix waveform, at the pointer (the stem rows' is the player's own) -->
 <PointerMenu
 	at={menus.mixAt}
-	items={menus.mixAt
-		? [
-				{ kind: "notice", notice: `Mix · ${showPos(menus.mixAt.seconds)}` },
-				seekHere(() => engine?.seek(menus.mixAt?.seconds ?? 0)),
-				...(canEdit
-					? [commentHere(() => comments.open({ at: editPos(menus.mixAt?.seconds ?? 0) }))]
-					: []),
-			]
-		: []}
+	items={
+		menus.mixAt
+			? [
+					{ kind: "notice", notice: `Mix · ${showPos(menus.mixAt.seconds)}` },
+					seekHere(() => engine?.seek(menus.mixAt?.seconds ?? 0)),
+					...(canEdit
+						? [commentHere(() => comments.open({ at: editPos(menus.mixAt?.seconds ?? 0) }))]
+						: []),
+				]
+			: []
+	}
 	ariaLabel="Actions at this spot in the mix"
 />

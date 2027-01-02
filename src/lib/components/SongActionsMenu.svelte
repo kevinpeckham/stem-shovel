@@ -392,7 +392,8 @@
 					`/api/songs/${song.id}/documentation.pdf`,
 					"the documentation PDF",
 					`${song.title}.pdf`,
-				)}
+				)
+			}
 		>
 			<span class="i-ph-file-pdf mr-2" aria-hidden="true"></span>
 			Song Documentation (PDF)
@@ -409,7 +410,8 @@
 					`/api/songs/${song.id}/chart.musicxml`,
 					"the MusicXML chart",
 					`${song.title}.musicxml`,
-				)}
+				)
+			}
 		>
 			<span class="i-ph-file-code mr-2" aria-hidden="true"></span>
 			Chart as MusicXML
@@ -420,7 +422,8 @@
 			role="menuitem"
 			title="The chord chart as a Standard MIDI File: the harmony as block chords, for a DAW or notation program"
 			onclick={() =>
-				downloadBuilt(`/api/songs/${song.id}/chart.mid`, "the MIDI chart", `${song.title}.mid`)}
+				downloadBuilt(`/api/songs/${song.id}/chart.mid`, "the MIDI chart", `${song.title}.mid`)
+			}
 		>
 			<span class="i-ph-music-notes mr-2" aria-hidden="true"></span>
 			Chart as MIDI

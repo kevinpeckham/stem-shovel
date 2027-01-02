@@ -77,8 +77,10 @@
 			<a
 				class="link text-13px"
 				href="/dashboard?user={u.id}"
-				title="Their dashboard as they see it; every view is logged">Dashboard as this user</a
+				title="Their dashboard as they see it; every view is logged"
 			>
+				Dashboard as this user
+			</a>
 		{/if}
 	</div>
 
@@ -101,7 +103,8 @@
 				<dt class="text-dim">Last client</dt>
 				<dd>
 					{client(u.signIn.lastClient?.userAgent ?? null)}{#if u.signIn.lastClient?.ip}
-						<span class="text-dim">· {u.signIn.lastClient.ip}</span>{/if}
+						<span class="text-dim">· {u.signIn.lastClient.ip}</span>
+					{/if}
 				</dd>
 				<dt class="text-dim">Methods</dt>
 				<dd>
@@ -153,9 +156,8 @@
 					{u.activity.takes}
 					{#if u.activity.takes > 0}
 						<span class="text-dim">
-							· {formatTime(u.activity.takeSeconds, 0)} · {formatBytes(u.activity.takeBytes)} · last {ago(
-								u.activity.lastTakeAt,
-							)}
+							· {formatTime(u.activity.takeSeconds, 0)} · {formatBytes(u.activity.takeBytes)} · last
+							{ago(u.activity.lastTakeAt)}
 						</span>
 					{/if}
 				</dd>
@@ -167,17 +169,17 @@
 				<dd>
 					{u.activity.stems} uploaded
 					{#if u.activity.stems > 0}
-						<span class="text-dim"
-							>· {formatBytes(u.activity.stemBytes)} · last {ago(u.activity.lastStemAt)}</span
-						>
+						<span class="text-dim">
+							· {formatBytes(u.activity.stemBytes)} · last {ago(u.activity.lastStemAt)}
+						</span>
 					{/if}
 				</dd>
 				<dt class="text-dim">Document edits</dt>
 				<dd>
 					{plural(u.activity.docVersions, "version")}
-					{#if u.activity.docVersions > 0}<span class="text-dim"
-							>· last {ago(u.activity.lastDocAt)}</span
-						>{/if}
+					{#if u.activity.docVersions > 0}
+						<span class="text-dim">· last {ago(u.activity.lastDocAt)}</span>
+					{/if}
 				</dd>
 				<dt class="text-dim">AI requests</dt>
 				<dd>{u.activity.aiRequests}</dd>

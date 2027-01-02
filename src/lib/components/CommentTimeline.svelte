@@ -133,7 +133,8 @@
 					onclick={onopen}
 				>
 					<span class="i-ph-hands-clapping-bold" aria-hidden="true"></span>{heading}{#if count}
-						({count}){/if}
+						({count})
+					{/if}
 				</button>
 			{:else}
 				{heading}
@@ -150,12 +151,16 @@
 				label="Mix"
 				onseek={(f, by) => engine.seek(f * duration, { deselect: by === "click" })}
 				oncontext={oncontext ? (f, x, y) => oncontext(f * duration, x, y) : undefined}
-				range={engine.loop && duration > 0
-					? { from: engine.loop.start / duration, to: engine.loop.end / duration }
-					: null}
-				onrange={engine.setLoop
-					? (from, to) => engine.setLoop?.({ start: from * duration, end: to * duration })
-					: undefined}
+				range={
+					engine.loop && duration > 0
+						? { from: engine.loop.start / duration, to: engine.loop.end / duration }
+						: null
+				}
+				onrange={
+					engine.setLoop
+						? (from, to) => engine.setLoop?.({ start: from * duration, end: to * duration })
+						: undefined
+				}
 				onrangeend={() => engine.goToSelection?.()}
 				view={viewFractions}
 				{wave}
@@ -163,8 +168,9 @@
 		</div>
 		{#if canComment && comments.length === 0 && showTip}
 			<p class="pointer-events-none absolute inset-0 grid place-items-center px-3">
-				<span class="rounded bg-oxford/85 px-2 py-1 text-center text-12px opacity-90">{HOW_TO}</span
-				>
+				<span class="rounded bg-oxford/85 px-2 py-1 text-center text-12px opacity-90">
+					{HOW_TO}
+				</span>
 			</p>
 		{/if}
 		{#if marked && shown.includes(marked)}

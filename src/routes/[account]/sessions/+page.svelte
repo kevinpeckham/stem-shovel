@@ -726,18 +726,27 @@
 					bind:value={searchText}
 				/>
 			</label>
-			{#each [["all", "All"], ["practice", "Practice"], ["show", "Show"]] as [k, label] (k)}
+			{#each
+				[
+					["all", "All"],
+					["practice", "Practice"],
+					["show", "Show"],
+				] as [k, label] (k)
+			}
 				<button
 					type="button"
 					class="rounded px-2.5 py-1 {filter === k
 						? 'bg-white/15 text-neutral-100'
 						: 'opacity-70 hover-opacity-100'}"
 					aria-pressed={filter === k}
-					onclick={() => (filter = k as typeof filter)}>{label}</button
+					onclick={() => (filter = k as typeof filter)}
 				>
+					{label}
+				</button>
 			{/each}
-			<span class="ml-2 text-dim">{shown.length} {shown.length === 1 ? "session" : "sessions"}</span
-			>
+			<span class="ml-2 text-dim">
+				{shown.length} {shown.length === 1 ? "session" : "sessions"}
+			</span>
 		</div>
 		{#if query && shown.length === 0}
 			<p class="opacity-80">Nothing matches "{searchText.trim()}".</p>
@@ -790,7 +799,11 @@
 							</div>
 							<label class="grid gap-1 text-12px text-dim">
 								Notes
-								<textarea class="field" rows="3" maxlength="2000" bind:value={sessionDraft.notes}
+								<textarea
+									class="field"
+									rows="3"
+									maxlength="2000"
+									bind:value={sessionDraft.notes}
 								></textarea>
 							</label>
 							<div class="flex gap-2">
@@ -800,8 +813,10 @@
 								<button
 									class="button button-sm"
 									type="button"
-									onclick={() => (editingSession = null)}>Cancel</button
+									onclick={() => (editingSession = null)}
 								>
+									Cancel
+								</button>
 							</div>
 						</form>
 					{:else}
@@ -810,15 +825,22 @@
 								class="rounded border px-1.5 py-0.5 text-10px uppercase tracking-wider {s.kind ===
 								'show'
 									? 'border-amber-300/60 text-amber-200'
-									: 'border-white/25 opacity-80'}">{SESSION_KIND_LABELS[s.kind]}</span
+									: 'border-white/25 opacity-80'}"
 							>
+								{SESSION_KIND_LABELS[s.kind]}
+							</span>
 							<h2 class="min-w-0 truncate text-16px font-600">{nameOf(s)}</h2>
 							<span class="text-13px text-dim">
 								{dayText(s.startsOn)}{#if nextDay}
-									– {dayText(nextDay)}{/if}{#if s.place && s.name}
-									· {s.place}{/if} · {s.recordings.length}
-								{s.recordings.length === 1 ? "recording" : "recordings"}{#if s.recordings.length}
-									· {formatBytes(totalBytes(s))}{/if}
+									– {dayText(nextDay)}
+								{/if}{#if s.place && s.name}
+									· {s.place}
+								{/if}
+								· {s.recordings.length} {s.recordings.length === 1 ? "recording" : "recordings"}{#if
+									s.recordings.length
+								}
+									· {formatBytes(totalBytes(s))}
+								{/if}
 							</span>
 							<span class="ml-auto flex items-center gap-1">
 								<button
@@ -833,16 +855,19 @@
 								<button
 									class="button button-xs"
 									type="button"
-									title={mp3sReady(s)
-										? `${mp3sReady(s)} of ${s.recordings.length} MP3s ready, in one zip`
-										: "The MP3s are still rendering"}
+									title={
+										mp3sReady(s)
+											? `${mp3sReady(s)} of ${s.recordings.length} MP3s ready, in one zip`
+											: "The MP3s are still rendering"
+									}
 									disabled={mp3sReady(s) === 0}
 									onclick={() =>
 										downloadBuilt(
 											`/api/recording-sessions/${s.id}/mp3.zip`,
 											"the session's MP3s",
 											`${nameOf(s)} MP3s.zip`,
-										)}
+										)
+									}
 								>
 									<span class="i-ph-file-zip" aria-hidden="true"></span> Download MP3s
 								</button>
@@ -851,9 +876,9 @@
 									<button
 										class="button button-xs relative"
 										type="button"
-										title={unread
-											? `Chat on ${nameOf(s)}: ${unread} new`
-											: `Chat about ${nameOf(s)}`}
+										title={
+											unread ? `Chat on ${nameOf(s)}: ${unread} new` : `Chat about ${nameOf(s)}`
+										}
 										aria-label="Chat on {nameOf(s)}{unread ? ` (${unread} new)` : ''}"
 										aria-pressed={chatFor === s.id}
 										disabled={chatLoading}
@@ -1001,9 +1026,9 @@
 												/>
 												<span class="grid gap-0.5">
 													Public
-													<span class="text-dim"
-														>Anyone with its page's address can listen and download.</span
-													>
+													<span class="text-dim">
+														Anyone with its page's address can listen and download.
+													</span>
 												</span>
 											</label>
 											<label class="grid gap-1 text-12px text-dim">
@@ -1035,7 +1060,8 @@
 												class="field"
 												rows="2"
 												maxlength="2000"
-												bind:value={recordingDraft.notes}></textarea>
+												bind:value={recordingDraft.notes}
+											></textarea>
 										</label>
 										<div class="flex gap-2">
 											<button class="button-accent button-sm" type="submit" disabled={saving}>
@@ -1044,8 +1070,10 @@
 											<button
 												class="button button-sm"
 												type="button"
-												onclick={() => (editingRecording = null)}>Cancel</button
+												onclick={() => (editingRecording = null)}
 											>
+												Cancel
+											</button>
 										</div>
 									</form>
 								{:else}
@@ -1062,7 +1090,9 @@
 												onpointerdown={(e) => recordingGripDown(e, s, r)}
 												onkeydown={(e) => recordingGripKey(e, s, r)}
 											>
-												<span class="i-ph-dots-six-vertical block text-18px" aria-hidden="true"
+												<span
+													class="i-ph-dots-six-vertical block text-18px"
+													aria-hidden="true"
 												></span>
 											</button>
 										{/if}
@@ -1077,45 +1107,59 @@
 												aria-hidden="true"
 											></span>
 										</button>
-										<span class="w-6 shrink-0 text-right tabular-nums text-dim text-13px"
-											>{i + 1}</span
-										>
+										<span class="w-6 shrink-0 text-right tabular-nums text-dim text-13px">
+											{i + 1}
+										</span>
 										<span class="min-w-0 grow">
 											<span class="flex min-w-0 items-center gap-x-1.5">
 												<span
 													class="min-w-0 truncate font-500"
-													title={r.title && r.title !== r.filename
-														? `${r.title} (${r.filename})`
-														: r.filename}>{titleOf(r)}</span
-												>{#if r.source || r.device}
+													title={
+														r.title && r.title !== r.filename
+															? `${r.title} (${r.filename})`
+															: r.filename
+													}
+												>
+													{titleOf(r)}
+												</span>{#if r.source || r.device}
 													<span
 														class="shrink-0 rounded border border-white/20 px-1 text-10px font-400 opacity-85"
 														title="Input device and name"
-														>{recordingInputText(r.device, r.source)}</span
-													>{/if}{#if r.isPublic}
+													>
+														{recordingInputText(r.device, r.source)}
+													</span>
+												{/if}{#if r.isPublic}
 													<span
 														class="shrink-0 rounded-full bg-blue-100/10 px-2 py-0.5 text-xs font-400 text-dim"
 														title="Anyone with its page's address can listen and download"
-														>Public</span
-													>{/if}
+													>
+														Public
+													</span>
+												{/if}
 											</span>
 											{#if r.song}
 												<a
 													class="block max-w-full truncate text-12px link"
 													href={songHref(r)}
-													title="The song this records: {r.song.title}">♪ {r.song.title}</a
+													title="The song this records: {r.song.title}"
 												>
+													♪ {r.song.title}
+												</a>
 											{/if}
 											<span class="block text-12px text-dim">
-												{#if r.recordedOn !== s.startsOn}{dayText(r.recordedOn)} ·
+												{#if r.recordedOn !== s.startsOn}
+													{dayText(r.recordedOn)} ·
 												{/if}{formatBytes(r.sizeBytes)}{#if r.playbackStatus !== "ready"}
-													· <span class="opacity-80"
-														>{r.playbackStatus === "failed" ? "MP3 failed" : "MP3 rendering…"}</span
-													>{/if}
+													·
+													<span class="opacity-80">
+														{r.playbackStatus === "failed" ? "MP3 failed" : "MP3 rendering…"}
+													</span>
+												{/if}
 											</span>
 											{#if r.notes}
-												<span class="block whitespace-pre-wrap text-12px opacity-85">{r.notes}</span
-												>
+												<span class="block whitespace-pre-wrap text-12px opacity-85">
+													{r.notes}
+												</span>
 											{/if}
 										</span>
 										<button
@@ -1125,9 +1169,9 @@
 											)
 												? 'text-accent'
 												: 'opacity-70 hover-opacity-100'}"
-											title={reviewOpen(r)
-												? "Hide the waveform and comments"
-												: "Waveform and comments"}
+											title={
+												reviewOpen(r) ? "Hide the waveform and comments" : "Waveform and comments"
+											}
 											aria-label="Comments on {titleOf(r)} ({comments.length})"
 											aria-pressed={reviewOpen(r)}
 											onclick={() => toggleReview(r)}
@@ -1300,7 +1344,8 @@
 					title={currentTitle}
 					onclick={() => (playerOpen = !playerOpen)}
 				>
-					<span class={paused ? "i-ph-play-circle" : "i-ph-pause-circle"} aria-hidden="true"></span> Player
+					<span class={paused ? "i-ph-play-circle" : "i-ph-pause-circle"} aria-hidden="true"></span>
+					Player
 				</button>
 			{/if}
 		</div>
@@ -1334,9 +1379,9 @@
 					})}
 				>
 					<input {...remove.fields.id.as("hidden", c.id)} />
-					<button class="link" disabled={!!remove.pending}
-						>{remove.pending ? "Deleting…" : "Delete"}</button
-					>
+					<button class="link" disabled={!!remove.pending}>
+						{remove.pending ? "Deleting…" : "Delete"}
+					</button>
 				</form>
 			{/if}
 		</CommentCard>
@@ -1433,8 +1478,10 @@
 									? 'rounded-r-none'
 									: 'rounded-l-none border-l-0'}"
 								aria-pressed={kind === k}
-								onclick={() => (kind = k)}>{SESSION_KIND_LABELS[k]}</button
+								onclick={() => (kind = k)}
 							>
+								{SESSION_KIND_LABELS[k]}
+							</button>
 						{/each}
 					</span>
 				</fieldset>
@@ -1478,10 +1525,10 @@
 			</label>
 		</div>
 		<p class="mt-4 text-12px text-dim">
-			Audio in any format a demo takes, up to {formatBytes(SESSION_MAX_BYTES)} a file. Each file is dated
-			by its own clock: by default it joins that day's session (or the day before's, for a show past midnight),
-			or a new one named after the place and the day. An MP3 of each renders for playing and the session's
-			download.
+			Audio in any format a demo takes, up to {formatBytes(SESSION_MAX_BYTES)} a file. Each file is
+			dated by its own clock: by default it joins that day's session (or the day before's, for a
+			show past midnight), or a new one named after the place and the day. An MP3 of each renders
+			for playing and the session's download.
 		</p>
 	</div>
 
@@ -1498,8 +1545,10 @@
 		<div class="mb-4 flex items-center justify-between gap-4">
 			<h2 class="heading-2 mb-0">
 				Share{#if sharing?.kind === "recording"}
-					"{titleOf(sharing.recording)}"{:else if sharing?.kind === "session"}
-					"{nameOf(sharing.session)}"{/if}
+					"{titleOf(sharing.recording)}"
+				{:else if sharing?.kind === "session"}
+					"{nameOf(sharing.session)}"
+				{/if}
 			</h2>
 			<button
 				class="button button-xs"
@@ -1544,7 +1593,8 @@
 		<div class="mb-4 flex items-center justify-between gap-4">
 			<h2 class="heading-2 mb-0">
 				{commentDraft.id ? "Edit comment" : "Add a comment"}{#if commentTarget}
-					on {titleOf(commentTarget)}{/if}
+					on {titleOf(commentTarget)}
+				{/if}
 			</h2>
 			<button
 				class="button button-xs"
@@ -1576,9 +1626,9 @@
 					placeholder="1:23.4"
 					playhead={commentPlayhead}
 				/>
-				<button class="button-accent justify-self-start" disabled={!!remoteForm.pending}
-					>{remoteForm.pending ? "Saving…" : "Save"}</button
-				>
+				<button class="button-accent justify-self-start" disabled={!!remoteForm.pending}>
+					{remoteForm.pending ? "Saving…" : "Save"}
+				</button>
 			</form>
 		{:else}
 			{@const remoteForm = createSessionComment}
@@ -1603,9 +1653,9 @@
 					placeholder="1:23.4"
 					playhead={commentPlayhead}
 				/>
-				<button class="button-accent justify-self-start" disabled={!!remoteForm.pending}
-					>{remoteForm.pending ? "Posting…" : "Post comment"}</button
-				>
+				<button class="button-accent justify-self-start" disabled={!!remoteForm.pending}>
+					{remoteForm.pending ? "Posting…" : "Post comment"}
+				</button>
 			</form>
 		{/if}
 	</div>
